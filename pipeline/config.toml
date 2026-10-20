@@ -1,0 +1,18 @@
+# 原始資料位置（相對於 repo 根目錄）。
+# 若在其他電腦上路徑不同，複製成 config.local.toml 後修改，該檔不進 git。
+
+[sources]
+raw_main = "../各屆動物行為研討會資料-2"
+raw_extra = "../各屆動物行為研討會資料-1"
+y2026 = "../2026CABE for AI"
+
+[files]
+master = "所有文章標題-資料清單與總表-20150202.xlsx"
+venues = "製作圖表用的分析檔案-文案-for網站/ABE_舉辦地點_名稱_1-03.xlsx"
+dates = "製作圖表用的分析檔案-文案-for網站/ABE_舉辦時間_過年前後_1-07-3_1-11.xlsx"
+legacy_map = "legacy/gmap/gmap.js"
+y2026_json = "output/all_presentations.json"
+
+[output]
+dir = "data"
+review_dir = "data/review"

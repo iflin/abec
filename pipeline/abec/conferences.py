@@ -1,0 +1,108 @@
+"""屆次資料：日期、地點、名稱、主辦單位、座標、投稿篇數。
+
+來源：主總表的「總表」與「各屆投稿篇數」工作表、ABE_舉辦地點、ABE_舉辦時間、
+舊網站地圖（legacy/gmap/gmap.js）的座標。2018 之後的屆次另外補上。
+屆次編號依「1993 年為第四屆」推算（1990 為第一屆），屬推測值，標記為待確認。
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+from pathlib import Path
+
+import openpyxl
+
+from . import normalize as N
+
+
+def _rows(path: Path, sheet: str | None = None):
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    ws = wb[sheet] if sheet else wb.worksheets[0]
+    it = ws.iter_rows(values_only=True)
+    header = [str(h).strip() if h is not None else "" for h in next(it)]
+    for row in it:
+        if row and row[0] is not None:
+            yield dict(zip(header, row))
+
+
+def _num(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def _clean(v):
+    if v is None:
+        return None
+    s = str(v).strip()
+    if s in ("", "-", "NA", "None"):
+        return None
+    t, _ = N.text(s)
+    return t
+
+
+def _coords(js_path: Path) -> dict[int, tuple[float, float]]:
+    s = js_path.read_text(encoding="utf-8")
+    out = {}
+    for lat, lng, years in re.findall(
+            r'"lat":\s*([\d.]+),\s*"lng":\s*([\d.]+)\s*},\s*map: map,\s*"City_county":\s*"[^"]+",'
+            r'\s*"Site":\s*"[^"]+",\s*"Year":\s*"([^"]+)"', s):
+        for y in re.findall(r"\d{4}", years):
+            out[int(y)] = (float(lat), float(lng))
+    return out
+
+
+# 2018 之後的屆次（主總表之後才有的資料）。
+LATER = {
+    2018: {"city": "新竹市", "site": "清華大學", "dates": ["2018-01-22", "2018-01-23"]},
+    2021: {"city": None, "site": None, "dates": [], "note": "舉辦地點與日期待確認"},
+    2026: {"city": "臺北市", "site": "臺灣師範大學", "dates": ["2026-01-26", "2026-01-27"],
+           "name": "2026動物行為暨生態研討會", "organizer": "臺灣師範大學生命科學專業學院",
+           "coords": (25.0261, 121.5253),
+           "note": "座標暫用臺師大校本部，會場可能在公館分部，待確認"},
+}
+
+
+def load(master_path: Path, venues_path: Path, dates_path: Path, legacy_js: Path) -> list[dict]:
+    meta = {_num(r["年份"]): r for r in _rows(master_path, "總表") if _num(r.get("年份"))}
+    counts = {_num(r["年"]): r for r in _rows(master_path, "各屆投稿篇數") if _num(r.get("年"))}
+    venues = {_num(r["Year"]): r for r in _rows(venues_path) if _num(r.get("Year"))}
+    dates = {_num(r["Year"]): r for r in _rows(dates_path) if _num(r.get("Year"))}
+    coords = _coords(legacy_js)
+
+    years = sorted(set(venues) | set(LATER))
+    out = []
+    for y in years:
+        v, m, d, c = venues.get(y, {}), meta.get(y, {}), dates.get(y, {}), counts.get(y, {})
+        site = _clean(v.get("Site"))
+        if site is None and y not in LATER:
+            continue  # 1987–1992 沒有資料
+        day_list = []
+        if _num(d.get("Month")) and _num(d.get("Date_ini")):
+            mo, d0 = _num(d["Month"]), _num(d["Date_ini"])
+            d1 = _num(d.get("Date_end")) or d0
+            day_list = [dt.date(y, mo, x).isoformat() for x in range(d0, d1 + 1)]
+        later = LATER.get(y, {})
+        rec = {
+            "year": y,
+            "edition": (y - 1989) if y >= 1990 else None,
+            "edition_note": "1986 為「野生動物保育研討會」（第零屆）" if y == 1986
+            else "依 1993＝第四屆推算，待確認",
+            "name": _clean(v.get("Conference_name")) or later.get("name"),
+            "dates": day_list or later.get("dates", []),
+            "city": _clean(v.get("City_county")) or later.get("city"),
+            "site": site or later.get("site"),
+            "organizer": _clean(v.get("Organizer")) or _clean(m.get("主辦單位")) or later.get("organizer"),
+            "co_organizers": _clean(m.get("協辦單位")),
+            "special_sessions": _clean(m.get("特別議程")),
+            "coords": list(coords.get(y) or later.get("coords") or []) or None,
+            "expected_counts": {
+                "oral": _num(c.get("口頭報告")), "poster": _num(c.get("海報")),
+                "keynote": _num(c.get("專題演講")), "total": _num(c.get("總計")),
+            } if c else None,
+            "note": later.get("note"),
+        }
+        out.append(rec)
+    return out
