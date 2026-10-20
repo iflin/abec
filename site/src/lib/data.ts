@@ -4,7 +4,7 @@ import path from "node:path";
 
 const DATA_DIR = path.resolve(process.cwd(), "../data");
 
-export type Author = { name: string; presenter: boolean; affil?: number[]; corresponding?: boolean };
+export type Author = { name: string; presenter: boolean; affil?: number[]; corresponding?: boolean; pid?: string };
 export type Presentation = {
   id: string;
   year: number;
@@ -32,6 +32,10 @@ export type Presentation = {
   page_images?: string[];
   ocr_suspects?: unknown[];
   merged_ids?: string[];
+  taxa?: string[];
+  taxa_primary?: string | null;
+  topic?: string | null;
+  topics?: string[];
   flags: string[];
   source: { file: string; sheet?: string; row: number };
 };

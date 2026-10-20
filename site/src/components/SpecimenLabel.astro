@@ -1,0 +1,40 @@
+---
+// 標本標籤：像博物館標本旁的標籤卡，列出典藏編號、年份、形式、分類群與主題。
+import { TAXA, TOPICS, taxonSvg } from "../lib/taxa";
+import { TYPE_LABEL, withBase, type Presentation } from "../lib/data";
+
+interface Props { p: Presentation }
+const { p } = Astro.props;
+const catalog = `ABEC ${p.id.replace(/-/g, "·")}`;
+const taxa = (p.taxa ?? []).map((t) => TAXA[t]).filter(Boolean);
+---
+<div class="specimen">
+  <div class="sp-icon" set:html={taxonSvg(p.taxa_primary, 44)} />
+  <dl>
+    <div class="cat"><dt>典藏編號</dt><dd class="mono">{catalog}</dd></div>
+    <div><dt>年份</dt><dd><a href={withBase(`conferences/${p.year}/`)}>{p.year}</a></dd></div>
+    <div><dt>形式</dt><dd>{TYPE_LABEL[p.type]}{p.code ? <span class="mono">・{p.code}</span> : null}</dd></div>
+    <div><dt>分類群</dt><dd>{taxa.length ? taxa.join("、") : "未標註"}</dd></div>
+    {p.topic && <div><dt>主題</dt><dd>{TOPICS[p.topic]}</dd></div>}
+  </dl>
+</div>
+
+<style>
+  .specimen {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: center;
+    border: 1px solid var(--label); border-radius: 3px; padding: 12px 16px; background: var(--surface);
+    position: relative; max-width: 560px;
+  }
+  /* 標籤左上的打孔 */
+  .specimen::before {
+    content: ""; position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%;
+    border: 1px solid var(--label); background: var(--bg);
+  }
+  .sp-icon { color: var(--label); padding-left: 6px; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 4px 18px; }
+  dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; color: var(--label); }
+  dd { margin: 0; font-size: .9rem; }
+  dd a { text-decoration: none; }
+  .cat { grid-column: 1 / -1; border-bottom: 1px dashed var(--line); padding-bottom: 4px; margin-bottom: 2px; }
+  .cat dd { font-size: .95rem; letter-spacing: .04em; }
+</style>

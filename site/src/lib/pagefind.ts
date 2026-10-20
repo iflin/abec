@@ -48,6 +48,8 @@ export function toQuery(q: string): string {
   return [...new Set(grams), latin].filter(Boolean).join(" ");
 }
 
+import { taxonSvg } from "./taxa";
+
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -59,9 +61,12 @@ export function resultHTML(d: PFData, opts: { excerpt?: boolean } = {}): string 
   ].join("");
   // Pagefind 的摘錄會夾帶中文雙字索引代碼，因此改用建置時寫入的摘要開頭（meta.abs）
   const ex = opts.excerpt && m.abs ? `<div class="meta excerpt">${esc(m.abs)}⋯</div>` : "";
-  return `<li class="result">
-    <a class="t" href="${esc(d.url)}">${esc(m.title || "")}</a>
-    <div class="meta"><span class="mono">${esc(m.year || "")}</span><span>${esc(m.authors || "")}</span>${tags}</div>
-    ${ex}
+  return `<li class="result has-icon">
+    <span class="r-icon">${taxonSvg(m.taxon || null, 26)}</span>
+    <div>
+      <a class="t" href="${esc(d.url)}">${esc(m.title || "")}</a>
+      <div class="meta"><span class="mono">${esc(m.year || "")}</span><span>${esc(m.authors || "")}</span>${tags}</div>
+      ${ex}
+    </div>
   </li>`;
 }

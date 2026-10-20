@@ -1,6 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Contact from "../../components/Contact.astro";
+import SpecimenLabel from "../../components/SpecimenLabel.astro";
+import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
 import {
   presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, withBase, cjkGrams,
   hasAbstract, pageImages, type Presentation,
@@ -22,7 +24,7 @@ const related = presentations()
   .filter((o) => o.id !== p.id)
   .map((o) => ({
     o,
-    score: o.authors.filter((a) => names.has(a.name)).length * 2 + o.species.filter((s) => sp.has(s)).length,
+    score: o.authors.filter((a) => names.has(a.name)).length * 2 + o.species.filter((s) => sp.has(s)).length * 2,
   }))
   .filter((x) => x.score > 0)
   .sort((a, b) => b.score - a.score || b.o.year - a.o.year)
@@ -49,10 +51,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   <article class="wrap detail" data-pagefind-body>
     <div class="layout">
       <div class="main measure">
-        <p class="eyebrow">
-          <a href={withBase(`conferences/${p.year}/`)} data-pagefind-ignore>{p.year}</a>
-          ・{TYPE_LABEL[p.type]}{p.code ? `・${p.code}` : ""}
-        </p>
+        <div data-pagefind-ignore><SpecimenLabel p={p} /></div>
         <h1 data-pagefind-meta="title">{p.title}</h1>
         {p.title_en && p.title_en !== p.title && <p class="title-en">{p.title_en}</p>}
 
@@ -77,7 +76,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         )}
 
         <section class="abstract" aria-labelledby="abs-h">
-          <h2 id="abs-h">摘要</h2>
+          <h2 id="abs-h" class="hand">摘要</h2>
           {damaged && <p class="warn" data-pagefind-ignore>原始摘要集中這一篇的文字有缺損，以下內容可能不完整，請對照原稿頁面圖。</p>}
           {q.key === "ocr" && hasAbstract(p) && <p class="warn" data-pagefind-ignore>這篇摘要由掃描辨識（OCR）而來，可能有錯字。</p>}
           {absZh.map((para) => <p>{para}</p>)}
@@ -94,7 +93,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
 
         {images.length > 0 && (
           <section class="pages" aria-labelledby="pg-h" data-pagefind-ignore>
-            <h2 id="pg-h">原稿</h2>
+            <h2 id="pg-h" class="hand">原稿</h2>
             <p class="muted"><small>{src ? `${src.file}${typeof src.page === "number" ? `，第 ${src.page} 頁` : ""}` : "原始摘要集"}・聯絡資訊已遮蔽・點圖可放大</small></p>
             {images.map((u, i) => (
               <a href={u} target="_blank" rel="noopener" class="page">
@@ -137,13 +136,16 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
 
     {related.length > 0 && (
       <section class="related" data-pagefind-ignore aria-labelledby="rel-h">
-        <h2 id="rel-h">相關研究</h2>
+        <h2 id="rel-h" class="hand">相關研究</h2>
         <ul class="result-list">
           {related.map((o) => (
-            <li class="result">
-              <a class="t" href={withBase(`p/${o.id}/`)}>{o.title}</a>
-              <div class="meta"><span class="mono">{o.year}</span><span>{authorNames(o)}</span>
-                <span class="tag type">{TYPE_LABEL[o.type]}</span></div>
+            <li class="result has-icon">
+              <span class="r-icon" set:html={taxonSvg(o.taxa_primary, 26)} />
+              <div>
+                <a class="t" href={withBase(`p/${o.id}/`)}>{o.title}</a>
+                <div class="meta"><span class="mono">{o.year}</span><span>{authorNames(o)}</span>
+                  <span class="tag type">{TYPE_LABEL[o.type]}</span></div>
+              </div>
             </li>
           ))}
         </ul>
@@ -156,6 +158,9 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
     <span hidden data-pagefind-meta={`type:${TYPE_LABEL[p.type]}`}></span>
     <span hidden data-pagefind-meta={`quality:${q.label}`}></span>
     <span hidden data-pagefind-meta={`qkey:${q.key}`}></span>
+    {p.taxa_primary && <span hidden data-pagefind-meta={`taxon:${p.taxa_primary}`}></span>}
+    {(p.taxa ?? []).map((t) => <span hidden data-pagefind-filter={`taxa:${TAXA[t]}`}></span>)}
+    {p.topic && <span hidden data-pagefind-filter={`topic:${TOPICS[p.topic]}`}></span>}
     {hasAbstract(p) && <span hidden data-pagefind-meta={`abs:${(absZh[0] ?? absEn[0] ?? "").slice(0, 90)}`}></span>}
     <span hidden data-pagefind-filter={`year:${p.year}`}></span>
     <span hidden data-pagefind-filter={`type:${TYPE_LABEL[p.type]}`}></span>
