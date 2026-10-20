@@ -5,6 +5,7 @@
   2. 題目完全相同（中文或英文，去標點空白後比較）
   3. 題目相似度 ≥ 0.8，或一邊是另一邊的前段（主總表題目被截斷）
   4. 作者相同且題目相似度 ≥ 0.6
+  5. 剩下的紀錄：主總表第一作者只出現在一筆原始檔紀錄中（一對一）
 對不到的原始檔紀錄新增為新紀錄；對不到的既有紀錄保留（source_level = "manual"）並列入待審。
 
 兩邊不一致的欄位寫入 data/review/source_vs_master.csv，不以主總表覆蓋原始檔。
@@ -130,6 +131,25 @@ def match(srcs: list[dict], recs: list[dict], by_code: bool = False):
         pairs.append((i, j, round(min(sc, 1.0), 3), how))
         used_s.add(i)
         used_r.add(j)
+    # 題目改寫（加學名、改英文題目、主總表題目誤植）：剩下的紀錄中，主總表第一作者
+    # 只出現在一筆原始檔紀錄的作者中、且該原始檔紀錄也只對應這一筆時配對
+    def first(r):
+        a = r.get("authors") or []
+        return _akey(a[0]["name"]) if a else None
+    left_s = [i for i in range(len(srcs)) if i not in used_s]
+    left_r = [j for j in range(len(recs)) if j not in used_r]
+    s_auth = {i: _akeys(srcs[i].get("authors")) | _akeys(srcs[i].get("authors_en")) for i in left_s}
+    by_r = {j: [i for i in left_s if first(recs[j]) and first(recs[j]) in s_auth[i]] for j in left_r}
+    by_s = {}
+    for j, its in by_r.items():
+        for i in its:
+            by_s.setdefault(i, []).append(j)
+    for j, its in by_r.items():
+        if len(its) == 1 and len(by_s[its[0]]) == 1:
+            i = its[0]
+            pairs.append((i, j, round(_score(srcs[i], recs[j]), 3), "first_author"))
+            used_s.add(i)
+            used_r.add(j)
     return (pairs, [i for i in range(len(srcs)) if i not in used_s],
             [j for j in range(len(recs)) if j not in used_r])
 
@@ -228,7 +248,7 @@ def _diff_rows(rid, year, src, rec, star="presenter") -> list[dict]:
                 add("presenter", "、".join(a["name"] for a in sa if a.get("presenter")),
                     "、".join(a["name"] for a in rec["authors"] if a.get("presenter")))
     sa = _affil_str(src)
-    if sa and rec.get("affiliation") and _affil_key(sa) != _affil_key(rec["affiliation"]):
+    if sa and rec.get("affiliation") and _affil_differs(sa, rec["affiliation"]):
         add("affiliation", sa, rec["affiliation"])
     if src.get("type") and rec.get("type") not in (None, "unknown") and src["type"] != rec["type"]:
         add("type", src["type"], rec["type"], 0)
@@ -237,10 +257,25 @@ def _diff_rows(rid, year, src, rec, star="presenter") -> list[dict]:
     return rows
 
 
+_AFFIL_ABBR = [(r"行政院|社團法人|財團法人|國立|私立", ""), (r"農業委員會", "農委會"), (r"研究中心", "中心"),
+               (r"學系", "系"), (r"學研究所", "研究所"), (r"生態學與", "生態與"), (r"臺灣", "台灣")]
+
+
 def _affil_key(s) -> str:
-    """單位比對鍵：去掉括號內的英文名稱（「中山大學（National Sun Yat-sen University）」＝「中山大學」）。"""
+    """單位比對鍵：去掉括號內的英文名稱（「中山大學（National Sun Yat-sen University）」＝「中山大學」），
+    統一常見簡稱（行政院農業委員會＝農委會、昆蟲學系＝昆蟲系、研究中心＝中心）。"""
     s = re.sub(r"[（(][^）)]*[A-Za-z][^）)]*[）)]", "", s or "") if N.has_cjk(s) else s
+    for a, b in _AFFIL_ABBR:
+        s = re.sub(a, b, s)
     return tkey(s)
+
+
+def _affil_differs(src_affil: str, master_affil: str) -> bool:
+    """單位是否值得列入待審：語言不同（原始檔英文、主總表中文）不算；簡稱統一後幾乎相同也不算。"""
+    if N.has_cjk(src_affil) != N.has_cjk(master_affil):
+        return False
+    a, b = _affil_key(src_affil), _affil_key(master_affil)
+    return a != b and _ratio(a, b) < 0.9
 
 
 def _master_loc(rec) -> str:
@@ -352,6 +387,7 @@ def apply(src, rec, level, star="presenter", name_fallback=False) -> dict:
             flags |= set(new_title_flags)
     if rec.get("type") != "unknown":
         flags -= {"type_from_registration_form", "type_missing"}
+    flags |= set(src.get("flags") or [])
     rec["flags"] = sorted(flags)
     rec["source_level"] = "original"
     rec["abstract_level"] = level if rec.get("abstract") else "none"

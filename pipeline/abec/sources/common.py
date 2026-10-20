@@ -223,7 +223,7 @@ def split_keywords(s) -> list[str]:
 def record(**kw) -> dict:
     base = {"code": None, "type": None, "session": None, "title": None, "title_en": None,
             "authors": [], "authors_en": [], "affiliations": [], "abstract": None,
-            "abstract_en": None, "keywords": [], "keywords_en": [], "file": None, "page": None}
+            "abstract_en": None, "keywords": [], "keywords_en": [], "file": None, "page": None, "flags": []}
     base.update(kw)
     return base
 

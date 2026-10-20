@@ -25,6 +25,7 @@
     keywords_en   [str]
     file          來源檔名（不含路徑）
     page          頁碼（PDF 頁 1 起算；Word 用段落序號時寫 "¶123"）
+    flags         原始檔本身的問題標記（如 "abstract_damaged_in_source"），併入紀錄的 flags
 
 文字一律經 common.clean_* 正規化。email、電話、地址一律不輸出。
 """

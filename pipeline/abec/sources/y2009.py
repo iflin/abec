@@ -186,7 +186,8 @@ def _people_kind(ln, have_auth, have_affil):
         return None
     if not have_affil and _NAMES.match(t) and not _PROSE.search(t) and not _AFFIL_WORD.search(t):
         return "auth_en" if have_auth else "auth"
-    if (re.match(r"^\d+\s*[A-Z]", t) or _AFFIL_WORD.search(t)) and len(t) < 150 \
+    # 中文單位一律以標楷體（author 字型）排版；內文字型的單位行只會是英文
+    if (re.match(r"^\d+\s*[A-Z]", t) or _AFFIL_WORD.search(t)) and len(t) < 150 and not C.N.has_cjk(t) \
             and not re.search(r"[。，]", t) and not re.search(r"\. [A-Z]", t):
         return "affil"
     return None

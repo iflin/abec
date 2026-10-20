@@ -692,11 +692,12 @@ def _parse_block(pages, agenda_title):
                 authors_en = a2 if not any(N.has_cjk(a["name"]) for a in a2) else []
                 body = body[:h2] + body[j + 1:]
     abstract, abstract_en, kw, kw_en = _parse_body(body)
-    if _garbled(abstract):
-        abstract = None
+    damaged = _garbled(abstract)
+    if damaged:
+        abstract = None  # 原稿本身印壞（看原稿頁面也是錯字），兩個版本的摘要集都一樣
     return {"title": title, "title_en": title_en, "authors": authors, "authors_en": authors_en, "affiliations": affils,
             "abstract": abstract, "abstract_en": abstract_en, "keywords": kw, "keywords_en": kw_en,
-            "_body_key": tkey(" ".join(body))[:400]}
+            "damaged": damaged, "_body_key": tkey(" ".join(body))[:400]}
 
 
 def extract(cfg) -> list[dict]:
@@ -735,7 +736,7 @@ def extract(cfg) -> list[dict]:
             # 摘要集缺漏或重複頁：只用議程
             out.append(C.record(**base, title=C.clean_title(ag["title"]),
                                 authors=[{"name": ag["presenter"], "affil": [], "presenter": True}] if ag["presenter"] else [],
-                                file=ag["file"], page=None))
+                                file=ag["file"], page=None, flags=["abstract_missing_in_source"]))
             continue
         title, title_en = p["title"], p["title_en"]
         # 題目與議程差太多時（解析失誤），以議程題目為準
@@ -765,7 +766,7 @@ def extract(cfg) -> list[dict]:
             authors=authors, authors_en=authors_en, affiliations=p["affiliations"],
             abstract=p["abstract"], abstract_en=p["abstract_en"],
             keywords=p["keywords"], keywords_en=p["keywords_en"],
-            file=PDF, page=p["page"]))
+            file=PDF, page=p["page"], flags=["abstract_damaged_in_source"] if p["damaged"] else []))
     order = {c: i for i, c in enumerate(agenda)}
     out.sort(key=lambda r: (0 if r["type"] == "oral" else 1, r["code"][:2] if r["code"][:2] in SPECIAL else "~",
                             order.get(r["code"], 0)))

@@ -44,6 +44,8 @@ FLAG_LABELS = {
     "not_in_source": "原始檔中找不到（只在主總表）",
     "not_in_master": "主總表沒有（只在原始檔）",
     "ocr_suspect_chars": "OCR 摘要有疑似錯字（見 ocr_suspects.csv）",
+    "abstract_damaged_in_source": "原稿摘要本身印壞（看原稿也無法辨識），未收摘要",
+    "abstract_missing_in_source": "摘要集缺此篇（或為他篇的重複頁），只有議程資料",
 }
 FIELD_LABELS = {"title": "題目", "title_en": "英文題目", "authors": "作者", "presenter": "報告者",
                 "affiliation": "單位", "type": "發表形式", "code": "編號"}
@@ -190,7 +192,10 @@ def report(recs, confs, xsum, xrev, duprev, unused, ssum=None, srev=None) -> str
         L.append("")
     n2018 = sum(1 for r in recs if r["year"] == 2018 and r["type"] == "unknown")
     L += ["## 已知限制", "",
-          f"- 2018 年仍有 {n2018} 筆發表形式未定。",
+          f"- 2018 年仍有 {n2018} 筆發表形式未定：都是主總表的報名紀錄、摘要集中找不到（可能撤稿）。",
+          "- 2021 年的場次 PDF 只印組別代碼（O-A、P-B…），沒有組別名稱與會議日期，需向主辦單位徵集。",
+          "- 2026 年 7 篇摘要在摘要集原稿上就印壞了（兩個版本相同，看原稿也無法辨識），未收摘要；"
+          "PJ18 的摘要不在摘要集中（該頁是 PJ17 的重複頁）。",
           "- 2019、2020、2022–2025 年尚無資料。",
           "- 1993–2008、2010、2014、2015 尚未以原始檔重新轉出（P8 處理掃描圖；2010、2015 沒有原始檔）。",
           "- 摘要是否公開仍待主辦單位確認；摘要已放在 `data/presentations.json`，但不要 push。",

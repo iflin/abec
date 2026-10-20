@@ -178,7 +178,7 @@ def parse_affiliations(lines) -> list[str]:
             joined += ";" + t
         else:
             joined += ("" if N.has_cjk(joined[-1:]) and N.has_cjk(t[:1]) else " ") + t
-    parts = re.split(r"\s*[;；]\s*|、(?=\d)|\s+(?=\d{1,2}[^\d\s,.])", joined)
+    parts = re.split(r"\s*[;；﹔]\s*|、(?=\d)|\s+(?=\d{1,2}[^\d\s,.])", joined)
     items: dict[int, str] = {}
     for p in parts:
         p = p.strip(" ,，、")
