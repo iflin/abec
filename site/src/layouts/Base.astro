@@ -1,4 +1,13 @@
 ---
+// 字型自架（不連 Google Fonts，訪客 IP 不會傳給第三方）
+import "@fontsource/noto-sans-tc/400.css";
+import "@fontsource/noto-sans-tc/500.css";
+import "@fontsource/noto-sans-tc/700.css";
+import "@fontsource/noto-sans-tc/900.css";
+import "@fontsource/noto-serif-tc/700.css";
+import "@fontsource/noto-serif-tc/900.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/global.css";
 import SearchPalette from "../components/SearchPalette.astro";
 import { withBase } from "../lib/data";
@@ -6,7 +15,7 @@ import { withBase } from "../lib/data";
 interface Props {
   title?: string;
   description?: string;
-  active?: "browse" | "conferences" | "about" | "home";
+  active?: "browse" | "conferences" | "about" | "home" | "download";
   bodyClass?: string;
 }
 const { title, description, active, bodyClass } = Astro.props;
@@ -18,6 +27,7 @@ const nav = [
   { href: "search/", label: "搜尋與瀏覽", key: "browse", optional: false },
   { href: "conferences/", label: "歷屆", key: "conferences", optional: false },
   { href: "about/", label: "關於資料", key: "about", optional: true },
+  { href: "download/", label: "下載", key: "download", optional: true },
 ];
 ---
 <!doctype html>
@@ -34,12 +44,6 @@ const nav = [
     <meta property="og:url" content={canonical} />
     <meta name="theme-color" content="#0b1f1a" />
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap"
-    />
     <script is:inline>
       // 在畫面繪製前套用使用者選擇的主題，避免閃爍
       try {
@@ -74,11 +78,19 @@ const nav = [
     <footer class="site-footer">
       <div class="wrap">
         <span>資料整理：歷屆動物行為研討會資料整理小組・程式碼以 MIT 授權</span>
-        <span><a href={withBase("about/")}>資料來源與品質說明</a>・<a href="https://github.com/iflin/abec">GitHub</a></span>
+        <span><a href={withBase("about/")}>資料來源與品質說明</a>・<a href={withBase("download/")}>資料下載（CC BY 4.0）</a>・<a href="https://github.com/iflin/abec">GitHub</a></span>
       </div>
     </footer>
     <SearchPalette />
     <script>
+      // 聯絡連結：點擊時才組出 email（見 components/Contact.astro）
+      document.addEventListener("click", (e) => {
+        const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.contact");
+        if (!a) return;
+        e.preventDefault();
+        const rev = (s: string) => [...s].reverse().join("");
+        location.href = `mailto:${rev(a.dataset.u!)}@${rev(a.dataset.d!)}?subject=${encodeURIComponent(a.dataset.s!)}`;
+      });
       const btn = document.getElementById("theme-toggle");
       btn?.addEventListener("click", () => {
         const root = document.documentElement;

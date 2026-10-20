@@ -1,9 +1,13 @@
 import { defineConfig } from "astro/config";
 
-// 部署在 GitHub Pages：https://iflin.github.io/abec/
+// 正式網址與路徑前綴。部署在 Cloudflare Pages（網域根目錄）。
+// 改用自訂網域時，建置前設定環境變數 SITE_URL，並同步修改 pipeline/config.toml 的 [site] url。
+const SITE_URL = process.env.SITE_URL ?? "https://abec.pages.dev";
+const BASE = process.env.SITE_BASE ?? "/";
+
 export default defineConfig({
-  site: "https://iflin.github.io",
-  base: "/abec",
+  site: SITE_URL,
+  base: BASE,
   trailingSlash: "always",
   build: { format: "directory" },
 });

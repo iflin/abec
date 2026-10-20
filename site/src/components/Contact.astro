@@ -1,0 +1,9 @@
+---
+// 聯絡連結：HTML 裡不出現完整 email（避免被爬蟲收集寄垃圾信），點擊時才由 JavaScript 組出 mailto。
+// 沒有 JavaScript 時改連到 GitHub Issues。
+interface Props { subject?: string; label?: string }
+const { subject = "動行資料庫", label = "與我們聯絡" } = Astro.props;
+// 位址分段並反轉存放
+const parts = ["if.lin87048", "gmail.com"].map((s) => [...s].reverse().join(""));
+---
+<a href="https://github.com/iflin/abec/issues" class="contact" data-u={parts[0]} data-d={parts[1]} data-s={subject}>{label}</a>

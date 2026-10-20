@@ -21,7 +21,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
-from abec import conferences, config, corrections, crosscheck, dedupe, master, pages, reparse, triage, y2026  # noqa: E402
+from abec import (conferences, config, corrections, crosscheck, dedupe, export, master, pages,  # noqa: E402
+                  privacy, reparse, triage, y2026)
 
 FLAG_LABELS = {
     "type_from_registration_form": "發表形式只有報名意願（2018）",
@@ -249,7 +250,16 @@ def main():
     confs = conferences.load(raw / cfg["files"]["master"], raw / cfg["files"]["venues"],
                              raw / cfg["files"]["dates"], config.path(cfg["files"]["legacy_map"]))
 
+    # 個資：移除後再檢查一次，仍有 email／電話就中止
+    pii = privacy.scrub(recs)
+    privacy.assert_clean(recs)
+    if pii:
+        print(f"已移除個資 {sum(pii.values())} 處：{', '.join(sorted(pii))}")
+
     out.mkdir(parents=True, exist_ok=True)
+    site_url = (cfg.get("site") or {}).get("url", "")
+    n_pub = export.run(recs, out / "public", site_url)
+    print(f"公開詮釋資料 {n_pub} 筆 → {out / 'public'}")
     (out / "presentations.json").write_text(
         json.dumps(recs, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "conferences.json").write_text(

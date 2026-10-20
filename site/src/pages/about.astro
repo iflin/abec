@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Contact from "../components/Contact.astro";
 import { presentations, withBase, hasAbstract } from "../lib/data";
 const ps = presentations();
 const withAbs = ps.filter(hasAbstract).length;
@@ -21,6 +22,9 @@ const withAbs = ps.filter(hasAbstract).length;
     </dl>
     <p class="muted"><small>原稿頁面圖中的 email、電話與通訊地址已遮蔽。</small></p>
 
+    <h2>資料下載與授權</h2>
+    <p>題目、作者、單位、年份等詮釋資料以<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">創用 CC 姓名標示 4.0</a> 授權，可以在<a href={withBase("download/")}>資料下載</a>頁取得。摘要與原稿頁面圖的著作權屬於各篇作者，只在網站上展示，請勿整批擷取或再散布。</p>
+
     <h2>已知缺漏</h2>
     <ul>
       <li>1987–1992、2019–2020、2022–2025 年的資料尚未取得。</li>
@@ -28,12 +32,12 @@ const withAbs = ps.filter(hasAbstract).length;
       <li>2021 年各場次的組別名稱與會議日期待確認。</li>
       <li>同一位研究者的不同寫法（例如中英文名）尚未合併。</li>
     </ul>
-    <p>如果您保存有這些年份的議程或摘要集，或發現資料錯誤，歡迎<a href="mailto:if.lin87048@gmail.com?subject=動行資料庫">與我們聯絡</a>。每一篇的頁面下方也有「回報這一筆資料」的連結。</p>
+    <p>如果您保存有這些年份的議程或摘要集，或發現資料錯誤，歡迎<Contact />。每一篇的頁面下方也有「回報這一筆資料」的連結。</p>
 
     <h2>致謝</h2>
     <p>感謝姚正得老師、林思民老師與林曜松老師協助取得早期研討會的資料。</p>
     <p><b>一起製作的朋友們</b>：林奕甫、柯伶樺、陳淯茜、呂亞紋、蔡其芯、陳東、呂亞融、陳穎萱。</p>
-    <p class="muted"><small>舊版網站（2018）仍可在 <a href={withBase("legacy/")}>這裡</a> 瀏覽。</small></p>
+    <p class="muted"><small>舊版網站（2018）的程式碼保存在 GitHub 的 <a href="https://github.com/iflin/abec/tree/legacy-2018">legacy-2018</a> 標籤。</small></p>
   </article>
 </Base>
 

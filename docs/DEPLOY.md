@@ -1,0 +1,71 @@
+# 部署與資料保護（2026-10-20）
+
+## 架構
+
+| 部分 | 放在哪裡 | 公開程度 |
+|---|---|---|
+| 程式碼（本 repo） | GitHub `iflin/abec`（公開） | 公開 |
+| 資料與人工修正紀錄 | `../abec-data`（私有 git repo；`abec/data`、`abec/corrections` 是指向它的符號連結） | **不公開**（含摘要） |
+| 網站 | Cloudflare Pages（從本機建置後上傳） | 公開 |
+| 原稿頁面圖 | Cloudflare R2（自訂網域） | 公開，但只透過各篇頁面呈現 |
+| 公開下載檔 | 網站 `/download/`（CC BY 4.0，不含摘要） | 公開 |
+
+資料不放在公開 repo，所以無法用 `git clone` 一次取得含摘要的完整資料。網站必須由有 `abec-data` 的電腦建置後上傳，不使用 GitHub Actions。
+
+## 一次性設定
+
+### 1. 資料備份（建議）
+在 GitHub 建立**私有** repo（例如 `iflin/abec-data`），把 `../abec-data` 推上去當作備份：
+```bash
+cd ../abec-data
+git remote add origin git@github.com:iflin/abec-data.git
+git push -u origin main
+```
+
+### 2. Cloudflare Pages
+1. Cloudflare 後台 → Workers & Pages → Create → Pages → **Direct Upload**，專案名稱 `abec`（網址會是 `abec.pages.dev`；名稱不同時要改 `site/package.json` 的 `--project-name` 與網址設定）。
+2. 本機登入：`npx wrangler login`（在 `site/` 目錄）。
+3. 若使用自訂網域，在 Pages 專案 → Custom domains 加入，並修改：
+   - `pipeline/config.toml` 的 `[site] url`
+   - 建置時的環境變數 `SITE_URL`（或 `site/astro.config.mjs` 的預設值）
+
+### 3. 抓取門檻（Cloudflare 免費方案即可）
+網站需要在 Cloudflare 管理的網域上（自訂網域）才能設定以下規則；`*.pages.dev` 只能用預設保護。
+- **Security → Bots**：開啟 Bot Fight Mode。
+- **AI Crawl Control**（或 Security → Bots → Block AI bots）：封鎖 AI 訓練爬蟲。`robots.txt` 已宣告不同意，這裡是強制執行。
+- **Security → WAF → Rate limiting rules**（免費方案 1 條）：例如同一 IP 對 `/p/*` 或 `/pagefind/*` 每 10 秒超過 60 次請求就封鎖 10 秒。
+- R2 自訂網域同樣套用上面的規則，並可加 WAF 規則只允許 `Referer` 為網站網域的請求（防盜連）。
+
+### 4. 原稿頁面圖（R2）
+見 [PAGES_HOSTING.md](PAGES_HOSTING.md)。上傳前抽查遮蔽紀錄 `data/pages/redactions.tsv`。
+
+## 每次更新的步驟
+
+```bash
+python3 pipeline/build.py                      # 1. 產生資料（含個資檢查，有 email／電話會中止）
+cd ../abec-data && git add -A && git commit -m "更新資料" && cd ../abec   # 2. 資料存檔
+cd site
+PAGES_ORIGIN=https://pages.<網域> SITE_URL=https://<網站網域> npm run deploy   # 3. 建置並上傳
+```
+- `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
+- `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。
+- `npm run preview:headers`：用 wrangler 在本機模擬 Cloudflare Pages，含 `_headers` 安全標頭。
+
+## 安全設定一覽
+
+- **安全標頭**：`site/scripts/postbuild.mjs` 產生 `dist/_headers`，含 CSP（內嵌 script 以 SHA-256 雜湊放行，不開 `unsafe-inline`）、X-Frame-Options、HSTS、Referrer-Policy、Permissions-Policy。
+- **個資**：`pipeline/abec/privacy.py` 在寫出資料前移除 email、電話、門牌地址，並再檢查一次。
+- **第三方服務**：字型自架（不連 Google Fonts）、沒有分析或追蹤程式、舊站（含 Facebook SDK、plotdb、Google 試算表）不再部署，程式碼保留在 `legacy-2018` 標籤。
+- **聯絡信箱**：HTML 中不出現完整 email，點擊時才組出。
+- **套件**：Astro 7、`npm audit` 為 0；Node 版本由 `mise.toml` 固定。
+
+## 注意
+
+- **只 push `redesign-2026` 分支。** 以下本機參照仍含有摘要資料，**不要 push**：
+  - 分支 `p4-source-reparse`
+  - 標籤 `backup/redesign-2026-before-strip`
+  - `refs/original/…`（`git filter-branch` 的備份）
+
+  確認不再需要後可刪除：`git branch -D p4-source-reparse`、`git tag -d backup/redesign-2026-before-strip`、`git update-ref -d refs/original/refs/heads/redesign-2026`。
+- 舊站的 Google Maps 金鑰仍在 git 歷史裡（`master`、`legacy-2018`），已在 Google Cloud 刪除，不再有效。
+- 新站上線後，把 GitHub Pages（`iflin.github.io/abec`）換成轉址頁，指向新網址。

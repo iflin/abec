@@ -26,3 +26,8 @@ base_url = ""
 bucket = ""
 endpoint = ""          # R2：https://<ACCOUNT_ID>.r2.cloudflarestorage.com
 cache_control = "public, max-age=86400"
+
+[site]
+# 網站正式網址（公開下載檔中的連結會用到）。Cloudflare Pages 專案建好、或設定自訂網域後請改成實際網址，
+# 並同步修改 site/astro.config.mjs 的 SITE_URL 預設值（或在建置時設定環境變數 SITE_URL）。
+url = "https://abec.pages.dev"

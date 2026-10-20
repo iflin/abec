@@ -1,5 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Contact from "../../components/Contact.astro";
 import {
   presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, withBase, cjkGrams,
   hasAbstract, pageImages, type Presentation,
@@ -43,7 +44,6 @@ const src = p.source_original;
 const damaged = p.flags.includes("abstract_damaged_in_source");
 const missingBook = p.year >= 2002 && p.year <= 2015 && ![2009, 2011, 2012].includes(p.year);
 const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一屆的摘要集尚未取得，歡迎提供。" : "摘要整理中。"}`;
-const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
 ---
 <Base title={p.title} description={`${p.year} 年動物行為暨生態研討會${TYPE_LABEL[p.type]}：${p.title}。${authorNames(p)}`}>
   <article class="wrap detail" data-pagefind-body>
@@ -105,7 +105,7 @@ const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
         )}
 
         <p class="report" data-pagefind-ignore>
-          發現錯誤？<a href={`mailto:if.lin87048@gmail.com?subject=${reportSubject}`}>回報這一筆資料</a>
+          發現錯誤？<Contact subject={`資料勘誤：${p.id}`} label="回報這一筆資料" />
         </p>
       </div>
 
