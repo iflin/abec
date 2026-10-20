@@ -48,3 +48,13 @@ python3 pipeline/build.py                     # 附上 page_images
 `corrections/source_review.tsv`（id、field、verdict、note、value）：
 verdict 為 source（原始檔對）、master（採主總表）、both（兩邊皆可）、fix（以 value 為準）。
 master 與 fix 會在 build 時套用到資料。
+
+## 地形素材（首頁第 2 章）
+
+```bash
+python3 -m venv pipeline/.venv
+pipeline/.venv/bin/pip install rasterio pyproj numpy pillow scipy
+pipeline/.venv/bin/python pipeline/tools/build_terrain.py
+```
+
+讀取內政部 20m DEM（2025 版；新竹山區的無資料區以較早的全臺 DEM 補），輸出 `site/public/story/` 的高度網格、地形貼圖與舉辦地點座標。DEM 路徑寫在 `pipeline/tools/build_terrain.py`。
