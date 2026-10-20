@@ -14,7 +14,9 @@ assets-src/raw/
 pipeline/config.local.toml
 # 字形判讀圖表（pipeline/tools/glyph_sheets.py 產出）
 pipeline/.glyph_sheets/
-# 原稿頁面圖（pipeline/tools/render_pages.py 產出，約 125 MB，另行託管）
-data/pages/
+# 資料與人工修正紀錄放在私有的 ../abec-data（摘要著作權屬於作者，不放公開 repo）。
+# data、corrections 是指向該處的符號連結。
+/data
+/corrections
 # 物件儲存金鑰（upload_pages.py）
 pipeline/.env
