@@ -20,7 +20,7 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
 ---
 <Base title={p.name} active="people" description={`${p.name}在臺灣動物行為暨生態研討會的 ${p.count} 篇發表（${p.first}–${p.last}）。`}>
   <div class="wrap person">
-    <header class="card-label">
+    <header class="card-label tagcard">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
       <h1>{p.name}</h1>
       {p.name_en && <p class="en">{p.name_en}</p>}

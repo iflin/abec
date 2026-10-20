@@ -40,7 +40,7 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
 ---
 <Base title={TAXA[key]} active="taxa" description={`${TAXA[key]}：臺灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
   <div class="wrap taxon-page">
-    <header class="drawer-label">
+    <header class="drawer-label tagcard">
       <span class="ic" set:html={taxonSvg(key, 72)} />
       <div>
         <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a></p>

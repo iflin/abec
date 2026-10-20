@@ -90,6 +90,18 @@ export function pageImages(p: Presentation): string[] {
     /^https?:\/\//.test(u) ? [u] : LOCAL_PAGES && fs.existsSync(path.join(DATA_DIR, u)) ? [withBase(u)] : []);
 }
 
+// 每篇在該屆中的序號與該屆篇數（建置時算一次）
+let _yearIndex: Map<string, [number, number]> | null = null;
+export function yearIndex(p: Presentation): [number, number] {
+  if (!_yearIndex) {
+    _yearIndex = new Map();
+    const byYear = new Map<number, Presentation[]>();
+    for (const x of presentations()) byYear.set(x.year, [...(byYear.get(x.year) ?? []), x]);
+    for (const list of byYear.values()) list.forEach((x, i) => _yearIndex!.set(x.id, [i + 1, list.length]));
+  }
+  return _yearIndex.get(p.id) ?? [0, 0];
+}
+
 export const authorNames = (p: Presentation) => p.authors.map((a) => a.name).join("、");
 
 export function citation(p: Presentation): string {

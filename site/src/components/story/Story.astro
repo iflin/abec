@@ -133,8 +133,8 @@ const pageBase = withBase("p/");
         <figure class="static-map" aria-label="歷屆舉辦地點地圖">
           <div class="map-box">
             <img src={withBase("story/terrain-fallback.webp")} alt="" width="720" height="1353" loading="lazy" />
-            <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-              {venues.map((v) => <circle cx={v.u} cy={v.v} r="0.012" />)}
+            <svg viewBox="0 0 720 1353" aria-hidden="true">
+              {venues.map((v) => <circle cx={v.u * 720} cy={v.v * 1353} r="12" />)}
             </svg>
           </div>
           <figcaption class="small">地形：內政部 20 公尺網格數值地形模型（2025），政府資料開放授權條款第一版。</figcaption>
@@ -293,7 +293,7 @@ const pageBase = withBase("p/");
   .map-box { position: relative; }
   .map-box img { width: 100%; height: auto; display: block; }
   .map-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .map-box circle { fill: var(--terrain-sunset, #E8743B); stroke: #FFB547; stroke-width: .003; }
+  .map-box circle { fill: var(--terrain-sunset, #E8743B); stroke: #FFB547; stroke-width: 3; }
   .story.webgl .static-map img, .story.webgl .static-map .map-box { display: none; }
   .story.webgl .step.s2 { min-height: 240vh; align-items: flex-start; }
   .story.webgl .s2 .panel { position: sticky; top: 15vh; }

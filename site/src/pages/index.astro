@@ -1,65 +1,145 @@
 ---
-// 首頁：上半部是粒子數據故事（components/story），下半部是資料庫入口。
+// 首頁：上半部是粒子數據故事（components/story），下半部是「標本紙」上的收藏概況與入口。
 import Base from "../layouts/Base.astro";
 import Story from "../components/story/Story.astro";
-import { presentations, conferences, withBase } from "../lib/data";
+import { presentations, conferences, withBase, hasAbstract } from "../lib/data";
+import { people } from "../lib/people";
+import { TAXA, taxonSvg } from "../lib/taxa";
 
 const ps = presentations();
-const byYear = new Map<number, { oral: number; poster: number; other: number }>();
-for (const p of ps) {
-  const v = byYear.get(p.year) ?? { oral: 0, poster: 0, other: 0 };
-  if (p.type === "oral") v.oral++; else if (p.type === "poster") v.poster++; else v.other++;
-  byYear.set(p.year, v);
-}
-const years = [...byYear.keys()].sort((a, b) => a - b);
-const authors = new Set(ps.flatMap((p) => p.authors.map((a) => a.name)));
+const years = [...new Set(ps.map((p) => p.year))].sort((a, b) => a - b);
+const perYear = years.map((y) => ps.filter((p) => p.year === y).length);
+const maxY = Math.max(...perYear);
+const withAbs = ps.filter(hasAbstract).length;
 const cs = conferences();
+const cities = new Set(cs.map((c) => c.city).filter(Boolean));
 const sites = new Set(cs.map((c) => c.site).filter(Boolean));
-const latest = ps.filter((p) => p.year === Math.max(...years)).slice(0, 6);
-
+const persons = people();
+// 最常研究的物種（物種欄位）與其分類群
+const sp = new Map<string, { n: number; taxa: Map<string, number> }>();
+for (const p of ps) for (const s of p.species) {
+  const e = sp.get(s) ?? { n: 0, taxa: new Map() };
+  e.n++;
+  if (p.taxa_primary) e.taxa.set(p.taxa_primary, (e.taxa.get(p.taxa_primary) ?? 0) + 1);
+  sp.set(s, e);
+}
+const topSpecies = [...sp.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([name, e]) => ({
+  name, n: e.n, taxon: [...e.taxa.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+}));
+const latestYear = years[years.length - 1];
+const latestConf = cs.find((c) => c.year === latestYear);
+// 走勢線座標
+const W = 240, H = 48;
+const pts = perYear.map((n, i) => `${((i / (years.length - 1)) * W).toFixed(1)},${(H - (n / maxY) * (H - 4)).toFixed(1)}`).join(" ");
 ---
 <Base active="home" bodyClass="home">
   <Story />
 
-  <section class="wrap stats" aria-label="資料庫概況">
-    <div class="stat"><span class="n">{ps.length.toLocaleString()}</span><span class="l">篇發表</span></div>
-    <div class="stat"><span class="n">{cs.length}</span><span class="l">屆研討會</span></div>
-    <div class="stat"><span class="n">{authors.size.toLocaleString()}</span><span class="l">位作者（姓名尚未合併）</span></div>
-    <div class="stat"><span class="n">{sites.size}</span><span class="l">個舉辦地點</span></div>
-  </section>
+  <section class="collection" aria-labelledby="col-h">
+    <div class="contour-rule" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="eyebrow">THE COLLECTION</p>
+      <h2 id="col-h" class="hand">四十年的收藏</h2>
 
-  <section class="wrap entry">
-    <div>
-      <h2>從歷屆開始瀏覽</h2>
-      <p class="muted">每一屆的日期、地點與全部發表。</p>
-      <ol class="years mono">
-        {[...cs].reverse().map((c) => <li><a href={withBase(`conferences/${c.year}/`)}>{c.year}</a></li>)}
-      </ol>
-    </div>
-    <div>
-      <h2>最新一屆：{Math.max(...years)}</h2>
-      <ul class="result-list">
-        {latest.map((p) => (
-          <li class="result"><a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
-            <div class="meta"><span>{p.authors.map((a) => a.name).join("、")}</span></div></li>
+      <div class="bento">
+        <a class="tagcard big" href={withBase("search/")}>
+          <span class="k">典藏總數</span>
+          <span class="num">{ps.length.toLocaleString()}<small>篇</small></span>
+          <svg class="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={pts} />
+          </svg>
+          <span class="sub">{years[0]} → {latestYear}・其中 {withAbs.toLocaleString()} 篇有摘要</span>
+        </a>
+
+        {topSpecies.map((s, i) => (
+          <a class={`tagcard species s${i}`} href={withBase(`search/?q=${encodeURIComponent(s.name)}`)}>
+            <span class="ic" set:html={taxonSvg(s.taxon, i === 0 ? 46 : 34)} />
+            <span class="k">{i === 0 ? "最常研究的物種" : `第 ${i + 1} 名`}</span>
+            <span class="nm">{s.name}</span>
+            <span class="sub">{s.n} 篇{s.taxon ? `・${TAXA[s.taxon]}` : ""}</span>
+          </a>
         ))}
-      </ul>
-      <p><a href={withBase(`conferences/${Math.max(...years)}/`)}>看這一屆的全部發表 →</a></p>
+
+        <a class="tagcard" href={withBase("people/")}>
+          <span class="k">研究者</span>
+          <span class="num sm">{persons.length.toLocaleString()}</span>
+          <span class="sub">其中 {persons.filter((p) => p.count >= 10).length} 位發表 10 篇以上</span>
+        </a>
+        <a class="tagcard" href={withBase("conferences/")}>
+          <span class="k">舉辦地點</span>
+          <span class="num sm">{cities.size}<small>縣市</small></span>
+          <span class="sub">{sites.size} 所學校與研究機構</span>
+        </a>
+        <a class="tagcard random" href={withBase("search/")} id="random-card" data-src={withBase("story-data.json")} data-base={withBase("p/")}>
+          <span class="k">今天的隨機標本</span>
+          <span class="nm small" id="random-title">打開資料庫，隨機看一篇</span>
+          <span class="sub" id="random-meta">每天換一篇</span>
+        </a>
+        <a class="tagcard" href={withBase(`conferences/${latestYear}/`)}>
+          <span class="k">最新一屆</span>
+          <span class="num sm">{latestYear}</span>
+          <span class="sub">{latestConf?.site ?? ""}・{perYear[perYear.length - 1]} 篇</span>
+        </a>
+      </div>
+
+      <div class="drawers">
+        <a class="drawer" href={withBase("taxa/")}><span class="serif">依分類群瀏覽</span><span class="muted">9 個抽屜</span><span aria-hidden="true">→</span></a>
+        <a class="drawer" href={withBase("people/")}><span class="serif">依研究者瀏覽</span><span class="muted">{persons.filter((p) => p.count >= 2).length.toLocaleString()} 位</span><span aria-hidden="true">→</span></a>
+        <a class="drawer" href={withBase("conferences/")}><span class="serif">依屆次瀏覽</span><span class="muted">{cs.length} 屆</span><span aria-hidden="true">→</span></a>
+      </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; margin-top: 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .stat { padding: 22px 8px; display: grid; gap: 2px; }
-  .stat + .stat { border-left: 1px solid var(--line); padding-left: 20px; }
-  @media (max-width: 760px) { .stat + .stat { border-left: 0; padding-left: 8px; } }
-  .stat .n { font-family: var(--serif); font-size: 2.2rem; font-weight: 900; line-height: 1.2; }
-  .stat .l { color: var(--text-2); font-size: .9rem; }
-
-  .entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 56px; margin-top: 56px; }
-  @media (max-width: 900px) { .entry { grid-template-columns: minmax(0, 1fr); } }
-  .years { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
-  .years a { display: block; text-align: center; padding: 6px 0; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; }
-  .years a:hover { border-color: var(--tag); color: var(--tag); }
+  .collection { padding-bottom: 24px; }
+  .contour-rule { margin: 8px 0 28px; }
+  .bento {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(118px, auto);
+    gap: 14px; margin-top: 24px;
+  }
+  .tagcard { display: grid; align-content: start; gap: 4px; padding: 20px 18px 16px; color: var(--text); }
+  .big { grid-column: span 2; grid-row: span 2; padding: 26px 26px 22px; align-content: space-between; }
+  .species.s0 { grid-row: span 2; }
+  .num { font-family: var(--serif); font-weight: 700; font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1.05; }
+  .num small { font-size: .35em; margin-left: 4px; }
+  .num.sm { font-size: 2rem; }
+  .spark { width: 100%; height: 64px; }
+  .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .sub { font-size: .82rem; color: var(--text-2); }
+  .nm { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; line-height: 1.3; }
+  .nm.small { font-size: 1rem; }
+  .species .ic { color: var(--label); margin: 4px 0 6px; }
+  .species.s0 .nm { font-size: 1.7rem; }
+  .species.s0 { align-content: center; justify-items: start; }
+  .drawers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .drawer {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 14px 16px;
+    border: 1px dashed var(--label); border-radius: 3px; text-decoration: none; background: var(--bg);
+  }
+  .drawer:hover { background: var(--surface); border-style: solid; }
+  .serif { font-family: var(--serif); font-weight: 700; }
+  .drawer .muted { font-size: .82rem; }
+  @media (max-width: 900px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .drawers { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .big { grid-column: span 2; grid-row: span 1; }
+    .species.s0 { grid-row: span 1; }
+  }
 </style>
+
+<script>
+  // 今天的隨機標本：依日期選一篇（同一天看到同一篇）
+  const card = document.getElementById("random-card") as HTMLAnchorElement | null;
+  if (card) {
+    fetch(card.dataset.src!).then((r) => r.json()).then((d: { id: string[]; title: string[]; years: number[]; y: number[] }) => {
+      const day = Math.floor(Date.now() / 86400000);
+      const i = (day * 2654435761) % d.id.length;
+      card.href = `${card.dataset.base}${d.id[i]}/`;
+      document.getElementById("random-title")!.textContent = d.title[i];
+      document.getElementById("random-meta")!.textContent = `${d.years[d.y[i]]}・明天換一篇`;
+    }).catch(() => {});
+  }
+</script>

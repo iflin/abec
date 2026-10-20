@@ -117,6 +117,12 @@ def main():
     col = base * (0.35 + hs[..., None] * 0.9) + np.array([124, 245, 180]) * (ct[..., None] * 0.45)
     fb = np.dstack([np.clip(col, 0, 255), land * 255]).astype(np.uint8)
     Image.fromarray(fb, "RGBA").save(OUT / "terrain-fallback.webp", quality=72, method=6)
+    # 標本紙配色的淺色地形（歷屆總覽頁用）：淡綠底、山影、細等高線
+    low, high = np.array([228, 236, 217]), np.array([176, 196, 160])
+    base = low + (high - low) * np.clip(z / zmax / 0.8, 0, 1)[..., None]
+    col = base * (0.82 + hs[..., None] * 0.28) - np.array([60, 50, 60]) * (ct[..., None] * 0.55)
+    pp = np.dstack([np.clip(col, 0, 255), land * 255]).astype(np.uint8)
+    Image.fromarray(pp, "RGBA").save(OUT / "terrain-paper.webp", quality=75, method=6)
 
     # 2. 網格高度
     zm, landm, _ = read(dem, MESH_W)
@@ -148,7 +154,7 @@ def main():
         "venues": venues,
     }
     (OUT / "terrain.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    for f in ("terrain-tex.webp", "terrain-fallback.webp", "terrain-height.bin", "terrain.json"):
+    for f in ("terrain-tex.webp", "terrain-fallback.webp", "terrain-paper.webp", "terrain-height.bin", "terrain.json"):
         print(f, (OUT / f).stat().st_size // 1024, "KB")
     print("網格", mw, "×", mh, "；最高", zmax, "m；地點", len(venues))
 

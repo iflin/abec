@@ -1,41 +1,82 @@
 ---
-// 標本標籤：像博物館標本旁的標籤卡，列出典藏編號、年份、形式、分類群與主題。
+// 標本卡：像博物館標本旁的標籤卡。大剪影、典藏編號、該屆中的序號、學名與「採集地」（舉辦地點）。
+// 有原稿頁面圖時，縮圖像用圖釘釘在旁邊，點開看全頁。
 import { TAXA, TOPICS, taxonSvg } from "../lib/taxa";
-import { TYPE_LABEL, withBase, type Presentation } from "../lib/data";
+import { TYPE_LABEL, withBase, conferenceByYear, pageImages, yearIndex, type Presentation } from "../lib/data";
 
 interface Props { p: Presentation }
 const { p } = Astro.props;
-const catalog = `ABEC ${p.id.replace(/-/g, "·")}`;
+const [no, total] = yearIndex(p);
+const conf = conferenceByYear(p.year);
+const catalog = `ABEC · ${p.id.replace("-", " · ")}`; // 與網址中的編號一致
+// 學名：題目或英文題目中括號內的二名法（例如「（Rhacophorus moltrechti）」）
+const sci = `${p.title} ${p.title_en ?? ""}`.match(/[（(]\s*([A-Z][a-z]+ [a-z]{3,}(?: [a-z]{3,})?)\s*[,，)）]/)?.[1];
+const thumb = pageImages(p)[0];
 ---
-<div class="specimen">
-  <div class="sp-icon" set:html={taxonSvg(p.taxa_primary, 44)} />
-  <dl>
-    <div class="cat"><dt>典藏編號</dt><dd class="mono">{catalog}</dd></div>
-    <div><dt>年份</dt><dd><a href={withBase(`conferences/${p.year}/`)}>{p.year}</a></dd></div>
-    <div><dt>形式</dt><dd>{TYPE_LABEL[p.type]}{p.code ? <span class="mono">・{p.code}</span> : null}</dd></div>
-    <div><dt>分類群</dt><dd>{(p.taxa ?? []).length
-      ? (p.taxa ?? []).map((t, i) => <>{i > 0 && "、"}<a href={withBase(`taxa/${t}/`)}>{TAXA[t]}</a></>)
-      : "未標註"}</dd></div>
-    {p.topic && <div><dt>主題</dt><dd>{TOPICS[p.topic]}</dd></div>}
-  </dl>
+<div class="specimen-wrap" class:list={[{ "has-thumb": !!thumb }]}>
+  <div class="specimen tagcard">
+    <div class="sp-icon" set:html={taxonSvg(p.taxa_primary, 84)} />
+    <div class="body">
+      <div class="cat"><span class="mono">{catalog}</span><span class="mono no">N° {no} / {total}</span></div>
+      <dl>
+        <div><dt>年份</dt><dd><a href={withBase(`conferences/${p.year}/`)}>{p.year}</a></dd></div>
+        <div><dt>形式</dt><dd>{TYPE_LABEL[p.type]}{p.code ? <span class="mono">・{p.code}</span> : null}</dd></div>
+        <div><dt>分類群</dt><dd>{(p.taxa ?? []).length
+          ? (p.taxa ?? []).map((t, i) => <>{i > 0 && "、"}<a href={withBase(`taxa/${t}/`)}>{TAXA[t]}</a></>)
+          : "未標註"}</dd></div>
+        {p.topic && <div><dt>主題</dt><dd>{TOPICS[p.topic]}</dd></div>}
+      </dl>
+      {(sci || conf?.site) && (
+        <p class="field-note">
+          {sci && <i>{sci}</i>}{sci && conf?.site && "・"}{conf?.site && <>採集於：{conf.city ? `${conf.city}・` : ""}{conf.site}</>}
+        </p>
+      )}
+    </div>
+  </div>
+  {thumb && (
+    <a class="pinned" href="#pg-h" title="看原稿頁面">
+      <span class="pin" aria-hidden="true"></span>
+      <img src={thumb} alt="原稿頁面縮圖" loading="eager" decoding="async" width="160" height="226" />
+      <span class="cap mono">原稿</span>
+    </a>
+  )}
 </div>
 
 <style>
+  .specimen-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; max-width: 760px; }
+  .specimen-wrap.has-thumb { grid-template-columns: minmax(0, 1fr) 120px; }
   .specimen {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: center;
-    border: 1px solid var(--label); border-radius: 3px; padding: 12px 16px; background: var(--surface);
-    position: relative; max-width: 560px;
-  }
-  /* 標籤左上的打孔 */
-  .specimen::before {
-    content: ""; position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%;
-    border: 1px solid var(--label); background: var(--bg);
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 20px; align-items: center;
+    padding: 18px 20px 16px 22px; transform: rotate(-.5deg);
   }
   .sp-icon { color: var(--label); padding-left: 6px; }
-  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 4px 18px; }
-  dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; color: var(--label); }
+  .cat { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px dashed var(--line); padding-bottom: 6px; margin-bottom: 8px; }
+  .cat .mono { font-size: .95rem; letter-spacing: .06em; }
+  .cat .no { color: var(--text-2); font-size: .78rem; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 4px 18px; }
+  dt { font-family: var(--mono); font-size: .64rem; letter-spacing: .12em; color: var(--label); }
   dd { margin: 0; font-size: .9rem; }
   dd a { text-decoration: none; }
-  .cat { grid-column: 1 / -1; border-bottom: 1px dashed var(--line); padding-bottom: 4px; margin-bottom: 2px; }
-  .cat dd { font-size: .95rem; letter-spacing: .04em; }
+  .field-note { margin: 10px 0 0; font-family: var(--serif); font-size: .88rem; color: var(--text-2); }
+  .field-note i { color: var(--text); }
+  .pinned {
+    position: relative; display: block; background: #fff; border: 1px solid var(--line); padding: 6px 6px 18px;
+    transform: rotate(2.2deg); box-shadow: 0 8px 16px -12px rgba(31, 58, 46, .5); text-decoration: none; margin-top: 6px;
+  }
+  .pinned:hover { transform: rotate(0deg) scale(1.03); transition: transform .25s; }
+  /* 縮圖只取頁面上半部（題目與作者區），整頁縮太小會像一張白紙 */
+  .pinned img { display: block; width: 100%; height: 132px; object-fit: cover; object-position: center 6%; }
+  .pin { position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--label); transform: translateX(-50%); box-shadow: 0 2px 2px rgba(0,0,0,.25); }
+  .cap { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: .65rem; color: #6b6b6b; letter-spacing: .1em; }
+  :global([data-theme="dark"]) .pinned img { filter: brightness(.9); }
+  @media (max-width: 640px) {
+    /* 手機：縮圖釘在卡片右上角（剪影旁的空位），不另佔一列 */
+    .specimen-wrap { position: relative; }
+    .specimen-wrap.has-thumb { grid-template-columns: minmax(0, 1fr); }
+    .pinned { position: absolute; top: 4px; right: 10px; width: 84px; margin: 0; z-index: 1; }
+    .pinned img { height: 72px; }
+    .has-thumb .cat { padding-right: 84px; }
+    .specimen { grid-template-columns: minmax(0, 1fr); }
+    .sp-icon :global(svg) { width: 56px; height: 56px; }
+  }
 </style>

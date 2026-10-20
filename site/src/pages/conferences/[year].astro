@@ -20,7 +20,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
 ---
 <Base title={`${c.year} ${c.name ?? "動物行為暨生態研討會"}`} active="conferences">
   <div class="wrap conf">
-    <header class="specimen-label">
+    <header class="specimen-label tagcard">
       <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : "屆次待確認"}・{c.year}</p>
       <h1>{c.name ?? `${c.year} 動物行為暨生態研討會`}</h1>
       <dl>

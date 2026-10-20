@@ -76,7 +76,7 @@ body {
 }
 /* 紙張質感：極淡的顆粒（亮色模式） */
 body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .05;
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .09;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 :root[data-theme="dark"] body::before { opacity: .025; }
@@ -91,9 +91,29 @@ body > *:not(dialog) { position: relative; z-index: 1; }
 }
 h2.hand { padding-bottom: 10px; position: relative; }
 h2.hand::after {
-  content: ""; position: absolute; left: 0; bottom: 0; width: 96px; height: 8px; background: var(--label);
+  content: ""; position: absolute; left: 0; bottom: -2px; width: 120px; height: 10px; background: var(--label);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='8'%3E%3Cpath d='M1 5C18 3.2 40 6 58 4.2S86 3.6 95 4.6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='8'%3E%3Cpath d='M1 5C18 3.2 40 6 58 4.2S86 3.6 95 4.6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;
+}
+
+/* 標籤卡：標本館共用的卡片樣式（赭紅細框、左上打孔、紙面） */
+.tagcard {
+  position: relative; border: 1px solid var(--label); border-radius: 3px; background: var(--surface);
+  box-shadow: 0 1px 0 var(--line), 0 6px 14px -12px rgba(31, 58, 46, .35);
+}
+.tagcard::before {
+  content: ""; position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%;
+  border: 1px solid var(--label); background: var(--bg);
+}
+.tagcard .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; color: var(--label); text-transform: uppercase; }
+a.tagcard { text-decoration: none; transition: transform .25s, box-shadow .25s; }
+a.tagcard:hover { transform: translateY(-2px) rotate(-.3deg); box-shadow: 0 1px 0 var(--line), 0 12px 22px -14px rgba(31, 58, 46, .45); }
+
+/* 等高線分隔：地形圖般的波紋線，顏色跟隨 --line */
+.contour-rule {
+  height: 46px; background: var(--line); opacity: .9;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='46' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M0 40C60 34 110 42 170 36S290 22 350 30 440 40 480 34'/%3E%3Cpath d='M0 31C70 24 120 33 180 26S300 12 360 20 445 30 480 25'/%3E%3Cpath d='M0 22C80 15 130 24 190 17S310 4 370 11 450 21 480 16'/%3E%3Cpath d='M40 12C100 6 150 14 205 9S320 0 380 4'/%3E%3C/g%3E%3C/svg%3E") repeat-x center / 480px 46px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='46' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M0 40C60 34 110 42 170 36S290 22 350 30 440 40 480 34'/%3E%3Cpath d='M0 31C70 24 120 33 180 26S300 12 360 20 445 30 480 25'/%3E%3Cpath d='M0 22C80 15 130 24 190 17S310 4 370 11 450 21 480 16'/%3E%3Cpath d='M40 12C100 6 150 14 205 9S320 0 380 4'/%3E%3C/g%3E%3C/svg%3E") repeat-x center / 480px 46px;
 }
 
 /* 分類群剪影 */
@@ -147,8 +167,9 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 /* 列表 */
 .result-list { list-style: none; margin: 0; padding: 0; }
 .result { border-top: 1px solid var(--line); padding: 14px 0; }
-.result.has-icon { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 12px; }
-.result .r-icon { color: var(--label); padding-top: 3px; opacity: .85; }
+.result.has-icon { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; }
+.result .r-icon { color: var(--label); padding-top: 2px; opacity: .9; }
+.result .r-icon .taxon-icon { width: 32px; height: 32px; }
 .result:hover .r-icon { opacity: 1; transform: translateY(-1px); transition: transform .2s; }
 .result:last-child { border-bottom: 1px solid var(--line); }
 .result .t { font-family: var(--serif); font-size: 1.08rem; line-height: 1.55; font-weight: 700; text-decoration: none; display: block; }

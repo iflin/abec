@@ -1,31 +1,78 @@
 ---
+// 歷屆總覽：上方是淺色地形圖上的舉辦地點，下方是 1986–2026 的橫向時間軸（每屆一張標籤卡，缺漏年份以虛線框標示）。
+import fs from "node:fs";
+import path from "node:path";
 import Base from "../../layouts/Base.astro";
 import { conferences, presentations, withBase } from "../../lib/data";
 
 const counts = new Map<number, number>();
 for (const p of presentations()) counts.set(p.year, (counts.get(p.year) ?? 0) + 1);
-const list = [...conferences()].reverse();
+const cs = conferences();
+const byYear = new Map(cs.map((c) => [c.year, c]));
 const max = Math.max(...counts.values());
+const first = 1986, last = Math.max(...cs.map((c) => c.year));
+const allYears = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+// 連續缺漏的年份合併成一張「徵集中」卡
+const slots: { from: number; to: number; missing: boolean }[] = [];
+for (const y of allYears) {
+  const missing = !byYear.has(y);
+  const prev = slots[slots.length - 1];
+  if (missing && prev?.missing) prev.to = y;
+  else slots.push({ from: y, to: y, missing });
+}
+
+// 地圖上的點：同一地點多屆合併成一個點
+const terrain = JSON.parse(fs.readFileSync(path.resolve("public/story/terrain.json"), "utf-8"));
+const pts = new Map<string, { u: number; v: number; site: string; years: number[] }>();
+for (const v of terrain.venues as { year: number; site: string; u: number; v: number }[]) {
+  const k = `${v.u.toFixed(3)},${v.v.toFixed(3)}`;
+  const e = pts.get(k) ?? { u: v.u, v: v.v, site: v.site, years: [] };
+  e.years.push(v.year);
+  pts.set(k, e);
+}
+const cities = new Set(cs.map((c) => c.city).filter(Boolean));
 ---
 <Base title="歷屆研討會" active="conferences">
   <div class="wrap">
-    <header class="head measure">
-      <p class="eyebrow">1986 — 2026</p>
-      <h1>歷屆研討會</h1>
-      <p class="muted">從 1986 年墾丁的野生動物保育研討會開始，研討會走遍臺灣各地的大學與研究機構。1987–1992、2019–2020、2022–2025 年的資料仍在徵集中。</p>
-    </header>
-    <ol class="timeline">
-      {list.map((c) => {
-        const n = counts.get(c.year) ?? 0;
+    <section class="overview">
+      <figure class="map" aria-label="歷屆舉辦地點地圖">
+        <div class="mapbox">
+        <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" loading="eager" />
+        <svg viewBox="0 0 720 1353" aria-hidden="true">
+          {[...pts.values()].map((p) => (
+            <a href={withBase(`conferences/${Math.max(...p.years)}/`)}>
+              <title>{`${p.site}：${p.years.sort().join("、")}`}</title>
+              <circle cx={p.u * 720} cy={p.v * 1353} r={11 + 5 * (p.years.length - 1)} />
+            </a>
+          ))}
+        </svg>
+        </div>
+        <figcaption class="muted">點越大，代表在那裡舉辦越多次。</figcaption>
+      </figure>
+      <div class="intro">
+        <p class="eyebrow">1986 — {last}</p>
+        <h1>歷屆研討會</h1>
+        <p class="muted">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{pts.size} 個地點。點地圖上的點，或下方時間軸的標籤，進入那一屆。</p>
+        <p class="muted small">1987–1992、2019–2020、2022–2025 年的資料仍在徵集中，如果您保存有這些年份的議程或摘要集，歡迎提供。</p>
+      </div>
+    </section>
+
+    <h2 class="hand">時間軸</h2>
+    <ol class="timeline" aria-label="歷屆時間軸">
+      {slots.map((slot) => {
+        if (slot.missing) return (
+          <li class="missing"><span class="k">徵集中</span><span class="y mono">{slot.from === slot.to ? slot.from : `${slot.from}–${String(slot.to).slice(2)}`}</span><span class="site">資料缺</span></li>
+        );
+        const c = byYear.get(slot.from)!;
+        const n = counts.get(slot.from) ?? 0;
         return (
           <li>
-            <a href={withBase(`conferences/${c.year}/`)}>
-              <span class="y mono">{c.year}</span>
-              <span class="info">
-                <span class="name">{c.site ?? "地點待確認"}{c.city ? <span class="muted">・{c.city}</span> : null}</span>
-                <span class="bar" style={`--w:${n ? Math.max(2, (n / max) * 100) : 0}%`} aria-hidden="true"></span>
-              </span>
-              <span class="n mono muted">{n ? `${n} 篇` : "—"}</span>
+            <a class="tagcard" href={withBase(`conferences/${slot.from}/`)}>
+              <span class="k">{c.edition ? `第 ${c.edition} 屆` : slot.from === 1986 ? "第零屆" : "屆次待確認"}</span>
+              <span class="y mono">{slot.from}</span>
+              <span class="site">{c.site ?? "地點待確認"}</span>
+              <span class="bar" style={`--w:${n ? Math.max(4, (n / max) * 100) : 0}%`} aria-hidden="true"></span>
+              <span class="n mono">{n ? `${n} 篇` : "僅有掃描檔"}</span>
             </a>
           </li>
         );
@@ -35,16 +82,31 @@ const max = Math.max(...counts.values());
 </Base>
 
 <style>
-  .head { padding: 40px 0 24px; }
-  .timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  .timeline a {
-    display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px; gap: 16px; align-items: center;
-    padding: 12px 4px; border-bottom: 1px solid var(--line); text-decoration: none;
+  .overview { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 40px; align-items: center; padding: 32px 0 16px; }
+  .map { position: relative; margin: 0; }
+  .map img { width: 100%; height: auto; display: block; }
+  .mapbox { position: relative; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map circle { fill: var(--label); stroke: var(--surface); stroke-width: 3; opacity: .9; }
+  .map a:hover circle, .map a:focus circle { fill: var(--accent); }
+  .map figcaption { font-size: .78rem; margin-top: 6px; }
+  .small { font-size: .85rem; }
+  .timeline {
+    list-style: none; margin: 18px 0 0; padding: 14px 4px 22px; display: flex; gap: 12px; overflow-x: auto;
+    scroll-snap-type: x proximity; scrollbar-width: thin;
   }
-  .timeline a:hover { background: var(--surface); }
-  .y { font-size: 1.05rem; color: var(--tag); }
-  .info { display: grid; gap: 6px; }
-  .name { font-family: var(--serif); font-weight: 700; }
-  .bar { display: block; height: 4px; width: var(--w); background: var(--accent); border-radius: 2px; opacity: .7; }
-  .n { text-align: right; font-size: .85rem; }
+  .timeline li { flex: 0 0 132px; scroll-snap-align: start; }
+  .timeline a.tagcard, .timeline .missing { display: grid; gap: 3px; padding: 22px 12px 12px; height: 100%; }
+  .timeline .missing {
+    border: 1px dashed var(--line); border-radius: 3px; color: var(--text-2); opacity: .75;
+  }
+  .missing .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; }
+  .y { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; }
+  .site { font-size: .82rem; line-height: 1.4; min-height: 2.8em; }
+  .bar { display: block; height: 5px; width: var(--w); background: var(--accent); border-radius: 2px; margin-top: 4px; }
+  .n { font-size: .74rem; color: var(--text-2); }
+  @media (max-width: 760px) {
+    .overview { grid-template-columns: minmax(0, 1fr); }
+    .map { max-width: 240px; justify-self: center; order: 2; }
+  }
 </style>
