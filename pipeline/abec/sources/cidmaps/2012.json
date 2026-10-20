@@ -6,80 +6,90 @@
   "DFHei-Md-HK-BF-ETen-B5-H": {
    "33": {
     "char": " ",
-    "how": "space",
+    "how": "vision",
     "uses": 4,
     "votes": 0,
     "agree": null
    },
    "921": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "一",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "928": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "二",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "941": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "三",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "2975": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "專",
+    "how": "vision",
     "uses": 3,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "3808": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "開",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "4365": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "幕",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "4427": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "演",
+    "how": "vision",
     "uses": 4,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "4595": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "說",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "5567": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "講",
+    "how": "vision",
     "uses": 3,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "5792": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "題",
+    "how": "vision",
     "uses": 3,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    }
   },
   "DFKaiShu-W7-HK-BF-ETen-B5-H": {
@@ -325,21 +335,22 @@
   "DFKaiShu-SB-Estd-BF-ETen-B5-H": {
    "33": {
     "char": " ",
-    "how": "space",
+    "how": "vision",
     "uses": 3,
     "votes": 0,
     "agree": null
    },
    "36": {
-    "char": " ",
-    "how": "space",
+    "char": "#",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": " "
    },
    "501": {
     "char": "、",
-    "how": "vote",
+    "how": "vision",
     "uses": 6,
     "votes": 2,
     "agree": 1.0
@@ -503,185 +514,199 @@
    },
    "631": {
     "char": "≦",
-    "how": "offset",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
     "agree": null
    },
    "632": {
     "char": "≧",
-    "how": "offset",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
     "agree": null
    },
    "642": {
     "char": "～",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
     "vote_top": "〜"
    },
    "655": {
-    "char": "罕",
-    "how": "vote",
+    "char": "♀",
+    "how": "vision",
     "uses": 12,
     "votes": 12,
-    "agree": 0.92
+    "agree": 0.92,
+    "auto": "罕"
    },
    "656": {
-    "char": "含",
-    "how": "vote",
+    "char": "♂",
+    "how": "vision",
     "uses": 8,
     "votes": 5,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "含"
    },
    "662": {
-    "char": "—",
-    "how": "vote",
+    "char": "→",
+    "how": "vision",
     "uses": 5,
     "votes": 5,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "—"
    },
    "678": {
     "char": "％",
-    "how": "offset",
+    "how": "vision",
     "uses": 20,
     "votes": 0,
     "agree": null
    },
    "680": {
     "char": "℃",
-    "how": "offset",
+    "how": "vision",
     "uses": 39,
     "votes": 0,
     "agree": null
    },
    "687": {
     "char": "㎝",
-    "how": "offset",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
     "agree": null
    },
    "694": {
-    "char": "。",
-    "how": "vote",
+    "char": "°",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "。"
    },
    "725": {
     "char": "－",
-    "how": "dash",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
-    "vote_top": "一"
+    "auto": "一"
    },
    "747": {
     "char": "０",
-    "how": "offset",
+    "how": "vision",
     "uses": 5,
     "votes": 0,
     "agree": null
    },
    "748": {
     "char": "１",
-    "how": "offset",
+    "how": "vision",
     "uses": 9,
     "votes": 0,
     "agree": null
    },
    "749": {
     "char": "２",
-    "how": "offset",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
     "agree": null
    },
    "751": {
     "char": "４",
-    "how": "offset",
+    "how": "vision",
     "uses": 3,
     "votes": 0,
     "agree": null
    },
    "752": {
-    "char": "ｋ",
-    "how": "offset",
+    "char": "５",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｋ"
    },
    "753": {
-    "char": "ｌ",
-    "how": "offset",
+    "char": "６",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｌ"
    },
    "754": {
-    "char": "ｍ",
-    "how": "offset",
+    "char": "７",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｍ"
    },
    "755": {
-    "char": "ｎ",
-    "how": "offset",
+    "char": "８",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｎ"
    },
    "756": {
-    "char": "ｏ",
-    "how": "offset",
+    "char": "９",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｏ"
    },
    "757": {
-    "char": "ｐ",
-    "how": "offset",
+    "char": "Ⅰ",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｐ"
    },
    "758": {
-    "char": "ｑ",
-    "how": "offset",
+    "char": "Ⅱ",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ｑ"
    },
    "855": {
-    "char": "ˊ",
-    "how": "offset",
+    "char": "α",
+    "how": "vision",
     "uses": 4,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "ˊ"
    },
    "856": {
-    "char": "點",
-    "how": "vote1",
+    "char": "β",
+    "how": "vision",
     "uses": 3,
     "votes": 1,
     "agree": 1.0,
-    "vote_top": "点"
+    "vote_top": "点",
+    "auto": "點"
    },
    "859": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "ε",
+    "how": "vision",
     "uses": 5,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "866": {
     "char": "μ",
-    "how": "context",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
     "agree": null,
@@ -690,15 +715,16 @@
     "evidence": 30
    },
    "870": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "π",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "899": {
     "char": "厶",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
@@ -4873,7 +4899,7 @@
    },
    "1967": {
     "char": "羌",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 5,
     "votes": 5,
     "agree": 1.0,
@@ -7864,7 +7890,7 @@
    },
    "2895": {
     "char": "側",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 26,
     "votes": 25,
     "agree": 1.0,
@@ -10641,7 +10667,7 @@
    },
    "3760": {
     "char": "貽",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
     "agree": 0.75,
@@ -11272,7 +11298,7 @@
    },
    "3974": {
     "char": "楊",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 45,
     "votes": 41,
     "agree": 0.88,
@@ -13604,7 +13630,7 @@
    },
    "4844": {
     "char": "璋",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
@@ -13647,7 +13673,7 @@
    },
    "4874": {
     "char": "穀",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
@@ -14489,7 +14515,7 @@
    },
    "5153": {
     "char": "橈",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
     "agree": 1.0,
@@ -15109,7 +15135,7 @@
    },
    "5385": {
     "char": "嬰",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 15,
     "votes": 15,
     "agree": 1.0,
@@ -16651,7 +16677,7 @@
    },
    "6032": {
     "char": "贏",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
@@ -17286,28 +17312,28 @@
    },
    "6313": {
     "char": "豔",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0
    },
    "6315": {
     "char": "鸚",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 2,
     "agree": 1.0
    },
    "6318": {
     "char": "鬱",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 0.67
    },
    "6702": {
     "char": "与",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0
@@ -17387,7 +17413,7 @@
    },
    "7852": {
     "char": "苳",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
@@ -17650,7 +17676,7 @@
    },
    "10273": {
     "char": "蛺",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 9,
     "votes": 8,
     "agree": 0.88,
@@ -17716,7 +17742,7 @@
    },
    "10915": {
     "char": "蜑",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 61,
     "votes": 58,
     "agree": 0.86,
@@ -17841,7 +17867,7 @@
    },
    "12857": {
     "char": "繖",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 5,
     "votes": 5,
     "agree": 1.0,
@@ -17863,7 +17889,7 @@
    },
    "13044": {
     "char": "騏",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 5,
     "votes": 5,
     "agree": 1.0,
@@ -17899,7 +17925,7 @@
    },
    "13420": {
     "char": "鵯",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 8,
     "votes": 7,
     "agree": 1.0,
@@ -17950,146 +17976,147 @@
    },
    "13780": {
     "char": "蠵",
-    "how": "context",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
     "vote_top": "纗",
-    "context_from": "酅",
-    "context_was": "order",
-    "evidence": 517
+    "auto": "酅"
    },
    "13898": {
     "char": "癭",
-    "how": "vote",
+    "how": "vision",
     "uses": 33,
     "votes": 25,
     "agree": 1.0
    },
    "13905": {
-    "char": "蘀",
-    "how": "vote",
+    "char": "籜",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "蘀"
    },
    "13991": {
     "char": "鰲",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "14092": {
-    "char": "亙",
-    "how": "vote1",
+    "char": "亘",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
-    "vote_top": "亘"
+    "vote_top": "亘",
+    "auto": "亙"
    },
    "14109": {
     "char": "鷦",
-    "how": "context",
+    "how": "vision",
     "uses": 15,
     "votes": 15,
     "agree": 0.87,
-    "context_from": "鶬",
-    "context_was": "vote",
-    "evidence": 346
+    "auto": "鶬"
    },
    "14110": {
     "char": "鷲",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "14133": {
-    "char": "嚅",
-    "how": "vote",
+    "char": "囓",
+    "how": "vision",
     "uses": 5,
     "votes": 5,
-    "agree": 0.6
+    "agree": 0.6,
+    "auto": "嚅"
    },
    "14159": {
     "char": "蠵",
-    "how": "context",
+    "how": "vision",
     "uses": 16,
     "votes": 15,
     "agree": 1.0,
-    "context_from": "纗",
-    "context_was": "vote",
-    "evidence": 8272
+    "auto": "纗"
    },
    "14170": {
     "char": "鑫",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "14299": {
     "char": "顳",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "15320": {
-    "char": "皓",
-    "how": "vote1",
+    "char": "晧",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "皓"
    },
    "16473": {
     "char": "酶",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "17604": {
     "char": "鰕",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "21507": {
-    "char": "鏘",
-    "how": "vote",
+    "char": "鱂",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "鏘"
    },
    "21518": {
     "char": "鱲",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "21649": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "鷈",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "21655": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "鷿",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    }
   },
   "DFKai-XB-HK-BF-ETen-B5-H": {
    "514": {
     "char": "，",
-    "how": "vote",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
     "agree": 1.0
@@ -18131,65 +18158,65 @@
    },
    "542": {
     "char": "（",
-    "how": "vote",
+    "how": "vision",
     "uses": 11,
     "votes": 3,
     "agree": 1.0
    },
    "543": {
     "char": "）",
-    "how": "vote1",
+    "how": "vision",
     "uses": 11,
     "votes": 1,
     "agree": 1.0
    },
    "566": {
     "char": "「",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "567": {
     "char": "」",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "582": {
     "char": "“",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "583": {
     "char": "”",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "623": {
     "char": "－",
-    "how": "dash",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
-    "vote_top": "一"
+    "auto": "一"
    },
    "725": {
     "char": "－",
-    "how": "dash",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
     "agree": 1.0,
-    "vote_top": "一"
+    "auto": "一"
    },
    "856": {
     "char": "β",
-    "how": "context",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
@@ -18199,7 +18226,7 @@
    },
    "921": {
     "char": "一",
-    "how": "vote",
+    "how": "vision",
     "uses": 5,
     "votes": 4,
     "agree": 1.0
@@ -24911,7 +24938,7 @@
    },
    "10958": {
     "char": "蜑",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 4,
     "votes": 4,
     "agree": 1.0,
@@ -24919,7 +24946,7 @@
    },
    "12576": {
     "char": "蟌",
-    "how": "order>vote",
+    "how": "vision",
     "uses": 5,
     "votes": 5,
     "agree": 0.8,
@@ -24963,28 +24990,28 @@
    },
    "13527": {
     "char": "獼",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0
    },
    "13583": {
     "char": "蠓",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "13941": {
     "char": "癭",
-    "how": "vote1",
+    "how": "vision",
     "uses": 3,
     "votes": 1,
     "agree": 1.0
    },
    "14152": {
     "char": "鷦",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
@@ -24992,124 +25019,132 @@
    },
    "14202": {
     "char": "蠵",
-    "how": "context",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0,
-    "context_from": "纗",
-    "context_was": "vote",
-    "evidence": 1551
+    "auto": "纗"
    }
   },
   "PMingLiU-ETen-B5-H": {
    "708": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "1",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "709": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "2",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "796": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "‰",
+    "how": "vision",
     "uses": 17,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "837": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "²",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "911": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "ü",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "917": {
     "char": "、",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "1769": {
     "char": "行",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "10039": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "溞",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "12570": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "蟌",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "14196": {
-    "char": "螭",
-    "how": "vote",
+    "char": "蠵",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
-    "agree": 0.67
+    "agree": 0.67,
+    "auto": "螭"
    },
    "14688": {
-    "char": "李",
-    "how": "vote1",
+    "char": "斈",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "李"
    },
    "16125": {
     "char": "為",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "16291": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "鉤",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "16889": {
     "char": "酶",
-    "how": "vote",
+    "how": "vision",
     "uses": 8,
     "votes": 8,
     "agree": 1.0
    },
    "17367": {
     "char": "舘",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "17530": {
     "char": "闊",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
@@ -25117,74 +25152,78 @@
    },
    "17731": {
     "char": "蟒",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "17787": {
-    "char": "駿",
-    "how": "vote1",
+    "char": "鮻",
+    "how": "vision",
     "uses": 2,
     "votes": 1,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "駿"
    },
    "17793": {
     "char": "鷗",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "19834": {
     "char": "獴",
-    "how": "vote",
+    "how": "vision",
     "uses": 2,
     "votes": 2,
     "agree": 1.0
    },
    "20420": {
     "char": "肽",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "21179": {
     "char": "酞",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0
    },
    "21866": {
-    "char": "魷",
-    "how": "vote1",
+    "char": "魞",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "魷"
    },
    "21899": {
     "char": "鯝",
-    "how": "vote1",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
     "agree": 1.0,
     "vote_top": "鲴"
    },
    "21923": {
-    "char": "鏘",
-    "how": "vote",
+    "char": "鱂",
+    "how": "vision",
     "uses": 8,
     "votes": 6,
-    "agree": 0.67
+    "agree": 0.67,
+    "auto": "鏘"
    },
    "21933": {
-    "char": "鰭",
-    "how": "vote1",
+    "char": "鱰",
+    "how": "vision",
     "uses": 1,
     "votes": 1,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "鰭"
    }
   },
   "SymbolMT": {
@@ -25212,54 +25251,59 @@
   },
   "Arial-Black": {
    "450": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "α",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    }
   },
   "TimesNewRomanPSMT": {
    "302": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "α",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "303": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "δ",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    },
    "326": {
     "char": "—",
-    "how": "vote",
+    "how": "vision",
     "uses": 3,
     "votes": 3,
     "agree": 1.0
    },
    "540": {
-    "char": "入",
-    "how": "vote1",
+    "char": "λ",
+    "how": "vision",
     "uses": 4,
     "votes": 1,
-    "agree": 1.0
+    "agree": 1.0,
+    "auto": "入"
    },
    "541": {
-    "char": "〓",
-    "how": "unknown",
+    "char": "μ",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    }
   },
   "MS-Mincho-90ms-RKSJ-H": {
    "2": {
     "char": " ",
-    "how": "space",
+    "how": "vision",
     "uses": 1,
     "votes": 0,
     "agree": null
@@ -25267,11 +25311,12 @@
   },
   "MingLiU-ETen-B5-H": {
    "915": {
-    "char": "〓",
-    "how": "unknown",
+    "char": " ",
+    "how": "vision",
     "uses": 2,
     "votes": 0,
-    "agree": null
+    "agree": null,
+    "auto": "〓"
    }
   }
  }

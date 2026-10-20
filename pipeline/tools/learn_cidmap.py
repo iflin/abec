@@ -351,6 +351,14 @@ def main():
                               "agree": round(topn / total, 2) if total else None,
                               **({"vote_top": top} if top and top != ch else {})}
     context_pass(year, out, pages, inv, families, anchor_set, stats)
+    # 人工／看圖判讀的結果優先
+    for f, gs in G.load_overrides(year).items():
+        for g, v in gs.items():
+            cur = out.get(f, {}).get(str(g))
+            if cur:
+                if cur["char"] != v["char"]:
+                    cur["auto"] = cur["char"]
+                cur.update({"char": v["char"], "how": v.get("by", "human")})
     # 破折號：OCR 常把「－」認成「一」。同字型中真正的「一」以順序／偏移量決定，其餘投票成「一」的字形是破折號
     for f, gs in out.items():
         i1 = G.char_index("一")

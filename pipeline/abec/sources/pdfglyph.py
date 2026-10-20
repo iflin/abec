@@ -5,7 +5,9 @@
   - 2009 的 InnMing：CID − 257 ＝ Big5 序號（每個首碼 157 字）。
   - 2011、2012 的標楷體等：常用字（Big5 一級字）區段是「字形編號 − 偏移量 ＝ Big5 序號」，
     但罕用字不照順序，所以另外用 pipeline/tools/learn_cidmap.py 與 OCR 文字逐頁對齊、
-    投票學出對照表，存在 sources/cidmaps/<年>.json（可人工審查、修正）。
+    投票學出對照表，存在 sources/cidmaps/<年>.json。
+  - 不確定的字形以 pipeline/tools/glyph_sheets.py 裁圖判讀，結果寫在 cidmaps/<年>.overrides.json，
+    解碼時優先採用（重新學對照表也不會蓋掉）。
 """
 
 from __future__ import annotations
@@ -52,12 +54,38 @@ def char_index(ch: str) -> int | None:
 
 
 @lru_cache(maxsize=None)
+def load_overrides(year: int) -> dict:
+    """人工（或看圖）判讀的結果：cidmaps/<年>.overrides.json，優先於自動學出的對照表。
+
+    格式：{"fonts": {字型: {字形編號: {"char": 字, "by": "vision"|"human", "note": 說明}}}}
+    char 與自動結果相同也寫入，代表已確認，之後不再列入待判讀。"""
+    p = CIDMAPS / f"{year}.overrides.json"
+    if not p.exists():
+        return {}
+    data = json.loads(p.read_text(encoding="utf-8"))
+    return {font: {int(g): v for g, v in glyphs.items()} for font, glyphs in data["fonts"].items()}
+
+
+@lru_cache(maxsize=None)
 def load_map(year: int) -> dict:
     p = CIDMAPS / f"{year}.json"
     if not p.exists():
         return {}
     data = json.loads(p.read_text(encoding="utf-8"))
-    return {font: {int(g): v["char"] for g, v in glyphs.items()} for font, glyphs in data["fonts"].items()}
+    out = {font: {int(g): v["char"] for g, v in glyphs.items()} for font, glyphs in data["fonts"].items()}
+    for font, glyphs in load_overrides(year).items():
+        for g, v in glyphs.items():
+            out.setdefault(font, {})[g] = v["char"]
+    return out
+
+
+def uncertain(v: dict) -> bool:
+    """對照表中需要人工判讀的字形：無法解碼、只靠 OCR 投票（OCR 可能一貫認錯，如「鱂→鏘」）、
+    無 OCR 佐證的偏移量、上下文推測，或推斷結果與 OCR 多數意見相反。"""
+    how = v["how"]
+    return how in ("unknown", "vote1", "context", "order>vote", "space", "dash") \
+        or how == "vote" \
+        or (how == "offset" and not v.get("votes"))
 
 
 def decode_char(c: dict, year: int) -> str:
@@ -80,6 +108,16 @@ def lines(page, decode, tol: float = 4) -> list[dict]:
             rows[-1].append(c)
         else:
             rows.append([c])
+    # 下標（CO2 的 2）低於基線超過 tol：只有 1–3 個小字、緊接在上一行下方時，併回上一行
+    merged = []
+    for row in rows:
+        prev = merged[-1] if merged else None
+        if prev and len(row) <= 3 and max(c["size"] for c in row) < 0.85 * max(c["size"] for c in prev) \
+                and row[0]["top"] - prev[0]["top"] <= 0.8 * max(c["size"] for c in prev):
+            prev.extend(row)
+        else:
+            merged.append(row)
+    rows = merged
     out = []
     for row in rows:
         row.sort(key=lambda c: c["x0"])

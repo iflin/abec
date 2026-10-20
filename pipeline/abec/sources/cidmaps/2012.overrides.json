@@ -1,0 +1,735 @@
+{
+ "year": 2012,
+ "fonts": {
+  "DFHei-Md-HK-BF-ETen-B5-H": {
+   "33": {
+    "char": " ",
+    "by": "vision",
+    "page": 3
+   },
+   "921": {
+    "char": "一",
+    "by": "vision",
+    "auto": "〓",
+    "page": 4
+   },
+   "928": {
+    "char": "二",
+    "by": "vision",
+    "auto": "〓",
+    "page": 5
+   },
+   "941": {
+    "char": "三",
+    "by": "vision",
+    "auto": "〓",
+    "page": 6
+   },
+   "2975": {
+    "char": "專",
+    "by": "vision",
+    "auto": "〓",
+    "page": 4
+   },
+   "3808": {
+    "char": "開",
+    "by": "vision",
+    "auto": "〓",
+    "page": 3
+   },
+   "4365": {
+    "char": "幕",
+    "by": "vision",
+    "auto": "〓",
+    "page": 3
+   },
+   "4427": {
+    "char": "演",
+    "by": "vision",
+    "auto": "〓",
+    "page": 3
+   },
+   "4595": {
+    "char": "說",
+    "by": "vision",
+    "auto": "〓",
+    "page": 3
+   },
+   "5567": {
+    "char": "講",
+    "by": "vision",
+    "auto": "〓",
+    "page": 4
+   },
+   "5792": {
+    "char": "題",
+    "by": "vision",
+    "auto": "〓",
+    "page": 4
+   }
+  },
+  "DFKaiShu-SB-Estd-BF-ETen-B5-H": {
+   "33": {
+    "char": " ",
+    "by": "vision",
+    "page": 132
+   },
+   "36": {
+    "char": "#",
+    "by": "vision",
+    "auto": " ",
+    "note": "報告者標記",
+    "page": 72
+   },
+   "501": {
+    "char": "、",
+    "by": "vision",
+    "page": 85
+   },
+   "631": {
+    "char": "≦",
+    "by": "vision",
+    "page": 136
+   },
+   "632": {
+    "char": "≧",
+    "by": "vision",
+    "page": 149
+   },
+   "642": {
+    "char": "～",
+    "by": "vision",
+    "page": 112
+   },
+   "655": {
+    "char": "♀",
+    "by": "vision",
+    "auto": "罕",
+    "page": 29
+   },
+   "656": {
+    "char": "♂",
+    "by": "vision",
+    "auto": "含",
+    "page": 29
+   },
+   "662": {
+    "char": "→",
+    "by": "vision",
+    "auto": "—",
+    "page": 116
+   },
+   "678": {
+    "char": "％",
+    "by": "vision",
+    "page": 33
+   },
+   "680": {
+    "char": "℃",
+    "by": "vision",
+    "page": 31
+   },
+   "687": {
+    "char": "㎝",
+    "by": "vision",
+    "page": 51
+   },
+   "694": {
+    "char": "°",
+    "by": "vision",
+    "auto": "。",
+    "page": 24
+   },
+   "725": {
+    "char": "－",
+    "by": "vision",
+    "page": 136
+   },
+   "747": {
+    "char": "０",
+    "by": "vision",
+    "page": 148
+   },
+   "748": {
+    "char": "１",
+    "by": "vision",
+    "page": 148
+   },
+   "749": {
+    "char": "２",
+    "by": "vision",
+    "page": 148
+   },
+   "751": {
+    "char": "４",
+    "by": "vision",
+    "page": 148
+   },
+   "752": {
+    "char": "５",
+    "by": "vision",
+    "auto": "ｋ",
+    "page": 148
+   },
+   "753": {
+    "char": "６",
+    "by": "vision",
+    "auto": "ｌ",
+    "page": 148
+   },
+   "754": {
+    "char": "７",
+    "by": "vision",
+    "auto": "ｍ",
+    "page": 148
+   },
+   "755": {
+    "char": "８",
+    "by": "vision",
+    "auto": "ｎ",
+    "page": 148
+   },
+   "756": {
+    "char": "９",
+    "by": "vision",
+    "auto": "ｏ",
+    "page": 148
+   },
+   "757": {
+    "char": "Ⅰ",
+    "by": "vision",
+    "auto": "ｐ",
+    "page": 31
+   },
+   "758": {
+    "char": "Ⅱ",
+    "by": "vision",
+    "auto": "ｑ",
+    "page": 66
+   },
+   "855": {
+    "char": "α",
+    "by": "vision",
+    "auto": "ˊ",
+    "page": 23
+   },
+   "856": {
+    "char": "β",
+    "by": "vision",
+    "auto": "點",
+    "page": 129
+   },
+   "859": {
+    "char": "ε",
+    "by": "vision",
+    "auto": "〓",
+    "page": 135
+   },
+   "866": {
+    "char": "μ",
+    "by": "vision",
+    "page": 143
+   },
+   "870": {
+    "char": "π",
+    "by": "vision",
+    "auto": "〓",
+    "page": 37
+   },
+   "899": {
+    "char": "厶",
+    "by": "vision",
+    "note": "字形為「厶」（主總表作注音「ㄙ」）",
+    "page": 106
+   },
+   "1967": {
+    "char": "羌",
+    "by": "vision",
+    "page": 57
+   },
+   "2895": {
+    "char": "側",
+    "by": "vision",
+    "page": 22
+   },
+   "3760": {
+    "char": "貽",
+    "by": "vision",
+    "page": 23
+   },
+   "3974": {
+    "char": "楊",
+    "by": "vision",
+    "page": 14
+   },
+   "4844": {
+    "char": "璋",
+    "by": "vision",
+    "page": 11
+   },
+   "4874": {
+    "char": "穀",
+    "by": "vision",
+    "page": 30
+   },
+   "5153": {
+    "char": "橈",
+    "by": "vision",
+    "page": 16
+   },
+   "5385": {
+    "char": "嬰",
+    "by": "vision",
+    "page": 99
+   },
+   "6032": {
+    "char": "贏",
+    "by": "vision",
+    "page": 81
+   },
+   "6313": {
+    "char": "豔",
+    "by": "vision",
+    "page": 88
+   },
+   "6315": {
+    "char": "鸚",
+    "by": "vision",
+    "page": 13
+   },
+   "6318": {
+    "char": "鬱",
+    "by": "vision",
+    "page": 77
+   },
+   "6702": {
+    "char": "与",
+    "by": "vision",
+    "note": "日文地名「与那國島」",
+    "page": 121
+   },
+   "7852": {
+    "char": "苳",
+    "by": "vision",
+    "page": 139
+   },
+   "10273": {
+    "char": "蛺",
+    "by": "vision",
+    "page": 56
+   },
+   "10915": {
+    "char": "蜑",
+    "by": "vision",
+    "page": 23
+   },
+   "12857": {
+    "char": "繖",
+    "by": "vision",
+    "page": 150
+   },
+   "13044": {
+    "char": "騏",
+    "by": "vision",
+    "page": 6
+   },
+   "13420": {
+    "char": "鵯",
+    "by": "vision",
+    "page": 8
+   },
+   "13780": {
+    "char": "蠵",
+    "by": "vision",
+    "page": 101
+   },
+   "13898": {
+    "char": "癭",
+    "by": "vision",
+    "page": 124
+   },
+   "13905": {
+    "char": "籜",
+    "by": "vision",
+    "auto": "蘀",
+    "page": 97
+   },
+   "13991": {
+    "char": "鰲",
+    "by": "vision",
+    "page": 143
+   },
+   "14092": {
+    "char": "亘",
+    "by": "vision",
+    "auto": "亙",
+    "page": 82
+   },
+   "14109": {
+    "char": "鷦",
+    "by": "vision",
+    "page": 9
+   },
+   "14110": {
+    "char": "鷲",
+    "by": "vision",
+    "page": 80
+   },
+   "14133": {
+    "char": "囓",
+    "by": "vision",
+    "auto": "嚅",
+    "page": 52
+   },
+   "14159": {
+    "char": "蠵",
+    "by": "vision",
+    "page": 10
+   },
+   "14170": {
+    "char": "鑫",
+    "by": "vision",
+    "page": 22
+   },
+   "14299": {
+    "char": "顳",
+    "by": "vision",
+    "page": 137
+   },
+   "15320": {
+    "char": "晧",
+    "by": "vision",
+    "auto": "皓",
+    "page": 10
+   },
+   "16473": {
+    "char": "酶",
+    "by": "vision",
+    "page": 135
+   },
+   "17604": {
+    "char": "鰕",
+    "by": "vision",
+    "page": 109
+   },
+   "21507": {
+    "char": "鱂",
+    "by": "vision",
+    "auto": "鏘",
+    "page": 12
+   },
+   "21518": {
+    "char": "鱲",
+    "by": "vision",
+    "page": 109
+   },
+   "21649": {
+    "char": "鷈",
+    "by": "vision",
+    "auto": "〓",
+    "page": 100
+   },
+   "21655": {
+    "char": "鷿",
+    "by": "vision",
+    "auto": "〓",
+    "page": 100
+   }
+  },
+  "PMingLiU-ETen-B5-H": {
+   "708": {
+    "char": "1",
+    "by": "vision",
+    "auto": "〓",
+    "note": "上標數字",
+    "page": 74
+   },
+   "709": {
+    "char": "2",
+    "by": "vision",
+    "auto": "〓",
+    "note": "上標數字",
+    "page": 74
+   },
+   "796": {
+    "char": "‰",
+    "by": "vision",
+    "auto": "〓",
+    "page": 91
+   },
+   "837": {
+    "char": "²",
+    "by": "vision",
+    "auto": "〓",
+    "note": "R²",
+    "page": 79
+   },
+   "911": {
+    "char": "ü",
+    "by": "vision",
+    "auto": "〓",
+    "page": 117
+   },
+   "917": {
+    "char": "、",
+    "by": "vision",
+    "page": 134
+   },
+   "1769": {
+    "char": "行",
+    "by": "vision",
+    "page": 87
+   },
+   "10039": {
+    "char": "溞",
+    "by": "vision",
+    "auto": "〓",
+    "page": 40
+   },
+   "12570": {
+    "char": "蟌",
+    "by": "vision",
+    "auto": "〓",
+    "page": 44
+   },
+   "14196": {
+    "char": "蠵",
+    "by": "vision",
+    "auto": "螭",
+    "page": 10
+   },
+   "14688": {
+    "char": "斈",
+    "by": "vision",
+    "auto": "李",
+    "page": 152
+   },
+   "16125": {
+    "char": "為",
+    "by": "vision",
+    "page": 134
+   },
+   "16291": {
+    "char": "鉤",
+    "by": "vision",
+    "auto": "〓",
+    "page": 33
+   },
+   "16889": {
+    "char": "酶",
+    "by": "vision",
+    "page": 21
+   },
+   "17367": {
+    "char": "舘",
+    "by": "vision",
+    "page": 62
+   },
+   "17530": {
+    "char": "闊",
+    "by": "vision",
+    "page": 97
+   },
+   "17731": {
+    "char": "蟒",
+    "by": "vision",
+    "page": 50
+   },
+   "17787": {
+    "char": "鮻",
+    "by": "vision",
+    "auto": "駿",
+    "page": 34
+   },
+   "17793": {
+    "char": "鷗",
+    "by": "vision",
+    "page": 100
+   },
+   "19834": {
+    "char": "獴",
+    "by": "vision",
+    "page": 7
+   },
+   "20420": {
+    "char": "肽",
+    "by": "vision",
+    "page": 132
+   },
+   "21179": {
+    "char": "酞",
+    "by": "vision",
+    "page": 90
+   },
+   "21866": {
+    "char": "魞",
+    "by": "vision",
+    "auto": "魷",
+    "page": 103
+   },
+   "21899": {
+    "char": "鯝",
+    "by": "vision",
+    "page": 103
+   },
+   "21923": {
+    "char": "鱂",
+    "by": "vision",
+    "auto": "鏘",
+    "page": 12
+   },
+   "21933": {
+    "char": "鱰",
+    "by": "vision",
+    "auto": "鰭",
+    "page": 45
+   }
+  },
+  "DFKai-XB-HK-BF-ETen-B5-H": {
+   "514": {
+    "char": "，",
+    "by": "vision",
+    "page": 22
+   },
+   "542": {
+    "char": "（",
+    "by": "vision",
+    "page": 12
+   },
+   "543": {
+    "char": "）",
+    "by": "vision",
+    "page": 12
+   },
+   "566": {
+    "char": "「",
+    "by": "vision",
+    "page": 56
+   },
+   "567": {
+    "char": "」",
+    "by": "vision",
+    "page": 56
+   },
+   "582": {
+    "char": "“",
+    "by": "vision",
+    "page": 50
+   },
+   "583": {
+    "char": "”",
+    "by": "vision",
+    "page": 50
+   },
+   "623": {
+    "char": "－",
+    "by": "vision",
+    "page": 20
+   },
+   "725": {
+    "char": "－",
+    "by": "vision",
+    "page": 32
+   },
+   "856": {
+    "char": "β",
+    "by": "vision",
+    "page": 131
+   },
+   "921": {
+    "char": "一",
+    "by": "vision",
+    "page": 33
+   },
+   "10958": {
+    "char": "蜑",
+    "by": "vision",
+    "page": 42
+   },
+   "12576": {
+    "char": "蟌",
+    "by": "vision",
+    "page": 21
+   },
+   "13527": {
+    "char": "獼",
+    "by": "vision",
+    "page": 67
+   },
+   "13583": {
+    "char": "蠓",
+    "by": "vision",
+    "page": 87
+   },
+   "13941": {
+    "char": "癭",
+    "by": "vision",
+    "page": 124
+   },
+   "14152": {
+    "char": "鷦",
+    "by": "vision",
+    "page": 9
+   },
+   "14202": {
+    "char": "蠵",
+    "by": "vision",
+    "page": 10
+   }
+  },
+  "Arial-Black": {
+   "450": {
+    "char": "α",
+    "by": "vision",
+    "auto": "〓",
+    "page": 12
+   }
+  },
+  "TimesNewRomanPSMT": {
+   "302": {
+    "char": "α",
+    "by": "vision",
+    "auto": "〓",
+    "page": 12
+   },
+   "303": {
+    "char": "δ",
+    "by": "vision",
+    "auto": "〓",
+    "page": 47
+   },
+   "326": {
+    "char": "—",
+    "by": "vision",
+    "page": 43
+   },
+   "540": {
+    "char": "λ",
+    "by": "vision",
+    "auto": "入",
+    "page": 52
+   },
+   "541": {
+    "char": "μ",
+    "by": "vision",
+    "auto": "〓",
+    "page": 132
+   }
+  },
+  "MS-Mincho-90ms-RKSJ-H": {
+   "2": {
+    "char": " ",
+    "by": "vision",
+    "page": 42
+   }
+  },
+  "MingLiU-ETen-B5-H": {
+   "915": {
+    "char": " ",
+    "by": "vision",
+    "auto": "〓",
+    "page": 83
+   }
+  }
+ }
+}

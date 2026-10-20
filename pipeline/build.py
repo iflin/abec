@@ -83,16 +83,19 @@ def pct(a, b):
 def glyph_lines() -> list[str]:
     """字型對照表壞掉的 PDF（2011、2012）的解碼覆蓋率，取自 sources/cidmaps/*.json。"""
     out = []
-    for p in sorted((config.PIPELINE / "abec" / "sources" / "cidmaps").glob("*.json")):
+    for p in sorted((config.PIPELINE / "abec" / "sources" / "cidmaps").glob("[0-9][0-9][0-9][0-9].json")):
         d = json.loads(p.read_text(encoding="utf-8"))
-        uses = Counter()
+        uses, kinds = Counter(), Counter()
         for gs in d["fonts"].values():
             for v in gs.values():
                 uses[v["how"]] += v["uses"]
+                kinds[v["how"]] += 1
         tot = sum(uses.values())
-        out.append(f"- {d['year']} PDF 字型解碼（`{p.name}`）：{tot:,} 字中無法解碼 {uses['unknown']} 字（以〓標示），"
+        seen = kinds["vision"] + kinds["human"]
+        out.append(f"- {d['year']} PDF 字型解碼（`{p.name}`）：{tot:,} 字中無法解碼 {uses['unknown']} 字（以〓標示）；"
                    f"{(uses['order'] + uses['order>vote'] + uses['offset']) / tot * 100:.1f}% 由 Big5 字形順序推得，"
-                   f"其餘以 OCR 對齊投票或上下文決定")
+                   f"不確定的 {seen} 種字形已看原稿判讀確認（`{p.stem}.overrides.json`，"
+                   f"其中 {sum(1 for gs in d['fonts'].values() for v in gs.values() if v.get('auto'))} 種更正了自動結果）")
     return out
 
 

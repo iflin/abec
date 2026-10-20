@@ -16,7 +16,6 @@ from . import common as C
 
 YEAR = 2012
 ABSTRACT_LEVEL = "digital"
-NAME_FALLBACK = True  # 人名罕用字的字形解碼不可靠：與主總表只差一字時採主總表（見 reparse._authors_out）
 FILE = "2012摘要集.pdf"
 CODE_RE = re.compile(r"^[OP][0-9FT]-\d{2}$")
 # 專題演講標題字型（華康黑體）的字形無法解碼，以字級與「〓」判斷

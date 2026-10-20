@@ -12,3 +12,5 @@ assets-src/**/*.tif
 assets-src/raw/
 # 原始資料路徑設定（每台電腦不同）
 pipeline/config.local.toml
+# 字形判讀圖表（pipeline/tools/glyph_sheets.py 產出）
+pipeline/.glyph_sheets/

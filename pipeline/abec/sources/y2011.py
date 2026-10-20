@@ -15,7 +15,6 @@ from . import common as C
 
 YEAR = 2011
 ABSTRACT_LEVEL = "digital"
-NAME_FALLBACK = True  # 人名罕用字的字形解碼不可靠：與主總表只差一字時採主總表（見 reparse._authors_out）
 FILE = "2011-論文集.pdf"
 CODE_RE = re.compile(r"^[OP][A-K]-\d{2}$")
 KEYNOTE_RE = re.compile(r"^(開幕演說|專題演講)")
