@@ -37,10 +37,10 @@ const cities = new Set(cs.map((c) => c.city).filter(Boolean));
     <section class="overview">
       <figure class="map" aria-label="歷屆舉辦地點地圖">
         <div class="mapbox">
-        <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" loading="eager" />
-        <svg viewBox="0 0 720 1353" aria-hidden="true">
+        <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" fetchpriority="high" />
+        <svg viewBox="0 0 720 1353" role="group" aria-label="舉辦地點">
           {[...pts.values()].map((p) => (
-            <a href={withBase(`conferences/${Math.max(...p.years)}/`)}>
+            <a href={withBase(`conferences/${Math.max(...p.years)}/`)} aria-label={`${p.site}：${p.years.sort().join("、")}`}>
               <title>{`${p.site}：${p.years.sort().join("、")}`}</title>
               <circle cx={p.u * 720} cy={p.v * 1353} r={11 + 5 * (p.years.length - 1)} />
             </a>
@@ -98,7 +98,7 @@ const cities = new Set(cs.map((c) => c.city).filter(Boolean));
   .timeline li { flex: 0 0 132px; scroll-snap-align: start; }
   .timeline a.tagcard, .timeline .missing { display: grid; gap: 3px; padding: 22px 12px 12px; height: 100%; }
   .timeline .missing {
-    border: 1px dashed var(--line); border-radius: 3px; color: var(--text-2); opacity: .75;
+    border: 1px dashed var(--line); border-radius: 3px; color: var(--text-2);
   }
   .missing .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; }
   .y { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; }

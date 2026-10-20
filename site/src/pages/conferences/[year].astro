@@ -1,4 +1,5 @@
 ---
+import { ogConference } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import { taxonSvg } from "../../lib/taxa";
 import {
@@ -18,7 +19,7 @@ const prev = all[i - 1];
 const next = all[i + 1];
 const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates.at(-1)}` : c.dates[0]) : "日期待確認";
 ---
-<Base title={`${c.year} ${c.name ?? "動物行為暨生態研討會"}`} active="conferences">
+<Base title={`${c.year} ${c.name ?? "動物行為暨生態研討會"}`} active="conferences" ogImage={ogConference(c.year)}>
   <div class="wrap conf">
     <header class="specimen-label tagcard">
       <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : "屆次待確認"}・{c.year}</p>

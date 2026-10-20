@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist && node scripts/postbuild.mjs",
+    "build": "astro build && pagefind --site dist && node scripts/og.mjs && node scripts/postbuild.mjs",
     "preview": "astro preview",
     "build:deploy": "DEPLOY=1 npm run build",
     "preview:headers": "wrangler pages dev dist --port 8788",
@@ -22,8 +22,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.11",
+    "@resvg/resvg-js": "2.6.2",
     "@types/three": "0.186.0",
     "pagefind": "1.5.2",
+    "satori": "0.33.5",
+    "sharp": "0.35.5",
     "typescript": "5.9.3",
     "wrangler": "4.149.0"
   }

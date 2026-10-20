@@ -1,4 +1,5 @@
 ---
+import { ogPaper } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import Contact from "../../components/Contact.astro";
 import SpecimenLabel from "../../components/SpecimenLabel.astro";
@@ -48,7 +49,7 @@ const damaged = p.flags.includes("abstract_damaged_in_source");
 const missingBook = p.year >= 2002 && p.year <= 2015 && ![2009, 2011, 2012].includes(p.year);
 const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一屆的摘要集尚未取得，歡迎提供。" : "摘要整理中。"}`;
 ---
-<Base title={p.title} description={`${p.year} 年動物行為暨生態研討會${TYPE_LABEL[p.type]}：${p.title}。${authorNames(p)}`}>
+<Base title={p.title} ogImage={ogPaper(p.id)} ogAlt={`標本卡：${p.title}`} description={`${p.year} 年動物行為暨生態研討會${TYPE_LABEL[p.type]}：${p.title}。${authorNames(p)}`}>
   <article class="wrap detail" data-pagefind-body>
     <div class="layout">
       <div class="main measure">

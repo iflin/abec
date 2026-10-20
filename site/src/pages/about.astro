@@ -6,6 +6,10 @@ const ps = presentations();
 const withAbs = ps.filter(hasAbstract).length;
 ---
 <Base title="關於資料" active="about">
+  <figure class="kv">
+    <img src={withBase("og/keyvisual-1200.webp")} srcset={`${withBase("og/keyvisual-1200.webp")} 1200w, ${withBase("og/keyvisual.webp")} 2400w`} sizes="(max-width: 1232px) calc(100vw - 32px), 1200px" width="2400" height="1260" alt="夜色中的臺灣立體地形，各屆研討會舉辦地點立著發光的柱子，北部與中部最密集。" fetchpriority="high" />
+    <figcaption class="muted">歷屆舉辦地點，光柱高度代表該屆發表篇數。地形：內政部 20 公尺網格數值地形模型，以 Blender 算繪。</figcaption>
+  </figure>
   <article class="wrap measure about">
     <p class="eyebrow">ABOUT THE DATA</p>
     <h1>關於這份資料</h1>
@@ -45,6 +49,9 @@ const withAbs = ps.filter(hasAbstract).length;
 </Base>
 
 <style>
+  .kv { margin: 0 auto; max-width: 1200px; padding: 24px 16px 0; }
+  .kv img { display: block; width: 100%; height: auto; border-radius: 6px; background: #0b1f1a; }
+  .kv figcaption { font-size: .8rem; margin-top: 8px; }
   .about { padding-top: 40px; }
   h2 { margin-top: 2em; }
   .legend { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: baseline; }

@@ -35,6 +35,7 @@ git push -u origin main
 - **AI Crawl Control**（或 Security → Bots → Block AI bots）：封鎖 AI 訓練爬蟲。`robots.txt` 已宣告不同意，這裡是強制執行。
 - **Security → WAF → Rate limiting rules**（免費方案 1 條）：例如同一 IP 對 `/p/*` 或 `/pagefind/*` 每 10 秒超過 60 次請求就封鎖 10 秒。
 - R2 自訂網域同樣套用上面的規則，並可加 WAF 規則只允許 `Referer` 為網站網域的請求（防盜連）。
+  **`/og/` 路徑要排除在這條規則外**：Facebook、LINE 等社群平台抓分享圖時不帶 Referer。
 
 ### 4. 原稿頁面圖（R2）
 見 [PAGES_HOSTING.md](PAGES_HOSTING.md)。上傳前抽查遮蔽紀錄 `data/pages/redactions.tsv`。
@@ -45,10 +46,15 @@ git push -u origin main
 python3 pipeline/build.py                      # 1. 產生資料（含個資檢查，有 email／電話會中止）
 cd ../abec-data && git add -A && git commit -m "更新資料" && cd ../abec   # 2. 資料存檔
 cd site
-PAGES_ORIGIN=https://pages.<網域> SITE_URL=https://<網站網域> npm run deploy   # 3. 建置並上傳
+export PAGES_ORIGIN=https://pages.<網域> SITE_URL=https://<網站網域>
+npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/）
+cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖與分享圖上傳 R2
+npx wrangler pages deploy dist --project-name=abec --branch=main  # 5. 上傳網站
 ```
 - `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
-- `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。
+- `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。設了 `PAGES_ORIGIN` 時，單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。所以正式部署的順序是：`build:deploy` → `upload_pages.py --yes` → `wrangler pages deploy`。
+- 分享圖：`site/scripts/og.mjs`（Satori）在建置時產生，以內容雜湊快取在 `site/node_modules/.cache/og/`；第一次約 15 分鐘，之後只重畫有變動的。罕用字（如「鰏」）以 macOS 內建字型子集補字（`pipeline/tools/og_fallback_font.py`，需要 fontTools），字型檔不進 repo、不部署。
+- 地形光影與主視覺用 Blender 5.2 背景模式算繪：`pipeline/tools/build_terrain.py`（烘焙）、`pipeline/tools/render_keyvisual.py`（主視覺）。找不到 Blender 時，地形退回一般山影計算。
 - `npm run preview:headers`：用 wrangler 在本機模擬 Cloudflare Pages，含 `_headers` 安全標頭（重新建置後要重啟，否則仍使用舊的標頭）。
 
 ## 安全設定一覽

@@ -3,7 +3,9 @@
 來源：內政部不分幅全臺 20 公尺網格數值地形模型（2025 版，政府資料開放授權條款第一版）。
 輸出到 site/public/story/：
   terrain-height.bin   網格高度（Uint16，公尺，列優先、由北到南），瀏覽器據此生成地形網格
-  terrain-tex.png      地形貼圖：R 山影、G 等高線、B 高度、A 陸地遮罩
+  terrain-tex.webp     地形貼圖：R 光影、G 等高線、B 高度、A 陸地遮罩
+                       R 由 Blender（Cycles）烘焙：西北方太陽的投影＋天空光的環境光遮蔽；
+                       找不到 Blender 時退回一般山影計算
   terrain-fallback.webp 靜態替代圖（不支援 WebGL 或偏好減少動態時使用）
   terrain.json         網格尺寸、範圍、各屆舉辦地點的網格座標
 
@@ -14,6 +16,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -29,6 +33,8 @@ DEFAULT_DEM = Path("/Users/iflin_m4/Desktop/QGIS/圖資/不分幅_全台20MDEM(2
 # 2025、2024 版在新竹山區同一位置都有一塊無資料區，用較早的全臺 20m DEM 補（同為 TWD97，網格不同，重新取樣對齊）
 FALLBACK_DEM = Path("/Users/iflin_m4/Desktop/QGIS/圖資/不分幅_全台及澎湖DEM/dem_20m.tif")
 OUT = REPO / "site" / "public" / "story"
+CACHE = REPO / "pipeline" / ".cache"
+BLENDER = Path(os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender"))
 
 MESH_W = 200          # 網格寬（頂點數）；高依比例
 TEX_W = 720           # 貼圖寬
@@ -85,6 +91,21 @@ def hillshade(z: np.ndarray, cell: float, az=315.0, alt=40.0, exag=1.6):
     return np.clip(hs, 0, 1)
 
 
+def baked_light(z: np.ndarray, land: np.ndarray):
+    """在 Blender 背景模式烘焙光影（約 1–2 分鐘），回傳 0–1 的光照；沒有 Blender 時回傳 None。"""
+    if not BLENDER.exists():
+        print("找不到 Blender，改用山影計算（可用環境變數 BLENDER 指定路徑）")
+        return None
+    CACHE.mkdir(exist_ok=True)
+    zp, lp = CACHE / "terrain-z.npy", CACHE / "terrain-light.npy"
+    np.save(zp, z.astype(np.float32))
+    h, w = z.shape
+    subprocess.run([str(BLENDER), "-b", "--factory-startup", "-P", str(REPO / "pipeline/tools/blender_terrain.py"),
+                    "--", "bake", str(zp), str(lp), str(w * 2)], check=True, stdout=subprocess.DEVNULL)
+    light = np.asarray(Image.fromarray(np.load(lp)).resize((w, h), Image.LANCZOS))
+    return np.clip(light / np.percentile(light[land], 99.5), 0, 1)
+
+
 def contours(z: np.ndarray, land: np.ndarray, step: float):
     band = np.floor(z / step)
     edge = np.zeros_like(z, dtype=bool)
@@ -105,6 +126,9 @@ def main():
     z, land, b = read(dem, TEX_W)
     cell = (b.right - b.left) / TEX_W
     hs = hillshade(z, cell)
+    light = baked_light(z, land)
+    if light is not None:
+        hs = light  # 以下的貼圖、替代圖、紙面地形都用烘焙光影
     ct = contours(z, land, CONTOUR_STEP)
     zmax = float(z.max())
     rgba = np.stack([
@@ -122,7 +146,9 @@ def main():
     base = low + (high - low) * np.clip(z / zmax / 0.8, 0, 1)[..., None]
     col = base * (0.82 + hs[..., None] * 0.28) - np.array([60, 50, 60]) * (ct[..., None] * 0.55)
     pp = np.dstack([np.clip(col, 0, 255), land * 255]).astype(np.uint8)
-    Image.fromarray(pp, "RGBA").save(OUT / "terrain-paper.webp", quality=75, method=6)
+    # 頁面上最寬約 260px 顯示，存成 520px 寬（2 倍）即可
+    Image.fromarray(pp, "RGBA").resize((520, round(520 * pp.shape[0] / pp.shape[1])), Image.LANCZOS) \
+        .save(OUT / "terrain-paper.webp", quality=78, method=6)
 
     # 2. 網格高度
     zm, landm, _ = read(dem, MESH_W)

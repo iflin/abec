@@ -1,4 +1,4 @@
-"""把原稿頁面圖上傳到 Cloudflare R2（或其他 S3 相容物件儲存）。
+"""把原稿頁面圖與單篇分享圖上傳到 Cloudflare R2（或其他 S3 相容物件儲存）。
 
     python3 pipeline/tools/upload_pages.py            # 預演：列出要上傳的檔案與大小，不連線
     python3 pipeline/tools/upload_pages.py --yes      # 實際上傳（需要 boto3 與金鑰）
@@ -14,9 +14,11 @@
 行為：
   - 物件路徑與 data/ 底下相同（pages/<年>/<檔案代號>-p<頁>.avif），所以公開網址＝base_url＋相對路徑。
   - 只上傳新增或內容有變的檔案：以 MD5 比對本機紀錄 data/pages/uploaded.json（上傳成功才寫入）。
-  - Content-Type: image/avif；Cache-Control 依設定。
+  - 單篇分享圖（data/og/p/<id>.jpg，由 site 的 DEPLOY=1 建置產生）同樣上傳，物件路徑 og/p/<id>.jpg。
+  - Content-Type 依副檔名（image/avif、image/jpeg）；Cache-Control 依設定。
   - 不刪除遠端物件（本機刪掉的頁面會列出，需要時手動處理）。
-  - 上傳前檢查每個檔案都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳。
+  - 上傳前檢查每張原稿頁面圖都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳。
+    分享圖只含公開的詮釋資料（題目、作者、年份），不需要塗白紀錄。
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ from abec import config  # noqa: E402
 
 DATA = config.REPO / "data"
 PAGES = DATA / "pages"
+OG = DATA / "og" / "p"
+CONTENT_TYPE = {".avif": "image/avif", ".jpg": "image/jpeg"}
 MANIFEST = PAGES / "uploaded.json"
 REDACTIONS = PAGES / "redactions.tsv"
 
@@ -56,10 +60,11 @@ def plan():
         if REDACTIONS.exists() else set()
     todo, skipped, unchanged = [], [], 0
     local = set()
-    for p in sorted(PAGES.rglob("*.avif")):
+    files = sorted(PAGES.rglob("*.avif")) + (sorted(OG.glob("*.jpg")) if OG.exists() else [])
+    for p in files:
         rel = p.relative_to(DATA).as_posix()
         local.add(rel)
-        if rel not in redacted:
+        if p.suffix == ".avif" and rel not in redacted:
             skipped.append(rel)
             continue
         h = _md5(p)
@@ -113,7 +118,7 @@ def main():
     done = 0
     for rel, p, h in todo:
         s3.upload_file(str(p), bucket, rel, ExtraArgs={
-            "ContentType": "image/avif", "CacheControl": cfg.get("cache_control", "public, max-age=86400")})
+            "ContentType": CONTENT_TYPE[p.suffix], "CacheControl": cfg.get("cache_control", "public, max-age=86400")})
         uploaded[rel] = h
         done += 1
         if done % 100 == 0:

@@ -1,4 +1,5 @@
 ---
+import { ogTaxon } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import { presentations, authorNames, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../../lib/taxa";
@@ -38,7 +39,7 @@ const byYear = new Map<number, Presentation[]>();
 for (const p of list) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
 const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&taxa=${encodeURIComponent(TAXA[key])}`);
 ---
-<Base title={TAXA[key]} active="taxa" description={`${TAXA[key]}：臺灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
+<Base title={TAXA[key]} active="taxa" ogImage={ogTaxon(key)} description={`${TAXA[key]}：臺灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
   <div class="wrap taxon-page">
     <header class="drawer-label tagcard">
       <span class="ic" set:html={taxonSvg(key, 72)} />

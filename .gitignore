@@ -20,3 +20,5 @@ pipeline/.glyph_sheets/
 /corrections
 # 物件儲存金鑰（upload_pages.py）
 pipeline/.env
+# 地形烘焙暫存（build_terrain.py）
+pipeline/.cache/
