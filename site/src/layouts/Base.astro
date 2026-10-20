@@ -1,0 +1,93 @@
+---
+import "../styles/global.css";
+import SearchPalette from "../components/SearchPalette.astro";
+import { withBase } from "../lib/data";
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: "browse" | "conferences" | "about" | "home";
+  bodyClass?: string;
+}
+const { title, description, active, bodyClass } = Astro.props;
+const siteName = "動物行為暨生態研討會資料庫";
+const fullTitle = title ? `${title}｜${siteName}` : siteName;
+const desc = description ?? "1986 年至今臺灣動物行為暨生態研討會的歷屆發表資料：題目、作者、單位與摘要，可搜尋、可瀏覽。";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [
+  { href: "search/", label: "搜尋與瀏覽", key: "browse", optional: false },
+  { href: "conferences/", label: "歷屆", key: "conferences", optional: false },
+  { href: "about/", label: "關於資料", key: "about", optional: true },
+];
+---
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#0b1f1a" />
+    <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap"
+    />
+    <script is:inline>
+      // 在畫面繪製前套用使用者選擇的主題，避免閃爍
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <a class="sr-only" href="#main">跳到主要內容</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href={withBase("")}>動行研究資料庫</a>
+        <nav class="nav" aria-label="主要導覽">
+          {nav.map((n) => (
+            <a href={withBase(n.href)} class={n.optional ? "optional" : undefined}
+               aria-current={active === n.key ? "page" : undefined}>{n.label}</a>
+          ))}
+        </nav>
+        <button class="icon-btn search-btn" type="button" data-open-search aria-label="搜尋（快捷鍵 Ctrl K）">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="label">搜尋</span><kbd>⌘K</kbd>
+        </button>
+        <button class="icon-btn" type="button" id="theme-toggle" aria-label="切換亮色／暗色">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>資料整理：歷屆動物行為研討會資料整理小組・程式碼以 MIT 授權</span>
+        <span><a href={withBase("about/")}>資料來源與品質說明</a>・<a href="https://github.com/iflin/abec">GitHub</a></span>
+      </div>
+    </footer>
+    <SearchPalette />
+    <script>
+      const btn = document.getElementById("theme-toggle");
+      btn?.addEventListener("click", () => {
+        const root = document.documentElement;
+        const dark = root.dataset.theme
+          ? root.dataset.theme === "dark"
+          : matchMedia("(prefers-color-scheme: dark)").matches;
+        root.dataset.theme = dark ? "light" : "dark";
+        try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+      });
+    </script>
+  </body>
+</html>

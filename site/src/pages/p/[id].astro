@@ -1,0 +1,160 @@
+---
+import Base from "../../layouts/Base.astro";
+import {
+  presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, withBase, cjkGrams,
+  type Presentation,
+} from "../../lib/data";
+
+export function getStaticPaths() {
+  return presentations().map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+
+const { p } = Astro.props as { p: Presentation };
+const conf = conferenceByYear(p.year);
+const q = quality(p);
+const cite = citation(p);
+
+// 相關研究：同物種或同作者的其他發表（最多 6 筆）
+const names = new Set(p.authors.map((a) => a.name));
+const sp = new Set(p.species);
+const related = presentations()
+  .filter((o) => o.id !== p.id)
+  .map((o) => ({
+    o,
+    score: o.authors.filter((a) => names.has(a.name)).length * 2 + o.species.filter((s) => sp.has(s)).length,
+  }))
+  .filter((x) => x.score > 0)
+  .sort((a, b) => b.score - a.score || b.o.year - a.o.year)
+  .slice(0, 6)
+  .map((x) => x.o);
+
+const date = conf?.dates?.length
+  ? conf.dates.length > 1 ? `${conf.dates[0]} – ${conf.dates[conf.dates.length - 1]}` : conf.dates[0]
+  : null;
+const grams = cjkGrams([p.title, authorNames(p), p.affiliation ?? "", p.species.join(" "), p.session ?? "", (p.keywords ?? []).join(" ")].join(" "));
+const paragraphs = p.abstract ? p.abstract.split(/\n\n+/) : [];
+const missingBook = p.year >= 2002 && p.year <= 2015 && ![2009, 2011, 2012].includes(p.year);
+const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一屆的摘要集尚未取得，歡迎提供。" : "摘要整理中。"}`;
+const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
+---
+<Base title={p.title} description={`${p.year} 年動物行為暨生態研討會${TYPE_LABEL[p.type]}：${p.title}。${authorNames(p)}`}>
+  <article class="wrap detail" data-pagefind-body>
+    <div class="layout">
+      <div class="main measure">
+        <p class="eyebrow">
+          <a href={withBase(`conferences/${p.year}/`)} data-pagefind-ignore>{p.year}</a>
+          ・{TYPE_LABEL[p.type]}{p.code ? `・${p.code}` : ""}
+        </p>
+        <h1 data-pagefind-meta="title">{p.title}</h1>
+        {p.title_en && p.title_en !== p.title && <p class="title-en">{p.title_en}</p>}
+
+        <p class="authors">
+          {p.authors.map((a, i) => (
+            <>{i > 0 && "、"}<span class={a.presenter ? "presenter" : undefined}
+              title={a.presenter ? "報告者" : undefined}>{a.name}</span></>
+          ))}
+          {p.authors.length === 0 && <span class="muted">（作者資料缺漏）</span>}
+        </p>
+        {p.affiliation && <p class="affil muted">{p.affiliation}</p>}
+
+        <section class="abstract" aria-labelledby="abs-h">
+          <h2 id="abs-h">摘要</h2>
+          {p.abstract
+            ? paragraphs.map((para) => <p>{para}</p>)
+            : <p class="muted empty" data-pagefind-ignore>{noAbstract}</p>}
+          {p.keywords?.length ? <p class="kw"><span class="muted">關鍵字：</span>{p.keywords.join("、")}</p> : null}
+        </section>
+
+        <p class="report" data-pagefind-ignore>
+          發現錯誤？<a href={`mailto:if.lin87048@gmail.com?subject=${reportSubject}`}>回報這一筆資料</a>
+        </p>
+      </div>
+
+      <aside class="side" data-pagefind-ignore>
+        <dl>
+          <dt>研討會</dt>
+          <dd><a href={withBase(`conferences/${p.year}/`)}>{conf?.name ?? `${p.year} 年研討會`}</a></dd>
+          {date && (<><dt>日期</dt><dd class="mono">{date}</dd></>)}
+          {conf?.site && (<><dt>地點</dt><dd>{conf.city ? `${conf.city}・` : ""}{conf.site}</dd></>)}
+          {p.session && (<><dt>場次／組別</dt><dd>{p.session}</dd></>)}
+          {p.competition != null && (<><dt>學生競賽</dt><dd>{p.competition ? "參賽" : "未參賽"}</dd></>)}
+          {p.award && (<><dt>得獎</dt><dd>{p.award}</dd></>)}
+          {p.species.length > 0 && (<><dt>物種</dt><dd>{p.species.join("、")}</dd></>)}
+          <dt>資料品質</dt>
+          <dd><span class={`tag q-${q.key}`}>{q.label}</span><br /><small class="muted">{q.hint}</small></dd>
+          <dt>資料來源</dt>
+          <dd><small class="mono muted">{p.source.file}{p.source.row ? ` 第 ${p.source.row} 列` : ""}</small></dd>
+        </dl>
+        <div class="cite">
+          <p class="muted"><small>引用格式</small></p>
+          <p class="cite-text"><small>{cite}</small></p>
+          <button class="icon-btn" type="button" data-copy={cite}>複製引用</button>
+        </div>
+      </aside>
+    </div>
+
+    {related.length > 0 && (
+      <section class="related" data-pagefind-ignore aria-labelledby="rel-h">
+        <h2 id="rel-h">相關研究</h2>
+        <ul class="result-list">
+          {related.map((o) => (
+            <li class="result">
+              <a class="t" href={withBase(`p/${o.id}/`)}>{o.title}</a>
+              <div class="meta"><span class="mono">{o.year}</span><span>{authorNames(o)}</span>
+                <span class="tag type">{TYPE_LABEL[o.type]}</span></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <!-- 搜尋索引用的中繼資料、篩選與排序（用屬性寫法，不產生文字） -->
+    <span hidden data-pagefind-meta={`year:${p.year}`}></span>
+    <span hidden data-pagefind-meta={`authors:${authorNames(p)}`}></span>
+    <span hidden data-pagefind-meta={`type:${TYPE_LABEL[p.type]}`}></span>
+    <span hidden data-pagefind-meta={`quality:${q.label}`}></span>
+    <span hidden data-pagefind-meta={`qkey:${q.key}`}></span>
+    {p.abstract && <span hidden data-pagefind-meta="abs:1"></span>}
+    <span hidden data-pagefind-filter={`year:${p.year}`}></span>
+    <span hidden data-pagefind-filter={`type:${TYPE_LABEL[p.type]}`}></span>
+    <span hidden data-pagefind-filter={`abstract:${p.abstract ? "有摘要" : "僅題目"}`}></span>
+    <span hidden data-pagefind-sort={`year:${p.year}`}></span>
+    <!-- 中文雙字索引：給搜尋引擎用，畫面與螢幕閱讀器都不顯示 -->
+    <div class="grams" aria-hidden="true">{p.species.join(" ")} {p.session} {grams}</div>
+  </article>
+</Base>
+
+<style>
+  .detail { padding-top: 40px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  h1 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); margin-top: 8px; }
+  .eyebrow a { color: inherit; }
+  .title-en { font-family: var(--serif); font-style: italic; color: var(--text-2); font-size: 1.1rem; }
+  .authors { font-size: 1.05rem; margin: 20px 0 4px; }
+  .presenter { text-decoration: underline; text-decoration-color: var(--tag); text-underline-offset: 4px; }
+  .affil { font-size: .95rem; }
+  .abstract { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .abstract h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
+  .abstract p { text-align: justify; }
+  .empty { font-style: normal; }
+  .report { margin-top: 32px; font-size: .9rem; color: var(--text-2); }
+  .side { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 18px 20px; position: sticky; top: 76px; }
+  dl { margin: 0; display: grid; gap: 2px; }
+  dt { font-size: .78rem; color: var(--text-2); letter-spacing: .05em; margin-top: 10px; }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 0; font-size: .93rem; }
+  .cite { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .cite p { margin: 0 0 6px; }
+  .cite-text { line-height: 1.6; }
+  .related { margin-top: 56px; }
+  .grams { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = "已複製"; } catch { b.textContent = "無法複製"; }
+      setTimeout(() => (b.textContent = "複製引用"), 1600);
+    }));
+</script>

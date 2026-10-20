@@ -1,0 +1,16 @@
+{
+  "name": "abec-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist && node scripts/copy-legacy.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "6.4.8"
+  },
+  "devDependencies": {
+    "pagefind": "1.5.2"
+  }
+}

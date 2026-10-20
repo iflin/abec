@@ -1,0 +1,43 @@
+---
+import Base from "../layouts/Base.astro";
+import { presentations, withBase } from "../lib/data";
+const ps = presentations();
+const withAbs = ps.filter((p) => p.abstract).length;
+---
+<Base title="關於資料" active="about">
+  <article class="wrap measure about">
+    <p class="eyebrow">ABOUT THE DATA</p>
+    <h1>關於這份資料</h1>
+    <p>動物行為暨生態研討會（動行）是臺灣歷史最久、參與人數最多的動物生態研討會之一。這個網站收錄歷屆的發表資料，目前共 {ps.length.toLocaleString()} 篇，其中 {withAbs.toLocaleString()} 篇附有摘要。</p>
+
+    <h2>資料從哪裡來</h2>
+    <p>早期資料由一群生命科學相關系所畢業的朋友，在工作之餘把紙本與 PDF 摘要集逐筆整理成表格。2026 年起，我們正以原始的議程與摘要集重新轉出資料，並和過去的人工整理逐筆比對，修正辨識錯誤。</p>
+
+    <h2>資料品質標示</h2>
+    <dl class="legend">
+      <dt><span class="tag q-original">原始檔轉出</span></dt><dd>由原始摘要集或議程重新轉出，並與人工整理比對過。</dd>
+      <dt><span class="tag q-manual">人工整理</span></dt><dd>沿用過去人工整理的資料，已做格式統一與明顯錯字修正，尚未與原始檔比對。</dd>
+      <dt><span class="tag q-parsed">自動解析</span></dt><dd>由摘要集自動解析，尚未逐筆校對。</dd>
+    </dl>
+
+    <h2>已知缺漏</h2>
+    <ul>
+      <li>1987–1992、2019–2020、2022–2025 年的資料尚未取得。</li>
+      <li>2002–2008、2010、2013–2015 年目前只有題目，沒有摘要。</li>
+      <li>同一位研究者的不同寫法（例如中英文名）尚未合併。</li>
+    </ul>
+    <p>如果您保存有這些年份的議程或摘要集，或發現資料錯誤，歡迎<a href="mailto:if.lin87048@gmail.com?subject=動行資料庫">與我們聯絡</a>。每一篇的頁面下方也有「回報這一筆資料」的連結。</p>
+
+    <h2>致謝</h2>
+    <p>感謝姚正得老師、林思民老師與林曜松老師協助取得早期研討會的資料。</p>
+    <p><b>一起製作的朋友們</b>：林奕甫、柯伶樺、陳淯茜、呂亞紋、蔡其芯、陳東、呂亞融、陳穎萱。</p>
+    <p class="muted"><small>舊版網站（2018）仍可在 <a href={withBase("legacy/")}>這裡</a> 瀏覽。</small></p>
+  </article>
+</Base>
+
+<style>
+  .about { padding-top: 40px; }
+  h2 { margin-top: 2em; }
+  .legend { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: baseline; }
+  dd { margin: 0; color: var(--text-2); }
+</style>

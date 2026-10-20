@@ -1,0 +1,122 @@
+---
+// 首頁。P3 會把上半部的主視覺換成 Three.js 粒子故事；目前先用靜態版本與真實數字。
+import Base from "../layouts/Base.astro";
+import { presentations, conferences, withBase } from "../lib/data";
+
+const ps = presentations();
+const byYear = new Map<number, { oral: number; poster: number; other: number }>();
+for (const p of ps) {
+  const v = byYear.get(p.year) ?? { oral: 0, poster: 0, other: 0 };
+  if (p.type === "oral") v.oral++; else if (p.type === "poster") v.poster++; else v.other++;
+  byYear.set(p.year, v);
+}
+const years = [...byYear.keys()].sort((a, b) => a - b);
+const max = Math.max(...[...byYear.values()].map((v) => v.oral + v.poster + v.other));
+const authors = new Set(ps.flatMap((p) => p.authors.map((a) => a.name)));
+const cs = conferences();
+const sites = new Set(cs.map((c) => c.site).filter(Boolean));
+const latest = ps.filter((p) => p.year === Math.max(...years)).slice(0, 6);
+
+// 長條圖（SVG）座標
+const W = 640, H = 220, bw = W / years.length;
+---
+<Base active="home" bodyClass="home">
+  <section class="story" aria-labelledby="hero-h">
+    <div class="wrap hero">
+      <div class="copy">
+        <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986 — 2026</p>
+        <h1 id="hero-h">每一道光，<br />都是一篇研究</h1>
+        <p class="lead">四十年來，臺灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究。這裡收錄歷屆的題目、作者、單位與摘要，讓過去的研究可以被找到。</p>
+        <button type="button" class="hero-search" data-open-search>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜尋題目、作者、物種⋯</span><kbd>⌘K</kbd>
+        </button>
+      </div>
+      <figure class="chart" aria-label={`${years[0]} 到 ${years.at(-1)} 年各屆發表篇數，綠色為口頭報告，琥珀色為海報`}>
+        <svg viewBox={`0 0 ${W} ${H + 24}`} role="img">
+          {years.map((y, i) => {
+            const v = byYear.get(y)!;
+            const ho = (v.oral + v.other) / max * H, hp = v.poster / max * H;
+            const x = i * bw + bw * 0.15, w = bw * 0.7;
+            return (
+              <g>
+                <title>{`${y}：口頭 ${v.oral}、海報 ${v.poster}`}</title>
+                <rect x={x} y={H - ho} width={w} height={ho} rx="1.5" class="o" />
+                <rect x={x} y={H - ho - hp} width={w} height={hp} rx="1.5" class="p" />
+                {(i === 0 || y % 5 === 0 || i === years.length - 1) && (
+                  <text x={x + w / 2} y={H + 16} text-anchor="middle">{y}</text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        <figcaption class="legend mono"><span class="lo"></span>口頭報告　<span class="lp"></span>海報</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap stats" aria-label="資料庫概況">
+    <div class="stat"><span class="n">{ps.length.toLocaleString()}</span><span class="l">篇發表</span></div>
+    <div class="stat"><span class="n">{cs.length}</span><span class="l">屆研討會</span></div>
+    <div class="stat"><span class="n">{authors.size.toLocaleString()}</span><span class="l">位作者（姓名尚未合併）</span></div>
+    <div class="stat"><span class="n">{sites.size}</span><span class="l">個舉辦地點</span></div>
+  </section>
+
+  <section class="wrap entry">
+    <div>
+      <h2>從歷屆開始瀏覽</h2>
+      <p class="muted">每一屆的日期、地點與全部發表。</p>
+      <ol class="years mono">
+        {[...cs].reverse().map((c) => <li><a href={withBase(`conferences/${c.year}/`)}>{c.year}</a></li>)}
+      </ol>
+    </div>
+    <div>
+      <h2>最新一屆：{Math.max(...years)}</h2>
+      <ul class="result-list">
+        {latest.map((p) => (
+          <li class="result"><a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+            <div class="meta"><span>{p.authors.map((a) => a.name).join("、")}</span></div></li>
+        ))}
+      </ul>
+      <p><a href={withBase(`conferences/${Math.max(...years)}/`)}>看這一屆的全部發表 →</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .story { background: var(--story-bg); color: var(--story-text); margin-top: -1px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
+  @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-top: 48px; } }
+  .kicker { color: var(--story-glow); font-size: .72rem; letter-spacing: .12em; }
+  h1 { font-family: var(--sans); font-weight: 900; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.12; letter-spacing: -.01em; margin: 12px 0 20px; }
+  .lead { color: var(--story-muted); font-size: 1.05rem; max-width: 34em; }
+  .hero-search {
+    margin-top: 12px; display: flex; align-items: center; gap: 12px; width: min(440px, 100%); height: 52px; padding: 0 18px;
+    border-radius: 99px; border: 1px solid var(--story-glow); background: transparent; color: var(--story-text);
+    font: inherit; cursor: pointer; text-align: left;
+  }
+  .hero-search span { flex: 1; color: var(--story-muted); }
+  .hero-search:hover { background: var(--story-panel); }
+  .hero-search kbd { border-color: var(--story-muted); color: var(--story-muted); }
+  .chart { margin: 0; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .o { fill: var(--story-glow); }
+  .chart .p { fill: var(--story-amber); }
+  .chart text { fill: var(--story-muted); font-family: var(--mono); font-size: 10px; }
+  .legend { font-size: .78rem; color: var(--story-muted); margin-top: 10px; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .lo { background: var(--story-glow); } .lp { background: var(--story-amber); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; margin-top: 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stat { padding: 22px 8px; display: grid; gap: 2px; }
+  .stat + .stat { border-left: 1px solid var(--line); padding-left: 20px; }
+  @media (max-width: 760px) { .stat + .stat { border-left: 0; padding-left: 8px; } }
+  .stat .n { font-family: var(--serif); font-size: 2.2rem; font-weight: 900; line-height: 1.2; }
+  .stat .l { color: var(--text-2); font-size: .9rem; }
+
+  .entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 56px; margin-top: 56px; }
+  @media (max-width: 900px) { .entry { grid-template-columns: minmax(0, 1fr); } }
+  .years { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .years a { display: block; text-align: center; padding: 6px 0; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; }
+  .years a:hover { border-color: var(--tag); color: var(--tag); }
+</style>

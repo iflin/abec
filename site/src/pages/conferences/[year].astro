@@ -1,0 +1,85 @@
+---
+import Base from "../../layouts/Base.astro";
+import {
+  conferences, presentations, TYPE_LABEL, TYPE_ORDER, authorNames, quality, withBase,
+  type Conference,
+} from "../../lib/data";
+
+export function getStaticPaths() {
+  return conferences().map((c) => ({ params: { year: String(c.year) }, props: { c } }));
+}
+const { c } = Astro.props as { c: Conference };
+const list = presentations().filter((p) => p.year === c.year);
+const groups = TYPE_ORDER.map((t) => ({ t, items: list.filter((p) => p.type === t) })).filter((g) => g.items.length);
+const all = conferences();
+const i = all.findIndex((x) => x.year === c.year);
+const prev = all[i - 1];
+const next = all[i + 1];
+const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates.at(-1)}` : c.dates[0]) : "日期待確認";
+---
+<Base title={`${c.year} ${c.name ?? "動物行為暨生態研討會"}`} active="conferences">
+  <div class="wrap conf">
+    <header class="specimen-label">
+      <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : "屆次待確認"}・{c.year}</p>
+      <h1>{c.name ?? `${c.year} 動物行為暨生態研討會`}</h1>
+      <dl>
+        <div><dt>日期</dt><dd class="mono">{date}</dd></div>
+        <div><dt>地點</dt><dd>{c.site ? `${c.city ?? ""}${c.city ? "・" : ""}${c.site}` : "待確認"}</dd></div>
+        {c.organizer && <div><dt>主辦</dt><dd>{c.organizer}</dd></div>}
+        <div><dt>發表</dt><dd>{list.length ? `${list.length.toLocaleString()} 篇` : "尚無資料"}</dd></div>
+      </dl>
+      {(c.note || c.edition_note.includes("待確認")) && (
+        <p class="note muted"><small>{[c.note, c.edition ? c.edition_note : null].filter(Boolean).join("；")}</small></p>
+      )}
+    </header>
+
+    {list.length === 0 && (
+      <p class="muted">這一屆目前沒有發表資料。{c.year === 1986 ? "第零屆資料只有掃描檔，整理中。" : "如果您有這一屆的議程或摘要集，歡迎提供。"}</p>
+    )}
+
+    {groups.map((g) => (
+      <section aria-labelledby={`g-${g.t}`}>
+        <h2 id={`g-${g.t}`}>{TYPE_LABEL[g.t]}<span class="count mono">{g.items.length}</span></h2>
+        <ul class="result-list">
+          {g.items.map((p) => {
+            const q = quality(p);
+            return (
+              <li class="result">
+                <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+                <div class="meta">
+                  {p.code && <span class="mono">{p.code}</span>}
+                  <span>{authorNames(p) || "（作者缺漏）"}</span>
+                  {p.session && <span>{p.session}</span>}
+                  {q.key !== "manual" && <span class={`tag q-${q.key}`}>{q.label}</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+
+    <nav class="pager" aria-label="上一屆、下一屆">
+      {prev ? <a href={withBase(`conferences/${prev.year}/`)}>← {prev.year}</a> : <span />}
+      <a href={withBase("conferences/")}>所有屆次</a>
+      {next ? <a href={withBase(`conferences/${next.year}/`)}>{next.year} →</a> : <span />}
+    </nav>
+  </div>
+</Base>
+
+<style>
+  .conf { padding-top: 40px; }
+  .specimen-label {
+    border: 1px solid var(--tag); border-radius: 4px; padding: 22px 24px; margin-bottom: 40px;
+    background: var(--surface); max-width: 820px;
+  }
+  .specimen-label h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 24px; margin: 16px 0 0; }
+  dt { font-size: .78rem; color: var(--text-2); }
+  dd { margin: 0; }
+  .note { margin: 14px 0 0; }
+  section { margin-bottom: 40px; }
+  h2 { display: flex; align-items: baseline; gap: 10px; }
+  .count { font-size: .9rem; color: var(--text-2); font-weight: 400; }
+  .pager { display: flex; justify-content: space-between; margin-top: 48px; font-family: var(--mono); }
+</style>

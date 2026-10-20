@@ -1,0 +1,195 @@
+---
+import Base from "../layouts/Base.astro";
+import { presentations, TYPE_LABEL } from "../lib/data";
+
+const years = [...new Set(presentations().map((p) => p.year))].sort((a, b) => a - b);
+const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYPE_LABEL[t]);
+---
+<Base title="搜尋與瀏覽" active="browse">
+  <div class="wrap search-page">
+    <form id="sf" class="bar" role="search" onsubmit="return false">
+      <label class="sr-only" for="q">搜尋關鍵字</label>
+      <input id="q" name="q" type="search" placeholder="搜尋題目、作者、單位、物種⋯　例如：臺灣獼猴、蛙類鳴叫、林思民" autocomplete="off" />
+    </form>
+
+    <div class="layout">
+      <aside class="filters" aria-label="篩選條件">
+        <button type="button" class="icon-btn filter-toggle" aria-expanded="false" aria-controls="filter-body">篩選條件</button>
+        <div id="filter-body" class="filter-body">
+          <fieldset>
+            <legend>年份</legend>
+            <div class="range">
+              <select id="y-from" aria-label="起始年份">{years.map((y, i) => <option value={y} selected={i === 0}>{y}</option>)}</select>
+              <span>—</span>
+              <select id="y-to" aria-label="結束年份">{years.map((y, i) => <option value={y} selected={i === years.length - 1}>{y}</option>)}</select>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>發表形式</legend>
+            {types.map((t) => (
+              <label class="check"><input type="checkbox" name="type" value={t} /> {t}<span class="c mono" data-count-type={t}></span></label>
+            ))}
+          </fieldset>
+          <fieldset>
+            <legend>摘要</legend>
+            <label class="check"><input type="checkbox" name="abstract" value="有摘要" /> 只顯示有摘要<span class="c mono" data-count-abs="有摘要"></span></label>
+          </fieldset>
+          <fieldset>
+            <legend>排序</legend>
+            <select id="sort" aria-label="排序方式">
+              <option value="rel">相關性</option>
+              <option value="new">年份：新到舊</option>
+              <option value="old">年份：舊到新</option>
+            </select>
+          </fieldset>
+          <button type="button" id="reset" class="icon-btn">清除條件</button>
+        </div>
+      </aside>
+
+      <section class="results" aria-live="polite">
+        <p id="status" class="muted status">載入搜尋索引⋯</p>
+        <ul id="list" class="result-list"></ul>
+        <button type="button" id="more" class="btn ghost" hidden>顯示更多</button>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .search-page { padding-top: 32px; }
+  .bar input { height: 54px; font-size: 1.1rem; padding: 0 18px; }
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; margin-top: 28px; align-items: start; }
+  .filters { position: sticky; top: 76px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+  legend { font-family: var(--serif); font-weight: 700; margin-bottom: 8px; }
+  .range { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .range select { height: 36px; padding: 0 6px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: .93rem; padding: 2px 0; cursor: pointer; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .c { margin-left: auto; font-size: .78rem; color: var(--text-2); }
+  .filter-toggle { display: none; }
+  .status { margin: 0 0 8px; font-size: .9rem; }
+  #more { margin-top: 20px; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .filters { position: static; }
+    .filter-toggle { display: inline-flex; }
+    .filter-body { display: none; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    .filters.open .filter-body { display: block; }
+  }
+</style>
+
+<script>
+  import { loadPagefind, resultHTML, toQuery } from "../lib/pagefind";
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const q = $<HTMLInputElement>("q");
+  const yFrom = $<HTMLSelectElement>("y-from");
+  const yTo = $<HTMLSelectElement>("y-to");
+  const sort = $<HTMLSelectElement>("sort");
+  const list = $("list");
+  const status = $("status");
+  const more = $<HTMLButtonElement>("more");
+  const PAGE = 30;
+  const allYears = [...yFrom.options].map((o) => o.value);
+
+  // 從網址還原條件
+  const params = new URLSearchParams(location.search);
+  q.value = params.get("q") ?? "";
+  if (params.get("from")) yFrom.value = params.get("from")!;
+  if (params.get("to")) yTo.value = params.get("to")!;
+  params.getAll("type").forEach((t) => {
+    const el = document.querySelector<HTMLInputElement>(`input[name=type][value="${CSS.escape(t)}"]`);
+    if (el) el.checked = true;
+  });
+  if (params.get("abstract")) document.querySelector<HTMLInputElement>("input[name=abstract]")!.checked = true;
+  sort.value = params.get("sort") ?? (q.value ? "rel" : "new");
+
+  function state() {
+    const types = [...document.querySelectorAll<HTMLInputElement>("input[name=type]:checked")].map((e) => e.value);
+    const abs = document.querySelector<HTMLInputElement>("input[name=abstract]")!.checked;
+    let a = allYears.indexOf(yFrom.value), b = allYears.indexOf(yTo.value);
+    if (a > b) [a, b] = [b, a];
+    return { query: q.value.trim(), years: allYears.slice(a, b + 1), types, abs, sort: sort.value };
+  }
+
+  function syncURL(s: ReturnType<typeof state>) {
+    const p = new URLSearchParams();
+    if (s.query) p.set("q", s.query);
+    if (s.years[0] !== allYears[0]) p.set("from", s.years[0]);
+    if (s.years.at(-1) !== allYears.at(-1)) p.set("to", s.years.at(-1)!);
+    s.types.forEach((t) => p.append("type", t));
+    if (s.abs) p.set("abstract", "1");
+    if (s.sort !== (s.query ? "rel" : "new")) p.set("sort", s.sort);
+    history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+  }
+
+  let results: { data: () => Promise<any> }[] = [];
+  let shown = 0;
+  let seq = 0;
+
+  async function showMore() {
+    const my = seq;
+    const batch = await Promise.all(results.slice(shown, shown + PAGE).map((r) => r.data()));
+    if (my !== seq) return;
+    list.insertAdjacentHTML("beforeend", batch.map((d) => resultHTML(d, { excerpt: true })).join(""));
+    shown += batch.length;
+    more.hidden = shown >= results.length;
+  }
+
+  async function run() {
+    const my = ++seq;
+    const s = state();
+    syncURL(s);
+    const pf = await loadPagefind();
+    if (my !== seq) return;
+    if (!pf) { status.textContent = "搜尋索引尚未建立（需先執行 npm run build）。"; return; }
+    const filters: Record<string, unknown> = { year: { any: s.years } };
+    if (s.types.length) filters.type = { any: s.types };
+    if (s.abs) filters.abstract = "有摘要";
+    const opts: Record<string, unknown> = { filters };
+    if (s.sort === "new" || (!s.query && s.sort === "rel")) opts.sort = { year: "desc" };
+    if (s.sort === "old") opts.sort = { year: "asc" };
+    const res = await pf.search(s.query ? toQuery(s.query) : null, opts);
+    if (my !== seq) return;
+    results = res.results;
+    shown = 0;
+    list.innerHTML = "";
+    const n = results.length;
+    status.textContent = n
+      ? `${s.query ? `「${s.query}」` : "全部發表"}：共 ${n.toLocaleString()} 筆`
+      : `${s.query ? `找不到「${s.query}」` : "沒有符合條件的發表"}。試試較短的關鍵字或放寬篩選條件。`;
+    // 各篩選項目的筆數
+    const tf = res.filters?.type ?? {};
+    document.querySelectorAll<HTMLElement>("[data-count-type]").forEach((el) => {
+      el.textContent = String(tf[el.dataset.countType!] ?? 0);
+    });
+    const af = res.filters?.abstract ?? {};
+    document.querySelectorAll<HTMLElement>("[data-count-abs]").forEach((el) => {
+      el.textContent = String(af[el.dataset.countAbs!] ?? 0);
+    });
+    await showMore();
+  }
+
+  let t: number | undefined;
+  q.addEventListener("compositionend", () => q.dispatchEvent(new Event("input")));
+  q.addEventListener("input", () => {
+    if (q.value.trim() && sort.value === "new" && !params.get("sort")) sort.value = "rel";
+    clearTimeout(t); t = window.setTimeout(run, 220);
+  });
+  [yFrom, yTo, sort].forEach((el) => el.addEventListener("change", run));
+  document.querySelectorAll("input[type=checkbox]").forEach((el) => el.addEventListener("change", run));
+  more.addEventListener("click", showMore);
+  $("reset").addEventListener("click", () => {
+    q.value = ""; yFrom.value = allYears[0]; yTo.value = allYears.at(-1)!; sort.value = "new";
+    document.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((e) => (e.checked = false));
+    run();
+  });
+  const toggle = document.querySelector<HTMLButtonElement>(".filter-toggle")!;
+  toggle.addEventListener("click", () => {
+    const f = toggle.closest(".filters")!;
+    const open = f.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+  run();
+</script>
