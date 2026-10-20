@@ -226,3 +226,61 @@ def record(**kw) -> dict:
             "abstract_en": None, "keywords": [], "keywords_en": [], "file": None, "page": None}
     base.update(kw)
     return base
+
+
+# ---------- OCR 文字 ----------
+
+_S2T = None
+
+
+def _big5(ch: str) -> bool:
+    try:
+        ch.encode("cp950")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+_CJK_CH = re.compile(f"[{CJK}]")
+# OCR 常把這些字認錯成簡體字形，s2t 轉出來也不對（「舆」多半是「與」而非「輿」）：不轉，只標記
+_OCR_NO_CONVERT = set("舆")
+# 日文舊字形／異體字（OCR 常見）→ 臺灣用字
+_OCR_VARIANTS = str.maketrans({"様": "樣", "呑": "吞", "屛": "屏", "顚": "顛", "録": "錄", "産": "產",
+                               "鈎": "鉤", "濶": "闊", "敍": "敘", "鶫": "鶇", "鑛": "礦", "仏": "佛"})
+# Big5 沒有、但是正確的學術用字（化學、動物名），不列為疑似錯字
+_OCR_OK = set("酶肽苷酞蟎獴蝽鴴鱲鰕鲴鰺鳙蠘磘黢徺櫊惪")
+# 學名中混進一個漢字（「So画enompha」）：前後都是至少兩個英文字母
+_CJK_IN_LATIN = re.compile(f"[A-Za-z]{{2}}[{CJK}][a-z]{{2}}")
+
+
+def ocr_fix(s: str) -> tuple[str, list[str], int]:
+    """OCR 文字的簡轉繁與疑似錯字掃描，回傳 (文字, 疑似錯字清單, 轉換字數)。
+
+    只轉 Big5 以外的字（真正的簡體字，如「发」「键」「画」），逐字用 OpenCC s2t 轉換；
+    「里、台、后、干、范、系、只」這些繁體也在用的字不動，避免把正確的字改錯。
+    日文舊字形（様、呑…）改成臺灣用字。轉不了的 Big5 以外漢字（如「舆」「曱」，學術用字除外）
+    與夾在學名中的漢字（「So画enompha」）只標記、不修改。"""
+    global _S2T
+    if not s:
+        return s, [], 0
+    if _S2T is None:
+        import opencc
+        _S2T = opencc.OpenCC("s2t")
+    s = N.fold_compat(s).translate(N.VARIANTS)
+    s2 = s.translate(_OCR_VARIANTS)
+    n = sum(1 for a, b in zip(s, s2) if a != b)
+    s = s2
+    out = []
+    for ch in s:
+        if _CJK_CH.match(ch) and not _big5(ch) and ch not in _OCR_NO_CONVERT:
+            t = _S2T.convert(ch)
+            if t != ch and all(_big5(x) for x in t):
+                out.append(t)
+                n += 1
+                continue
+        out.append(ch)
+    s = "".join(out)
+    # 「APX以ascorbate」「D-loop與cytochrome」：中英夾雜的正常虛詞，不算
+    suspects = [m.group(0) for m in _CJK_IN_LATIN.finditer(s) if m.group(0)[2] not in "以和與及或的為在是"]
+    suspects += [ch for ch in s if _CJK_CH.match(ch) and not _big5(ch) and ch not in _OCR_OK]
+    return s, suspects, n

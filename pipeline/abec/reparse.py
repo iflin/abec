@@ -230,6 +230,66 @@ def _master_loc(rec) -> str:
     return f'{s.get("file", "")}' + (f' 列{s["row"]}' if s.get("row") else "")
 
 
+# OCR 年份由主總表決定的欄位（OCR 錯字多，主總表較可靠）；diff 的 decision 也依此判斷
+_OCR_KEEP_MASTER = {"title", "title_en", "authors", "presenter", "affiliation", "type", "code"}
+
+
+def _ocr_clean(src) -> dict:
+    """OCR 摘要與關鍵字：簡轉繁、疑似錯字掃描。"""
+    from .sources import common as C
+    src = dict(src)
+    suspects, n = [], 0
+    for k in ("abstract", "abstract_en"):
+        if src.get(k):
+            src[k], sus, m = C.ocr_fix(src[k])
+            suspects += [(k, x) for x in sus]
+            n += m
+    for k in ("keywords", "keywords_en"):
+        out = []
+        for w in src.get(k) or []:
+            w, sus, m = C.ocr_fix(w)
+            suspects += [(k, x) for x in sus]
+            n += m
+            out.append(w)
+        src[k] = out
+    src["_ocr_suspects"], src["_ocr_converted"] = suspects, n
+    return src
+
+
+def apply_ocr(src, rec) -> dict:
+    """OCR 年份：題目、作者、單位、形式、編號保留主總表，只取摘要、關鍵字，
+    以及主總表缺的欄位（英文題目、單位、作者、場次）。"""
+    src = _ocr_clean(src)
+    rec["raw"]["source"] = {"title": src.get("title"), "title_en": src.get("title_en"),
+                            "authors": _names(src.get("authors")), "affiliation": _affil_str(src) or None}
+    if src.get("title_en") and not rec.get("title_en"):
+        rec["title_en"], _ = N.text(src["title_en"], tai=False)
+    if not rec.get("authors") and src.get("authors"):
+        rec["authors"] = _authors_out(src, rec, "presenter")
+    if not rec.get("affiliation") and src.get("affiliations"):
+        rec["affiliation"] = _affil_str(src)
+    if not rec.get("session") and src.get("session"):
+        rec["session"] = N.text(src["session"])[0]
+    if rec.get("type") in (None, "unknown") and src.get("type"):
+        rec["type"] = src["type"]
+    for k in ("abstract", "abstract_en", "keywords", "keywords_en"):
+        if src.get(k):
+            rec[k] = src[k]
+    flags = set(rec.get("flags") or [])
+    if src["_ocr_suspects"]:
+        flags.add("ocr_suspect_chars")
+    rec["flags"] = sorted(flags)
+    rec["ocr_suspects"] = sorted({x for _, x in src["_ocr_suspects"]}) or None
+    if not rec["ocr_suspects"]:
+        rec.pop("ocr_suspects")
+    if src["_ocr_converted"]:
+        rec["changes"] = sorted(set(rec.get("changes") or []) | {"ocr_s2t"})
+    rec["source_level"] = "manual+ocr_abstract"
+    rec["abstract_level"] = "ocr" if rec.get("abstract") or rec.get("abstract_en") else "none"
+    rec["source_original"] = {"file": src.get("file"), "page": src.get("page")}
+    return rec
+
+
 def apply(src, rec, level, star="presenter") -> dict:
     """以原始檔欄位更新紀錄（原始檔沒有的欄位沿用既有值）。"""
     rec["raw"]["master"] = {
@@ -294,6 +354,11 @@ def new_record(year, src, level, rid, star="presenter") -> dict:
         "raw": {}, "source": {"file": src.get("file"), "page": src.get("page")},
         "changes": [], "flags": f,
     }
+    if level == "ocr":
+        src = _ocr_clean(src)
+        if src["_ocr_suspects"]:
+            rec["flags"] = sorted(set(rec["flags"]) | {"ocr_suspect_chars"})
+            rec["ocr_suspects"] = sorted({x for _, x in src["_ocr_suspects"]})
     apply(src, rec, level, star)
     rec["raw"].pop("master", None)
     rec["flags"] = sorted(set(rec["flags"]) | {"not_in_master"} if year <= 2018 else set(rec["flags"]))
@@ -323,8 +388,12 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
             rec = yrecs[j]
             for row in _diff_rows(rec["id"], y, srcs[i], rec, star):
                 row["match"] = f"{how}:{sc}"
+                row["decision"] = "master" if level == "ocr" and row["field"] in _OCR_KEEP_MASTER else "source"
                 review.append(row)
-            apply(srcs[i], rec, level, star)
+            if level == "ocr":
+                apply_ocr(srcs[i], rec)
+            else:
+                apply(srcs[i], rec, level, star)
         used_ids = {r["id"] for r in recs}
         seq = 0
         for i in us:
@@ -342,13 +411,13 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
             if yrecs:
                 review.append({"id": rid, "year": y, "field": "record", "source_value": rec["title"],
                                "master_value": "", "similarity": 0, "source": _loc(s),
-                               "master_source": "", "match": "只在原始檔"})
+                               "master_source": "", "match": "只在原始檔", "decision": "source"})
         for j in ur:
             rec = yrecs[j]
             rec["flags"] = sorted(set(rec["flags"]) | {"not_in_source"})
             review.append({"id": rec["id"], "year": y, "field": "record", "source_value": "",
                            "master_value": rec["title"], "similarity": 0, "source": "",
-                           "master_source": _master_loc(rec), "match": "只在主總表"})
+                           "master_source": _master_loc(rec), "match": "只在主總表", "decision": "master"})
         summary[y] = {
             "source": len(srcs), "matched": len(pairs), "by": dict(hows),
             "source_only": len(us), "master_only": len(ur), "master": len(yrecs),

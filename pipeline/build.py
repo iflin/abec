@@ -43,6 +43,7 @@ FLAG_LABELS = {
     "type_missing": "缺發表形式",
     "not_in_source": "原始檔中找不到（只在主總表）",
     "not_in_master": "主總表沒有（只在原始檔）",
+    "ocr_suspect_chars": "OCR 摘要有疑似錯字（見 ocr_suspects.csv）",
 }
 FIELD_LABELS = {"title": "題目", "title_en": "英文題目", "authors": "作者", "presenter": "報告者",
                 "affiliation": "單位", "type": "發表形式", "code": "編號"}
@@ -58,6 +59,7 @@ CHANGE_LABELS = {
     "author_marks_removed": "移除作者姓名上的編號與星號",
     "author_surname_pairs_joined": "英文姓、名合併",
     "title_from_english": "中文題目空白，改用英文題目",
+    "ocr_s2t": "OCR 摘要簡體字轉繁體",
 }
 
 
@@ -82,11 +84,19 @@ def source_section(recs, ssum, srev) -> list[str]:
     years = sorted({r["year"] for r in recs})
     n = len(recs)
     orig = sum(1 for r in recs if r.get("source_level") == "original")
+    mixed = sum(1 for r in recs if r.get("source_level") == "manual+ocr_abstract")
+    dec = Counter(r.get("decision") for r in srev if r["field"] != "record")
     L = ["## 原始檔重新轉出（P4）", "",
-         f"- 以原始檔為準：**{orig:,}** 筆（{pct(orig, n)}）；沿用人工整理（主總表）：{n - orig:,} 筆（{pct(n - orig, n)}）",
+         f"- 以原始檔為準（數位原生）：**{orig:,}** 筆（{pct(orig, n)}）",
+         f"- 主總表為準、摘要取自 OCR（1995、2011、2012）：**{mixed:,}** 筆（{pct(mixed, n)}）。"
+         "OCR 錯字多，題目、作者、單位、形式保留主總表，只取摘要、關鍵字與主總表缺的欄位",
+         f"- 沿用人工整理（主總表）：{n - orig - mixed:,} 筆（{pct(n - orig - mixed, n)}）",
+         f"- 不一致處的採用：原始檔 {dec.get('source', 0):,} 處、主總表 {dec.get('master', 0):,} 處（`decision` 欄）",
+         f"- OCR 摘要：簡體字轉繁體 {sum(1 for r in recs if 'ocr_s2t' in r['changes'])} 筆、"
+         f"有疑似錯字 {sum(1 for r in recs if r.get('ocr_suspects'))} 筆（只標記不修改，見 `data/review/ocr_suspects.csv`）",
          f"- 有摘要：**{sum(1 for r in recs if r.get('abstract') or r.get('abstract_en')):,}** 筆",
          f"- 原始檔與主總表不一致：{sum(1 for r in srev if r['field'] != 'record'):,} 處"
-         f"（明細見 `data/review/source_vs_master.csv`，不自動以主總表覆蓋）", "",
+         f"（明細見 `data/review/source_vs_master.csv`；數位原生年份採用原始檔、OCR 年份採用主總表，供人工審查）", "",
          "| 年 | 摘要來源 | 原始檔篇數 | 對到主總表 | 只在原始檔 | 只在主總表 | 有摘要 | 題目不同 | 作者不同 | 單位不同 | 形式不同 |",
          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for y, s in sorted(ssum.items()):
@@ -99,14 +109,15 @@ def source_section(recs, ssum, srev) -> list[str]:
         fs = s["files"]
         L.append(f"- {y}：{'、'.join(fs)}" if len(fs) <= 4 else f"- {y}：{len(fs)} 份場次檔（{fs[0]} 等）")
     L += ["", "### 各屆摘要涵蓋率與資料來源", "",
-          "| 年 | 筆數 | 有摘要 | 數位原生 | OCR 文字 | 原始檔轉出 | 人工整理 |", "|---|---|---|---|---|---|---|"]
+          "| 年 | 筆數 | 有摘要 | 數位原生 | OCR 文字 | 原始檔為準 | 主總表＋OCR 摘要 | 人工整理 |", "|---|---|---|---|---|---|---|---|"]
     for y in years:
         rs = [r for r in recs if r["year"] == y]
         ab = [r for r in rs if r.get("abstract") or r.get("abstract_en")]
         o = sum(1 for r in rs if r.get("source_level") == "original")
+        m = sum(1 for r in rs if r.get("source_level") == "manual+ocr_abstract")
         L.append(f"| {y} | {len(rs)} | {pct(len(ab), len(rs))} | "
                  f"{sum(1 for r in ab if r.get('abstract_level') == 'digital')} | "
-                 f"{sum(1 for r in ab if r.get('abstract_level') == 'ocr')} | {o} | {len(rs) - o} |")
+                 f"{sum(1 for r in ab if r.get('abstract_level') == 'ocr')} | {o} | {m} | {len(rs) - o - m} |")
     L.append("")
     return L
 
@@ -199,6 +210,10 @@ def main():
     write_csv(review_dir / "title_crosscheck.csv", xrev)
     write_csv(review_dir / "duplicates.csv", duprev)
     write_csv(review_dir / "source_vs_master.csv", srev)
+    write_csv(review_dir / "ocr_suspects.csv", [
+        {"id": r["id"], "year": r["year"], "suspects": " ".join(r["ocr_suspects"]), "title": r["title"],
+         "source": f'{r["source_original"]["file"]} {r["source_original"]["page"]}'}
+        for r in recs if r.get("ocr_suspects")])
     write_csv(review_dir / "flags.csv", [
         {"id": r["id"], "year": r["year"], "flags": "、".join(FLAG_LABELS.get(f, f) for f in r["flags"]),
          "title": r["title"], "authors_raw": r["raw"].get("authors"), "presenter_raw": r["raw"].get("presenter")}
