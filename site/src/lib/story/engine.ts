@@ -15,6 +15,9 @@ export type StoryData = {
   x: number[];
   id: string[]; title: string[];
   taxa: TaxonSummary[];
+  net: { nodes: { id: string; name: string; count: number; x: number; y: number }[]; edges: [number, number, number][] };
+  /** 每篇發表所屬的研究者節點（-1 為無）。 */
+  n: number[];
 };
 
 /** 一種粒子排列。positions 長度 N*3；colors 省略時沿用粒子的預設色（依發表形式）。 */

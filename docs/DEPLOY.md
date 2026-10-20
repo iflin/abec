@@ -49,7 +49,7 @@ PAGES_ORIGIN=https://pages.<網域> SITE_URL=https://<網站網域> npm run depl
 ```
 - `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
 - `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。
-- `npm run preview:headers`：用 wrangler 在本機模擬 Cloudflare Pages，含 `_headers` 安全標頭。
+- `npm run preview:headers`：用 wrangler 在本機模擬 Cloudflare Pages，含 `_headers` 安全標頭（重新建置後要重啟，否則仍使用舊的標頭）。
 
 ## 安全設定一覽
 

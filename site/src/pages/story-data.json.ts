@@ -2,6 +2,7 @@
 // 以及各分類群的摘要（篇數、最常研究的物種）。
 import { presentations } from "../lib/data";
 import { TAXA, TAXA_ORDER } from "../lib/taxa";
+import { network } from "../lib/people";
 
 const TYPE_CODE = { oral: 0, poster: 1, keynote: 2, unknown: 3 } as const;
 
@@ -17,6 +18,7 @@ export function GET() {
     const top = [...sp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s);
     return { key, name: TAXA[key], count: list.length, top };
   });
+  const net = network();
   const body = {
     years,
     // 平行陣列，比物件陣列小很多
@@ -26,6 +28,9 @@ export function GET() {
     id: ps.map((p) => p.id),
     title: ps.map((p) => p.title),
     taxa,
+    // 合作網絡（第 3 章）：節點、連線，以及每篇發表所屬節點
+    net: { nodes: net.nodes, edges: net.edges },
+    n: ps.map((p) => net.paperNode.get(p.id) ?? -1),
   };
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 }

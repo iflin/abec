@@ -1,0 +1,81 @@
+---
+import Base from "../../layouts/Base.astro";
+import { withBase } from "../../lib/data";
+import { people, PAGE_MIN } from "../../lib/people";
+
+const list = people().filter((p) => p.count >= PAGE_MIN);
+const total = people().length;
+// 依姓名筆畫排序（臺灣常用的排序方式）
+const collator = new Intl.Collator("zh-Hant-TW-u-co-stroke");
+const byName = [...list].sort((a, b) => collator.compare(a.name, b.name));
+// 依第一個字分組
+const groups = new Map<string, typeof list>();
+for (const p of byName) {
+  const k = /[A-Za-z]/.test(p.name[0]) ? "英文" : p.name[0];
+  groups.set(k, [...(groups.get(k) ?? []), p]);
+}
+---
+<Base title="研究者" active="people" description="臺灣動物行為暨生態研討會歷屆發表的研究者索引。">
+  <div class="wrap">
+    <header class="head measure">
+      <p class="eyebrow">RESEARCHERS</p>
+      <h1>研究者</h1>
+      <p class="muted">共約 {total.toLocaleString()} 位作者，這裡列出發表 {PAGE_MIN} 篇以上的 {list.length.toLocaleString()} 位，依姓名筆畫排序。姓名經過初步合併（同名、中英文對照、異體字），同一人仍可能分成兩筆，歡迎回報。</p>
+      <label class="sr-only" for="pf">篩選姓名</label>
+      <input id="pf" type="search" placeholder="輸入姓名篩選，例如：林思民、Lin" autocomplete="off" />
+      <p id="pf-status" class="muted small" aria-live="polite"></p>
+    </header>
+
+    <div id="people-groups">
+      {[...groups.entries()].map(([k, ps]) => (
+        <section class="grp" data-grp>
+          <h2 class="initial">{k}</h2>
+          <ul class="names">
+            {ps.map((p) => (
+              <li data-name={[p.name, p.name_en, ...p.aliases].filter(Boolean).join(" ").toLowerCase()}>
+                <a href={withBase(`people/${p.id}/`)}>{p.name}</a>
+                <span class="mono">{p.count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .head { padding: 40px 0 20px; }
+  #pf { margin-top: 14px; max-width: 420px; }
+  .small { font-size: .85rem; margin-top: 6px; }
+  .grp { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; }
+  .initial { font-size: 1.3rem; margin: 0; color: var(--label); }
+  .names { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .names li { display: inline-flex; gap: 6px; align-items: baseline; }
+  .names a { text-decoration: none; }
+  .names a:hover { text-decoration: underline; }
+  .names span { font-size: .72rem; color: var(--text-2); }
+</style>
+
+<script>
+  const input = document.getElementById("pf") as HTMLInputElement;
+  const status = document.getElementById("pf-status")!;
+  const items = [...document.querySelectorAll<HTMLLIElement>("li[data-name]")];
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-grp]")];
+  function apply() {
+    const q = input.value.trim().toLowerCase();
+    let n = 0;
+    for (const li of items) {
+      const hit = !q || li.dataset.name!.includes(q);
+      li.hidden = !hit;
+      if (hit) n++;
+    }
+    for (const g of groups) g.hidden = !g.querySelector("li:not([hidden])");
+    status.textContent = q ? `找到 ${n} 位` : "";
+  }
+  const params = new URLSearchParams(location.search);
+  if (params.get("q")) input.value = params.get("q")!;
+  input.addEventListener("input", apply);
+  input.addEventListener("compositionend", apply);
+  apply();
+</script>

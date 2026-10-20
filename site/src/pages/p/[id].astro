@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Contact from "../../components/Contact.astro";
 import SpecimenLabel from "../../components/SpecimenLabel.astro";
 import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
+import { hasPage } from "../../lib/people";
 import {
   presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, withBase, cjkGrams,
   hasAbstract, pageImages, type Presentation,
@@ -18,13 +19,13 @@ const q = quality(p);
 const cite = citation(p);
 
 // 相關研究：同物種或同作者的其他發表（最多 6 筆）
-const names = new Set(p.authors.map((a) => a.name));
+const names = new Set(p.authors.map((a) => a.pid ?? a.name));
 const sp = new Set(p.species);
 const related = presentations()
   .filter((o) => o.id !== p.id)
   .map((o) => ({
     o,
-    score: o.authors.filter((a) => names.has(a.name)).length * 2 + o.species.filter((s) => sp.has(s)).length * 2,
+    score: o.authors.filter((a) => names.has(a.pid ?? a.name)).length * 2 + o.species.filter((s) => sp.has(s)).length * 2,
   }))
   .filter((x) => x.score > 0)
   .sort((a, b) => b.score - a.score || b.o.year - a.o.year)
@@ -58,7 +59,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         <p class="authors">
           {p.authors.map((a, i) => (
             <>{i > 0 && "、"}<span class={a.presenter ? "presenter" : undefined}
-              title={[a.presenter && "報告者", a.corresponding && "通訊作者"].filter(Boolean).join("、") || undefined}>{a.name}</span>{
+              title={[a.presenter && "報告者", a.corresponding && "通訊作者"].filter(Boolean).join("、") || undefined}>{
+              hasPage(a.pid) ? <a class="person-link" href={withBase(`people/${a.pid}/`)}>{a.name}</a> : a.name}</span>{
               showSup && a.affil?.length ? <sup>{a.affil.join(",")}</sup> : null}{a.corresponding ? <sup class="corr" aria-label="通訊作者">*</sup> : null}</>
           ))}
           {p.authors.length === 0 && <span class="muted">（作者資料缺漏）</span>}
@@ -180,6 +182,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .eyebrow a { color: inherit; }
   .title-en { font-family: var(--serif); font-style: italic; color: var(--text-2); font-size: 1.1rem; }
   .authors { font-size: 1.05rem; margin: 20px 0 4px; }
+  .person-link { text-decoration: none; border-bottom: 1px dotted var(--text-2); }
+  .person-link:hover { border-bottom-style: solid; color: var(--accent); }
   .presenter { text-decoration: underline; text-decoration-color: var(--tag); text-underline-offset: 4px; }
   .affil, .affils { font-size: .92rem; }
   .affils { padding-left: 1.4em; margin: 6px 0 0; }

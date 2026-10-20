@@ -7,6 +7,7 @@ import path from "node:path";
 import { presentations, conferences, withBase } from "../../lib/data";
 import { TAXA, TAXA_ORDER, taxonSvg } from "../../lib/taxa";
 import { taxonColorHex } from "../../lib/story/chapters/taxa";
+import { people as allPeople, network, PAGE_MIN } from "../../lib/people";
 
 const ps = presentations();
 const byYear = new Map<number, { oral: number; poster: number; other: number }>();
@@ -30,6 +31,12 @@ const topCity = [...cities.entries()].sort((a, b) => b[1] - a[1])[0];
 const sites = new Set(confs.map((c) => c.site));
 const terrainMeta = JSON.parse(fs.readFileSync(path.resolve("public/story/terrain.json"), "utf-8"));
 const venues = terrainMeta.venues as { year: number; site: string; u: number; v: number }[];
+// 第 3 章：研究者統計
+const persons = allPeople();
+const net = network();
+const many = persons.filter((p) => p.count >= 5).length;
+const topPeople = persons.slice(0, 10);
+const searchable = persons.filter((p) => p.count >= PAGE_MIN);
 // 第 4 章：分類群統計
 const taxaCounts = TAXA_ORDER.map((k, i) => ({
   key: k, name: TAXA[k], color: taxonColorHex[i], count: ps.filter((p) => p.taxa_primary === k).length,
@@ -113,6 +120,24 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
+    <article class="step s3" data-chapter="people">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第三章・誰在研究</p>
+        <h2>{persons.length.toLocaleString()} 位作者，<br />織成一張網</h2>
+        <p>四十年來，共有約 {persons.length.toLocaleString()} 位作者在研討會發表，其中 {many} 位發表 5 篇以上。畫面上的每一團光是一位發表 10 篇以上的研究者（共 {net.nodes.length} 位），連線代表兩人至少共同發表過兩篇。</p>
+        <p class="small"><span class="gl-only">滑過光團看是誰，點一下進入研究者頁。</span>作者姓名經過初步合併，同一人仍可能被拆成兩位，歡迎回報。</p>
+        <form class="people-search" action={withBase("people/")} method="get" role="search">
+          <label class="sr-only" for="ps-q">找研究者</label>
+          <input id="ps-q" name="q" type="search" list="ps-list" placeholder="輸入研究者姓名" autocomplete="off" />
+          <datalist id="ps-list">{searchable.slice(0, 600).map((p) => <option value={p.name} />)}</datalist>
+          <button type="submit" class="go">找</button>
+        </form>
+        <ol class="top-people">
+          {topPeople.map((p) => <li><a href={withBase(`people/${p.id}/`)}>{p.name}</a><span class="mono">{p.count}</span></li>)}
+        </ol>
+      </div>
+    </article>
+
     <article class="step s4" data-chapter="taxa">
       <div class="wrap panel chapter">
         <p class="kicker mono">第四章・研究什麼</p>
@@ -190,6 +215,16 @@ const pageBase = withBase("p/");
   .static-chart .p { fill: var(--story-amber); }
   .static-chart text { fill: var(--story-muted); font-family: var(--mono); font-size: 10px; }
   .links a { color: var(--story-text); }
+  .people-search { display: flex; gap: 8px; margin-top: 14px; max-width: 340px; }
+  .people-search input { height: 40px; background: rgba(11, 31, 26, .6); border-color: var(--story-muted); color: var(--story-text); }
+  .people-search .go { height: 40px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--story-glow); background: transparent; color: var(--story-text); font: inherit; cursor: pointer; }
+  .top-people { margin: 18px 0 0; padding-left: 1.4em; columns: 2; max-width: 360px; font-size: .92rem; }
+  .top-people a { color: var(--story-text); }
+  .top-people span { color: var(--story-muted); font-size: .78rem; margin-left: 6px; }
+  .story.webgl .top-people { display: none; }
+  .story.webgl .step.s3 { min-height: 200vh; align-items: flex-start; }
+  .story.webgl .s3 .panel { position: sticky; top: 15vh; }
+  .story.webgl .s3 .panel > * { max-width: 22rem; }
   .taxa-list { list-style: none; padding: 0; margin: 20px 0 0; max-width: 420px; }
   .taxa-list a { display: grid; grid-template-columns: 22px 7.5em minmax(0, 1fr) 3em; gap: 10px; align-items: center; padding: 4px 0; text-decoration: none; color: var(--story-text); }
   .taxa-list .bar { height: 6px; width: var(--w); background: var(--c); border-radius: 3px; opacity: .85; }
@@ -241,6 +276,10 @@ const pageBase = withBase("p/");
     .story.webgl .s2 .panel > * { max-width: none; }
     .story.webgl .s2 .panel p:not(.kicker) { display: none; }
     .story.webgl .s2 h2 { font-size: 2rem; }
+    .story.webgl .steps .s3 .panel { top: 9vh; }
+    .story.webgl .s3 .panel > * { max-width: none; }
+    .story.webgl .s3 .panel p:not(.kicker) { display: none; }
+    .story.webgl .s3 h2 { font-size: 1.8rem; }
     .story.webgl .steps .s4 .panel, .story.webgl .steps .s5 .panel { top: 9vh; }
     .story.webgl .s4 .panel > *, .story.webgl .s5 .panel > * { max-width: none; }
     .story.webgl .s4 .panel p:not(.kicker), .story.webgl .s5 .panel p:not(.kicker):not(.taxa-legend) { display: none; }
@@ -264,6 +303,10 @@ const pageBase = withBase("p/");
     font-family: var(--sans); text-shadow: 0 0 6px #0b1f1a; display: grid; justify-items: center; gap: 2px;
   }
   .labels :global(span.taxon svg) { color: var(--story-glow); }
+  .labels :global(span.person) {
+    transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); font-family: var(--sans);
+    text-shadow: 0 0 5px #0b1f1a, 0 0 2px #0b1f1a;
+  }
   .labels :global(span.gap) { color: var(--story-amber); opacity: .85; transform: translate(-50%, -100%); }
   .tip {
     position: absolute; z-index: 3; pointer-events: none; max-width: 300px; padding: 10px 12px; border-radius: 8px;
@@ -360,7 +403,7 @@ const pageBase = withBase("p/");
     });
     story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
     story.addEventListener("click", (e) => {
-      if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button")) return;
+      if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button, .panel input, .panel form")) return;
       location.href = eng.tip(hover)?.href || `${story.dataset.pageBase}${data.id[hover]}/`;
     });
 
@@ -368,7 +411,7 @@ const pageBase = withBase("p/");
       if (px < 0) return;
       const r = stage.getBoundingClientRect();
       const under = document.elementFromPoint(px + r.left, py + r.top);
-      if (under && (under as HTMLElement).closest(".panel h1, .panel h2, .panel p, .panel button, .panel a")) {
+      if (under && (under as HTMLElement).closest(".panel h1, .panel h2, .panel p, .panel button, .panel a, .panel input, .panel form, .panel li")) {
         hover = -1; tip.hidden = true; story.style.cursor = ""; return;
       }
       const i = eng.pick(px, py);

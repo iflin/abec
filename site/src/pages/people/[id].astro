@@ -1,0 +1,120 @@
+---
+import Base from "../../layouts/Base.astro";
+import { presentations, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
+import { people, personById, hasPage, PAGE_MIN, type Person } from "../../lib/people";
+import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
+
+export function getStaticPaths() {
+  return people().filter((p) => p.count >= PAGE_MIN).map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props as { p: Person };
+const byId = new Map(presentations().map((x) => [x.id, x]));
+const papers = p.papers.map((id) => byId.get(id)!).filter(Boolean).sort((a, b) => b.year - a.year || a.id.localeCompare(b.id));
+const years = [...new Set(presentations().map((x) => x.year))].sort((a, b) => a - b);
+const perYear = years.map((y) => papers.filter((x) => x.year === y).length);
+const maxY = Math.max(1, ...perYear);
+const coauthors = p.coauthors.slice(0, 16).map(([id, n]) => ({ q: personById(id), n })).filter((c) => c.q);
+const byYear = new Map<number, Presentation[]>();
+for (const x of papers) byYear.set(x.year, [...(byYear.get(x.year) ?? []), x]);
+const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id && a.presenter)).length;
+---
+<Base title={p.name} active="people" description={`${p.name}在臺灣動物行為暨生態研討會的 ${p.count} 篇發表（${p.first}–${p.last}）。`}>
+  <div class="wrap person">
+    <header class="card-label">
+      <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
+      <h1>{p.name}</h1>
+      {p.name_en && <p class="en">{p.name_en}</p>}
+      {p.aliases.length > 0 && <p class="muted small">其他寫法：{p.aliases.join("、")}</p>}
+      <dl>
+        <div><dt>發表</dt><dd class="mono">{p.count} 篇</dd></div>
+        <div><dt>期間</dt><dd class="mono">{p.first === p.last ? p.first : `${p.first}–${p.last}`}</dd></div>
+        {presenterCount > 0 && <div><dt>擔任報告者</dt><dd class="mono">{presenterCount} 篇</dd></div>}
+        {p.affiliations.length > 0 && <div class="wide"><dt>常見單位</dt><dd>{p.affiliations.join("、")}</dd></div>}
+      </dl>
+      <svg class="years" viewBox={`0 0 ${years.length * 6} 40`} preserveAspectRatio="none" role="img" aria-label="各屆發表篇數">
+        {perYear.map((n, i) => <rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0}><title>{`${years[i]}：${n} 篇`}</title></rect>)}
+      </svg>
+      <p class="axis mono"><span>{years[0]}</span><span>{years[years.length - 1]}</span></p>
+    </header>
+
+    <div class="cols">
+      <div>
+        <h2 class="hand">歷年發表</h2>
+        {[...byYear.entries()].map(([y, items]) => (
+          <section class="yr">
+            <h3 class="mono"><a href={withBase(`conferences/${y}/`)}>{y}</a></h3>
+            <ul class="result-list">
+              {items.map((x) => (
+                <li class="result has-icon">
+                  <span class="r-icon" set:html={taxonSvg(x.taxa_primary, 24)} />
+                  <div>
+                    <a class="t" href={withBase(`p/${x.id}/`)}>{x.title}</a>
+                    <div class="meta">
+                      <span>{x.authors.map((a) => a.name).join("、")}</span>
+                      <span class="tag type">{TYPE_LABEL[x.type]}</span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      <aside>
+        {coauthors.length > 0 && (
+          <section>
+            <h2 class="hand">主要合作者</h2>
+            <ul class="co">
+              {coauthors.map(({ q, n }) => (
+                <li>{hasPage(q!.id) ? <a href={withBase(`people/${q!.id}/`)}>{q!.name}</a> : q!.name}<span class="mono">{n}</span></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {p.taxa.length > 0 && (
+          <section>
+            <h2 class="hand">研究對象</h2>
+            <ul class="co">
+              {p.taxa.map(([t, n]) => <li><span class="ti" set:html={taxonSvg(t, 18)} /><a href={withBase(`taxa/${t}/`)}>{TAXA[t]}</a><span class="mono">{n}</span></li>)}
+            </ul>
+          </section>
+        )}
+        {p.topics.length > 0 && (
+          <section>
+            <h2 class="hand">研究主題</h2>
+            <ul class="co">{p.topics.map(([t, n]) => <li>{TOPICS[t]}<span class="mono">{n}</span></li>)}</ul>
+          </section>
+        )}
+        <p class="muted small">姓名合併、分類群與主題為程式自動整理，可能有誤。</p>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .person { padding-top: 40px; }
+  .card-label { border: 1px solid var(--label); border-radius: 3px; background: var(--surface); padding: 22px 24px 14px; max-width: 860px; position: relative; }
+  .card-label::before { content: ""; position: absolute; top: 10px; left: 10px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--label); }
+  .eyebrow a { color: inherit; text-decoration: none; }
+  h1 { margin-bottom: 2px; }
+  .en { font-family: var(--serif); font-style: italic; color: var(--text-2); margin: 0 0 4px; }
+  .small { font-size: .85rem; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 20px; margin: 14px 0; }
+  dl .wide { grid-column: 1 / -1; }
+  dt { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+  dd { margin: 0; }
+  .years { width: 100%; height: 44px; display: block; }
+  .years rect { fill: var(--accent); opacity: .8; }
+  .axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--text-2); margin: 2px 0 0; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 48px; margin-top: 40px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  .yr h3 { font-size: 1rem; margin: 18px 0 4px; }
+  .yr h3 a { color: var(--label); text-decoration: none; }
+  .yr .result:first-child { border-top: 0; }
+  aside section { margin-bottom: 28px; }
+  .co { list-style: none; padding: 0; margin: 0; }
+  .co li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: .93rem; }
+  .co .mono { margin-left: auto; font-size: .78rem; color: var(--text-2); }
+  .co .ti { color: var(--label); }
+</style>
