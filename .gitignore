@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+dist/
+.astro/
+__pycache__/
+*.pyc
+.venv/
+# Blender 原始檔與大型素材不進 git
+assets-src/**/*.blend
+assets-src/**/*.blend1
+assets-src/**/*.tif
+assets-src/raw/
+# 原始資料路徑設定（每台電腦不同）
+pipeline/config.local.toml

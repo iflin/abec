@@ -1,6 +1,14 @@
-# 台灣動物行為研討會回顧
-目前網址
-https://iflin.github.io/abec/
+# 台灣動物行為暨生態研討會資料庫（重構中）
+
+本分支 `redesign-2026` 正在重建網站：可搜尋的歷屆研究資料庫，搭配首頁數據故事。
+
+- 舊版網站：https://iflin.github.io/abec/（檔案保存在 `legacy/`，以及標籤 `legacy-2018`）
+- 規劃文件：[docs/](docs/)
+  - [資料盤點](docs/DATA_INVENTORY.md)
+  - [規劃方案](docs/PLAN_OPTIONS.md)
+  - [視覺方向](docs/DESIGN_DIRECTIONS.md)
+  - [設計規格（定案）](docs/DESIGN_SPEC.md)
+  - [實作路線圖](docs/ROADMAP.md)
 
 # License
 The MIT License (MIT)
