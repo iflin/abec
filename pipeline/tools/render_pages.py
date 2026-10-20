@@ -42,8 +42,9 @@ def main():
                 log[rel] = str(pages.render(pdf, page, year, pages.OUT.parent / rel))
                 n += 1
         print(f"{year} {path.name}：{len(items)} 頁", flush=True)
-    pages.OUT.mkdir(parents=True, exist_ok=True)
-    log_path.write_text("".join(f"{k}\t{v}\n" for k, v in sorted(log.items())), encoding="utf-8")
+        # 每轉完一個檔就寫入塗白紀錄，中斷也不會遺失
+        pages.OUT.mkdir(parents=True, exist_ok=True)
+        log_path.write_text("".join(f"{k}\t{v}\n" for k, v in sorted(log.items())), encoding="utf-8")
     print(f"共轉 {n} 頁 → {pages.OUT}")
 
 
