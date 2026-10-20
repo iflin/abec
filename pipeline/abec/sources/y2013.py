@@ -24,7 +24,7 @@ ABSTRACT_LEVEL = "none"
 FILE = "2013-議題-含議題分類.pdf"
 CJK = C.CJK
 
-INCLUDE_FORESTRY = True  # 林務局成果發表 18 場（主總表未收）
+INCLUDE_FORESTRY = True  # 林務局成果發表 18 場（主總表未收；2026-10-20 使用者確認收錄，與 2011、2012 一致）
 
 CODE_LINE = re.compile(r"^\s*(?:\d{1,2}:\d{2}\s+)?([OP]\d{2}-\d{2})\s+(.*\S)\s*$")
 ORAL_HEAD = re.compile(r"論文宣讀\s*[A-Z]-\d.*主題[:：]\s*(\S+)")
