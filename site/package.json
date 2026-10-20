@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "build:deploy": "DEPLOY=1 npm run build",
     "preview:headers": "wrangler pages dev dist --port 8788",
-    "deploy": "npm run build:deploy && wrangler pages deploy dist --project-name=abec --branch=main"
+    "deploy": "npm run build:deploy && wrangler pages deploy dist --project-name=abec --branch=main",
+    "check": "astro check"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.0",
@@ -18,8 +19,10 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.11",
     "@types/three": "0.186.0",
     "pagefind": "1.5.2",
+    "typescript": "5.9.3",
     "wrangler": "4.149.0"
   }
 }

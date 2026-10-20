@@ -29,7 +29,7 @@ const pageBase = withBase("p/");
   </div>
 
   <div class="steps">
-    <article class="step s0">
+    <article class="step s0" data-chapter="cloud">
       <div class="wrap panel hero-copy">
         <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986 — 2026</p>
         <h1>每一道光，<br />都是一篇研究</h1>
@@ -42,7 +42,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s1">
+    <article class="step s1" data-chapter="growth">
       <div class="wrap panel chapter">
         <p class="kicker mono">第一章・投稿成長</p>
         <h2>從 {first.n} 篇<br />到 {last.n} 篇</h2>
@@ -69,7 +69,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s6">
+    <article class="step s6" data-chapter="finale">
       <div class="wrap panel finale">
         <div class="top">
           <p class="kicker mono">進入資料庫</p>
@@ -160,14 +160,12 @@ const pageBase = withBase("p/");
 </style>
 
 <script>
-  import type { StoryData } from "../../lib/story/scene";
+  import type { StoryData } from "../../lib/story/engine";
 
   const story = document.getElementById("story")!;
   const canvas = document.getElementById("story-canvas") as HTMLCanvasElement;
   const labelsEl = document.getElementById("story-labels")!;
   const tip = document.getElementById("story-tip")!;
-  const s1 = story.querySelector<HTMLElement>(".s1")!;
-  const s6 = story.querySelector<HTMLElement>(".s6")!;
   const TYPE = ["口頭報告", "海報", "專題演講", "形式未定"];
 
   function webglOK() {
@@ -180,44 +178,51 @@ const pageBase = withBase("p/");
 
   async function start() {
     if (reduce || !webglOK()) return; // 保留靜態版本
-    const [{ createStory }, data] = await Promise.all([
-      import("../../lib/story/scene"),
+    const [{ createEngine }, { CHAPTERS }, data] = await Promise.all([
+      import("../../lib/story/engine"),
+      import("../../lib/story/chapters"),
       fetch(story.dataset.src!).then((r) => r.json() as Promise<StoryData>),
     ]);
+    // 章節模組與 HTML 段落一一對應
+    const steps = CHAPTERS.map((c) => story.querySelector<HTMLElement>(`[data-chapter="${c.id}"]`)!);
     story.classList.add("webgl");
-    const s = createStory(canvas, data);
+    const eng = createEngine(canvas, data, CHAPTERS);
     const stage = canvas.parentElement!;
-    const size = () => s.resize(stage.clientWidth, stage.clientHeight);
+    const size = () => eng.resize(stage.clientWidth, stage.clientHeight);
     size();
     new ResizeObserver(size).observe(stage);
 
-    // 標籤元素
+    // 捲動 → 章節位置：每一段進入畫面時，往下一章前進 0→1
+    let target = 0, cur = 0, hover = -1;
+    function readScroll() {
+      const vh = innerHeight;
+      target = steps.slice(1).reduce((sum, el) =>
+        sum + Math.min(1, Math.max(0, (vh - el.getBoundingClientRect().top) / (vh * 0.9))), 0);
+    }
+    addEventListener("scroll", readScroll, { passive: true });
+    readScroll();
+    cur = target;
+
+    // 標籤
     let labelEls: HTMLSpanElement[] = [];
+    let labelKey = "";
     function syncLabels() {
-      const ls = s.labels();
-      if (labelEls.length !== ls.length) {
+      const { items, opacity } = eng.labels();
+      labelsEl.style.opacity = String(opacity);
+      const key = items.map((l) => l.text).join("|");
+      if (key !== labelKey) {
         labelsEl.innerHTML = "";
-        labelEls = ls.map((l) => {
+        labelEls = items.map((l) => {
           const el = document.createElement("span");
-          el.className = [l.gap ? "gap" : "", l.side ? "side" : ""].join(" ").trim();
+          if (l.cls) el.className = l.cls;
           el.textContent = l.text;
           labelsEl.appendChild(el);
           return el;
         });
+        labelKey = key;
       }
-      ls.forEach((l, i) => { labelEls[i].style.left = `${l.x}px`; labelEls[i].style.top = `${l.y}px`; });
+      items.forEach((l, i) => { labelEls[i].style.left = `${l.x}px`; labelEls[i].style.top = `${l.y}px`; });
     }
-
-    // 捲動進度 → 轉場值（平滑追隨）
-    const target = { ab: 0, bc: 0 };
-    const cur = { ab: 0, bc: 0, fade: 1, hover: -1 };
-    function readScroll() {
-      const vh = innerHeight;
-      target.ab = Math.min(1, Math.max(0, (vh - s1.getBoundingClientRect().top) / (vh * 0.9)));
-      target.bc = Math.min(1, Math.max(0, (vh - s6.getBoundingClientRect().top) / (vh * 0.9)));
-    }
-    addEventListener("scroll", readScroll, { passive: true });
-    readScroll();
 
     // 滑鼠：視差、懸停、點擊
     let px = -1, py = -1, dirty = false;
@@ -225,23 +230,23 @@ const pageBase = withBase("p/");
     story.addEventListener("pointermove", (e) => {
       const r = stage.getBoundingClientRect();
       px = e.clientX - r.left; py = e.clientY - r.top; dirty = true;
-      s.pointer((px / r.width) * 2 - 1, (py / r.height) * 2 - 1);
+      eng.pointer((px / r.width) * 2 - 1, (py / r.height) * 2 - 1);
     });
-    story.addEventListener("pointerleave", () => { px = -1; cur.hover = -1; tip.hidden = true; });
+    story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
     story.addEventListener("click", (e) => {
-      if (cur.hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button")) return;
-      location.href = `${story.dataset.pageBase}${data.id[cur.hover]}/`;
+      if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button")) return;
+      location.href = `${story.dataset.pageBase}${data.id[hover]}/`;
     });
 
     function updateHover() {
       if (px < 0) return;
-      // 文字面板上不判斷
-      const under = document.elementFromPoint(px + stage.getBoundingClientRect().left, py + stage.getBoundingClientRect().top);
+      const r = stage.getBoundingClientRect();
+      const under = document.elementFromPoint(px + r.left, py + r.top);
       if (under && (under as HTMLElement).closest(".panel h1, .panel h2, .panel p, .panel button, .panel a")) {
-        cur.hover = -1; tip.hidden = true; story.style.cursor = ""; return;
+        hover = -1; tip.hidden = true; story.style.cursor = ""; return;
       }
-      const i = s.pick(px, py);
-      cur.hover = i;
+      const i = eng.pick(px, py);
+      hover = i;
       story.style.cursor = i >= 0 ? "pointer" : "";
       if (i < 0) { tip.hidden = true; return; }
       tip.innerHTML = "";
@@ -260,13 +265,10 @@ const pageBase = withBase("p/");
     const t0 = performance.now();
     function loop(now: number) {
       if (!visible) return;
-      cur.ab += (target.ab - cur.ab) * 0.08;
-      cur.bc += (target.bc - cur.bc) * 0.08;
+      cur += (target - cur) * 0.08;
       if (dirty) { updateHover(); dirty = false; }
-      s.render((now - t0) / 1000, cur);
-      const chart = cur.ab * (1 - cur.bc);
-      labelsEl.style.opacity = String(Math.max(0, (chart - 0.6) / 0.4));
-      if (chart > 0.6) syncLabels();
+      eng.render((now - t0) / 1000, cur, hover);
+      syncLabels();
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
@@ -275,7 +277,7 @@ const pageBase = withBase("p/");
       (window as any).__storyStep = (frames = 60) => {
         for (let k = 0; k < frames; k++) { visible = true; readScroll(); loop(performance.now()); visible = false; }
         visible = true;
-        return { ...cur };
+        return { position: eng.position, target, hover };
       };
     }
   }
