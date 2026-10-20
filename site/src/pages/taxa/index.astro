@@ -1,0 +1,68 @@
+---
+import Base from "../../layouts/Base.astro";
+import { presentations, withBase } from "../../lib/data";
+import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../../lib/taxa";
+
+const ps = presentations();
+const years = [...new Set(ps.map((p) => p.year))].sort((a, b) => a - b);
+const cards = TAXA_ORDER.map((key) => {
+  const list = ps.filter((p) => p.taxa_primary === key);
+  const byYear = years.map((y) => list.filter((p) => p.year === y).length);
+  const sp = new Map<string, number>();
+  for (const p of list) for (const s of p.species) sp.set(s, (sp.get(s) ?? 0) + 1);
+  const tp = new Map<string, number>();
+  for (const p of list) if (p.topic) tp.set(p.topic, (tp.get(p.topic) ?? 0) + 1);
+  return {
+    key, name: TAXA[key], count: list.length, byYear,
+    species: [...sp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([s]) => s),
+    topic: [...tp.entries()].sort((a, b) => b[1] - a[1])[0]?.[0],
+  };
+}).sort((a, b) => b.count - a.count);
+const untagged = ps.filter((p) => !p.taxa_primary).length;
+const maxY = Math.max(...cards.flatMap((c) => c.byYear));
+---
+<Base title="分類群" active="taxa" description="依分類群瀏覽臺灣動物行為暨生態研討會的歷屆發表：鳥類、哺乳類、爬行類、兩棲類、魚類、昆蟲、其他無脊椎動物、植物。">
+  <div class="wrap">
+    <header class="head measure">
+      <p class="eyebrow">SPECIMEN DRAWERS</p>
+      <h1>分類群</h1>
+      <p class="muted">依研究對象瀏覽歷屆發表。分類群由程式依題目與關鍵字推定（抽樣驗證準確率約九成五），另有 {untagged.toLocaleString()} 篇跨越多個類群或不屬於特定生物，未列入。</p>
+    </header>
+    <ul class="drawers">
+      {cards.map((c) => (
+        <li>
+          <a href={withBase(`taxa/${c.key}/`)} class="card">
+            <span class="ic" set:html={taxonSvg(c.key, 56)} />
+            <span class="nm">{c.name}</span>
+            <span class="ct mono">{c.count.toLocaleString()} 篇</span>
+            <svg class="spark" viewBox={`0 0 ${years.length * 4} 30`} preserveAspectRatio="none" aria-hidden="true">
+              {c.byYear.map((n, i) => <rect x={i * 4} y={30 - (n / maxY) * 30} width="3" height={(n / maxY) * 30} />)}
+            </svg>
+            {c.species.length > 0 && <span class="sp">{c.species.join("、")}</span>}
+            {c.topic && <span class="tp muted">最常見主題：{TOPICS[c.topic]}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .head { padding: 40px 0 24px; }
+  .drawers { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card {
+    display: grid; gap: 6px; padding: 18px 18px 16px; text-decoration: none; height: 100%;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--surface); position: relative;
+    transition: border-color .2s, transform .2s;
+  }
+  .card::before { content: ""; position: absolute; top: 9px; left: 9px; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--label); }
+  .card:hover { border-color: var(--label); transform: translateY(-2px); }
+  .card:hover .ic { transform: translateY(-3px) rotate(-3deg); }
+  .ic { color: var(--label); justify-self: center; transition: transform .3s; margin: 6px 0 4px; }
+  .nm { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
+  .ct { font-size: .85rem; color: var(--text-2); }
+  .spark { width: 100%; height: 30px; }
+  .spark rect { fill: var(--accent); opacity: .7; }
+  .sp { font-size: .88rem; }
+  .tp { font-size: .8rem; }
+</style>

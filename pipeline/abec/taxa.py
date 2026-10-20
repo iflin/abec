@@ -27,7 +27,10 @@ EXCEPTIONS: list[tuple[str, str | None]] = [
     (r"龜山島|龜山|竹圍|竹北|竹東|竹山|竹崎|新竹|鳥松|鷺鷥潭|黑面琵鷺保護區|琵鷺保護區|紅樹林|稻田|魚池鄉|鹿港|鹿野|鳳山|雞籠|猴硐|熊空|蛇窯", None),
     (r"琵琶鼠|鼠魚|狗母魚|吳郭魚|鱂|鯰", "fish"),
     (r"[微短長]?鰭烏賊|軟絲|槍烏賊|鎖管|招潮|和尚蟹|海蜷|多毛類|底泥動物|底棲動物|大型底棲", "invertebrate"),
-    (r"步行蟲|隱翅蟲|叩頭蟲", "insect"), (r"齧齒", "mammal"), (r"澤蘭", "plant"),
+    (r"步行蟲|隱翅蟲|叩頭蟲|角蟬|跳蟲", "insect"),
+    (r"蜂虎|河烏|戴勝|佛法僧", "bird"), (r"老虎|齧齒|囓齒", "mammal"),
+    (r"海蟑螂|螳螂蝦|龜足|茗荷", "invertebrate"),
+    (r"水稻田|稻田|高位珊瑚礁森林|珊瑚礁森林|珊瑚礁生態系|綠色大學", None), (r"齧齒", "mammal"), (r"澤蘭", "plant"),
     (r"鱷魚|鱷", "reptile"), (r"鯨魚|鯨|海豚|白海豚|鼠海豚|儒艮", "mammal"),
     (r"章魚|魷魚|墨魚|烏賊|鮑魚|魚蝨|魚虱", "invertebrate"), (r"衣魚|蠹魚|石蛃", "insect"),
     (r"娃娃魚|山椒魚", "amphibian"), (r"蝦虎|鰕虎|蝦虎魚", "fish"),
@@ -68,7 +71,8 @@ EN_PATTERNS: list[tuple[str, str]] = [
     (r"\b(mammal|bat|rodent|mouse|mice|rat|vole|shrew|squirrel|macaque|monkey|primate|deer|muntjac|sambar|bear|marten|weasel|pangolin|boar|pig|cat|dog|dolphin|whale|cetacean|porpoise)s?\b", "mammal"),
     (r"\b(reptile|lizard|gecko|skink|snake|turtle|tortoise|terrapin|crocodile)s?\b", "reptile"),
     (r"\b(amphibian|frog|toad|anuran|tadpole|salamander|newt|caecilian)s?\b", "amphibian"),
-    (r"\b(squid|cuttlefish|octopus|polychaete)s?\b", "invertebrate"),
+    (r"\b(squid|cuttlefish|octopus|polychaete|mantis shrimp|stomatopod|collembola|springtail)s?\b", "invertebrate"),
+    (r"\b(treehopper|membracid\w*|leafhopper|planthopper)s?\b", "insect"),
     (r"\b(fish|fishes|killifish|rivulus|kryptolebias|tilapia|goby|gobies|salmon|trout|eel|shark|ray|cichlid|guppy|medaka|zebrafish|minnow|carp|tuna|reef fish)\b", "fish"),
     (r"\b(insect|butterfl(y|ies)|moth|bee|wasp|ant|termite|beetle|weevil|firefl(y|ies)|dragonfl(y|ies)|damselfl(y|ies)|mosquito|fly|flies|drosophila|cicada|cricket|grasshopper|aphid|caterpillar|larva|larvae|stick insect|mantis|cockroach)s?\b", "insect"),
     (r"\b(spider|scorpion|mite|tick|centipede|millipede|crab|shrimp|prawn|crustacean|copepod|amphipod|isopod|barnacle|snail|slug|mollus[ck]|bivalve|oyster|clam|coral|anemone|jellyfish|sponge|sea urchin|sea cucumber|starfish|nematode|earthworm|leech|horseshoe crab|zooplankton|invertebrate)s?\b", "invertebrate"),
@@ -112,6 +116,8 @@ def classify(r: dict) -> tuple[list[str], str | None, str | None]:
     ]
     for src, text in sources:
         hits = _scan(text)
+        if src == "title" and len({g for _, g in hits}) >= 3:
+            return [], None, "multi"  # 題目列出三個以上類群：多類群研究，不硬標
         if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
             hits = [h for h in hits if h[1] != "other"]
         if hits:

@@ -5,6 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { presentations, conferences, withBase } from "../../lib/data";
+import { TAXA, TAXA_ORDER, taxonSvg } from "../../lib/taxa";
+import { taxonColorHex } from "../../lib/story/chapters/taxa";
 
 const ps = presentations();
 const byYear = new Map<number, { oral: number; poster: number; other: number }>();
@@ -28,6 +30,20 @@ const topCity = [...cities.entries()].sort((a, b) => b[1] - a[1])[0];
 const sites = new Set(confs.map((c) => c.site));
 const terrainMeta = JSON.parse(fs.readFileSync(path.resolve("public/story/terrain.json"), "utf-8"));
 const venues = terrainMeta.venues as { year: number; site: string; u: number; v: number }[];
+// 第 4 章：分類群統計
+const taxaCounts = TAXA_ORDER.map((k, i) => ({
+  key: k, name: TAXA[k], color: taxonColorHex[i], count: ps.filter((p) => p.taxa_primary === k).length,
+})).sort((a, b) => b.count - a.count);
+const tagged = ps.filter((p) => p.taxa_primary).length;
+const spCount = new Set(ps.flatMap((p) => p.species)).size;
+const taxaMax = Math.max(...taxaCounts.map((t) => t.count));
+// 年代組成：1990 年代與 2010 年後的比例（文字中的數字由資料計算）
+const share = (from: number, to: number, key: string) => {
+  const list = ps.filter((p) => p.year >= from && p.year <= to);
+  return Math.round((list.filter((p) => p.taxa_primary === key).length / list.length) * 100);
+};
+const early = { amphibian: share(1986, 1999, "amphibian"), insect: share(1986, 1999, "insect"), plant: share(1986, 1999, "plant") };
+const late = { amphibian: share(2010, 2026, "amphibian"), insect: share(2010, 2026, "insect"), plant: share(2010, 2026, "plant") };
 const dataUrl = withBase("story-data.json");
 const pageBase = withBase("p/");
 ---
@@ -97,6 +113,36 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
+    <article class="step s4" data-chapter="taxa">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第四章・研究什麼</p>
+        <h2>四十年來，<br />研究了哪些生物？</h2>
+        <p>依題目與關鍵字推定，{tagged.toLocaleString()} 篇發表可以歸到明確的分類群，研究過的物種名稱超過 {spCount} 種。其餘研究對象跨越多個類群，或是方法、教育與經營管理，化成背景的星塵。</p>
+        <p class="small"><span class="gl-only">每一團光點是一個分類群，面積代表篇數。點一下光點，可以看這個分類群的所有研究。</span>分類群為程式自動推定，可能有誤。</p>
+        <ul class="taxa-list" aria-label="各分類群篇數">
+          {taxaCounts.map((t) => (
+            <li>
+              <a href={withBase(`taxa/${t.key}/`)}>
+                <span class="ti" style={`color:${t.color}`} set:html={taxonSvg(t.key, 20)} />
+                <span class="nm">{t.name}</span>
+                <span class="bar" style={`--w:${(t.count / taxaMax) * 100}%;--c:${t.color}`}></span>
+                <span class="n mono">{t.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+
+    <article class="step s5" data-chapter="taxa-time">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第四章・年代的組成</p>
+        <h2>四十年來，<br />研究對象的消長</h2>
+        <p>把每一年的發表依分類群分層上色。1990 年代以兩棲、哺乳與爬行類的研究最多；2000 年後，珊瑚、甲殼類等無脊椎動物成為最大宗。昆蟲從 {early.insect}% 增加到 {late.insect}%，植物從 {early.plant}% 增加到 {late.plant}%，兩棲類則從 {early.amphibian}% 降到 {late.amphibian}%。</p>
+        <p class="taxa-legend mono">{taxaCounts.map((t) => <span class="lg"><i style={`background:${t.color}`}></i>{t.name}</span>)}</p>
+      </div>
+    </article>
+
     <article class="step s6" data-chapter="finale">
       <div class="wrap panel finale">
         <div class="top">
@@ -144,6 +190,17 @@ const pageBase = withBase("p/");
   .static-chart .p { fill: var(--story-amber); }
   .static-chart text { fill: var(--story-muted); font-family: var(--mono); font-size: 10px; }
   .links a { color: var(--story-text); }
+  .taxa-list { list-style: none; padding: 0; margin: 20px 0 0; max-width: 420px; }
+  .taxa-list a { display: grid; grid-template-columns: 22px 7.5em minmax(0, 1fr) 3em; gap: 10px; align-items: center; padding: 4px 0; text-decoration: none; color: var(--story-text); }
+  .taxa-list .bar { height: 6px; width: var(--w); background: var(--c); border-radius: 3px; opacity: .85; }
+  .taxa-list .n { text-align: right; font-size: .82rem; color: var(--story-muted); }
+  .story.webgl .taxa-list { display: none; }
+  .story.webgl .step.s4, .story.webgl .step.s5 { min-height: 200vh; align-items: flex-start; }
+  .story.webgl .s4 .panel, .story.webgl .s5 .panel { position: sticky; top: 15vh; }
+  .story.webgl .s4 .panel > *, .story.webgl .s5 .panel > * { max-width: 22rem; }
+  .taxa-legend { font-size: .75rem; line-height: 1.4; }
+  .lg { display: inline-flex; align-items: center; gap: 5px; margin: 0 10px 4px 0; }
+  .lg i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .static-map { margin: 24px 0 0; max-width: 300px; }
   .map-box { position: relative; }
   .map-box img { width: 100%; height: auto; display: block; }
@@ -184,6 +241,10 @@ const pageBase = withBase("p/");
     .story.webgl .s2 .panel > * { max-width: none; }
     .story.webgl .s2 .panel p:not(.kicker) { display: none; }
     .story.webgl .s2 h2 { font-size: 2rem; }
+    .story.webgl .steps .s4 .panel, .story.webgl .steps .s5 .panel { top: 9vh; }
+    .story.webgl .s4 .panel > *, .story.webgl .s5 .panel > * { max-width: none; }
+    .story.webgl .s4 .panel p:not(.kicker), .story.webgl .s5 .panel p:not(.kicker):not(.taxa-legend) { display: none; }
+    .story.webgl .s4 h2, .story.webgl .s5 h2 { font-size: 1.8rem; }
     .story.webgl .s1 h2 { font-size: 2rem; }
   }
   /* 故事結束後，夜林漸層到標本紙白 */
@@ -198,6 +259,11 @@ const pageBase = withBase("p/");
     transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); text-shadow: 0 0 6px #0b1f1a, 0 0 2px #0b1f1a;
     border-bottom: 1px solid rgba(232, 116, 59, .6); padding-bottom: 2px;
   }
+  .labels :global(span.taxon) {
+    transform: translate(-50%, 0); font-size: 12px; color: var(--story-text); text-align: center;
+    font-family: var(--sans); text-shadow: 0 0 6px #0b1f1a; display: grid; justify-items: center; gap: 2px;
+  }
+  .labels :global(span.taxon svg) { color: var(--story-glow); }
   .labels :global(span.gap) { color: var(--story-amber); opacity: .85; transform: translate(-50%, -100%); }
   .tip {
     position: absolute; z-index: 3; pointer-events: none; max-width: 300px; padding: 10px 12px; border-radius: 8px;
@@ -208,6 +274,7 @@ const pageBase = withBase("p/");
 
 <script>
   import type { StoryData } from "../../lib/story/engine";
+  import { taxonSvg } from "../../lib/taxa";
 
   const story = document.getElementById("story")!;
   const canvas = document.getElementById("story-canvas") as HTMLCanvasElement;
@@ -235,7 +302,7 @@ const pageBase = withBase("p/");
     // 章節模組與 HTML 段落一一對應
     const steps = CHAPTERS.map((c) => story.querySelector<HTMLElement>(`[data-chapter="${c.id}"]`)!);
     story.classList.add("webgl");
-    const eng = createEngine(canvas, data, CHAPTERS, { terrain });
+    const eng = createEngine(canvas, data, CHAPTERS, { terrain, base: story.dataset.base! });
     const stage = canvas.parentElement!;
     const size = () => eng.resize(stage.clientWidth, stage.clientHeight);
     size();
@@ -264,7 +331,8 @@ const pageBase = withBase("p/");
         labelEls = items.map((l) => {
           const el = document.createElement("span");
           if (l.cls) el.className = l.cls;
-          el.textContent = l.text;
+          if (l.icon) el.insertAdjacentHTML("beforeend", taxonSvg(l.icon, 22)); // 內建線稿，非外部資料
+          el.append(document.createTextNode(l.text));
           labelsEl.appendChild(el);
           return el;
         });
@@ -293,7 +361,7 @@ const pageBase = withBase("p/");
     story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
     story.addEventListener("click", (e) => {
       if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button")) return;
-      location.href = eng.tip(hover)?.href ?? `${story.dataset.pageBase}${data.id[hover]}/`;
+      location.href = eng.tip(hover)?.href || `${story.dataset.pageBase}${data.id[hover]}/`;
     });
 
     function updateHover() {

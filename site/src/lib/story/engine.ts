@@ -8,7 +8,14 @@ import {
   ShaderMaterial, Vector3, WebGLRenderer,
 } from "three";
 
-export type StoryData = { years: number[]; y: number[]; t: number[]; id: string[]; title: string[] };
+export type TaxonSummary = { key: string; name: string; count: number; top: string[] };
+export type StoryData = {
+  years: number[]; y: number[]; t: number[];
+  /** 主要分類群（TAXA_ORDER 的索引，-1 為未標註）。 */
+  x: number[];
+  id: string[]; title: string[];
+  taxa: TaxonSummary[];
+};
 
 /** 一種粒子排列。positions 長度 N*3；colors 省略時沿用粒子的預設色（依發表形式）。 */
 export type Layout = {
@@ -29,8 +36,9 @@ export type Layout = {
 export type Tip = { kicker: string; text: string; href: string };
 
 export type CameraPose = { pos: [number, number, number]; target: [number, number, number] };
-export type LabelAnchor = { text: string; at: [number, number, number]; cls?: string };
-export type Label = { text: string; x: number; y: number; cls?: string };
+/** icon：分類群剪影的鍵（由 Story.astro 以內建的 SVG 線稿呈現，不接受任意 HTML）。 */
+export type LabelAnchor = { text: string; at: [number, number, number]; cls?: string; icon?: string };
+export type Label = { text: string; x: number; y: number; cls?: string; icon?: string };
 
 export type Ctx = {
   data: StoryData;
@@ -304,7 +312,7 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     camera.updateMatrixWorld();
     const items = (anchors[nearest] ?? []).map((l) => {
       tmp.set(...l.at).project(camera);
-      return { text: l.text, cls: l.cls, x: (tmp.x * 0.5 + 0.5) * ctx.W, y: (-tmp.y * 0.5 + 0.5) * ctx.H };
+      return { text: l.text, cls: l.cls, icon: l.icon, x: (tmp.x * 0.5 + 0.5) * ctx.W, y: (-tmp.y * 0.5 + 0.5) * ctx.H };
     });
     return { items, opacity };
   }

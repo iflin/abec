@@ -6,7 +6,6 @@ import { TYPE_LABEL, withBase, type Presentation } from "../lib/data";
 interface Props { p: Presentation }
 const { p } = Astro.props;
 const catalog = `ABEC ${p.id.replace(/-/g, "·")}`;
-const taxa = (p.taxa ?? []).map((t) => TAXA[t]).filter(Boolean);
 ---
 <div class="specimen">
   <div class="sp-icon" set:html={taxonSvg(p.taxa_primary, 44)} />
@@ -14,7 +13,9 @@ const taxa = (p.taxa ?? []).map((t) => TAXA[t]).filter(Boolean);
     <div class="cat"><dt>典藏編號</dt><dd class="mono">{catalog}</dd></div>
     <div><dt>年份</dt><dd><a href={withBase(`conferences/${p.year}/`)}>{p.year}</a></dd></div>
     <div><dt>形式</dt><dd>{TYPE_LABEL[p.type]}{p.code ? <span class="mono">・{p.code}</span> : null}</dd></div>
-    <div><dt>分類群</dt><dd>{taxa.length ? taxa.join("、") : "未標註"}</dd></div>
+    <div><dt>分類群</dt><dd>{(p.taxa ?? []).length
+      ? (p.taxa ?? []).map((t, i) => <>{i > 0 && "、"}<a href={withBase(`taxa/${t}/`)}>{TAXA[t]}</a></>)
+      : "未標註"}</dd></div>
     {p.topic && <div><dt>主題</dt><dd>{TOPICS[p.topic]}</dd></div>}
   </dl>
 </div>

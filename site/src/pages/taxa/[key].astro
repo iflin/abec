@@ -1,0 +1,141 @@
+---
+import Base from "../../layouts/Base.astro";
+import { presentations, authorNames, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
+import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../../lib/taxa";
+
+export function getStaticPaths() {
+  return TAXA_ORDER.map((key) => ({ params: { key } }));
+}
+const { key } = Astro.params as { key: string };
+const all = presentations();
+const list = all.filter((p) => p.taxa_primary === key).sort((a, b) => b.year - a.year || a.id.localeCompare(b.id));
+const also = all.filter((p) => p.taxa_primary !== key && (p.taxa ?? []).includes(key)).length;
+
+// 年代分布（每 5 年一組）
+const bins = new Map<number, number>();
+for (const p of list) { const b = Math.floor(p.year / 5) * 5; bins.set(b, (bins.get(b) ?? 0) + 1); }
+const binList = [...bins.entries()].sort((a, b) => a[0] - b[0]);
+// 組別標示用實際有資料的年份（例如 2020–2024 只有 2021）
+const allYears = [...new Set(all.map((p) => p.year))];
+const binLabel = (b: number) => {
+  const ys = allYears.filter((y) => y >= b && y <= b + 4).sort((x, z) => x - z);
+  return ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : String(ys[0] ?? b);
+};
+const binMax = Math.max(...binList.map((b) => b[1]));
+// 占全部發表的比例（同樣每 5 年一組）
+const totalBins = new Map<number, number>();
+for (const p of all) { const b = Math.floor(p.year / 5) * 5; totalBins.set(b, (totalBins.get(b) ?? 0) + 1); }
+
+const sp = new Map<string, number>();
+for (const p of list) for (const s of p.species) sp.set(s, (sp.get(s) ?? 0) + 1);
+const species = [...sp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24);
+const tp = new Map<string, number>();
+for (const p of list) if (p.topic) tp.set(p.topic, (tp.get(p.topic) ?? 0) + 1);
+const topics = [...tp.entries()].sort((a, b) => b[1] - a[1]);
+const tpMax = Math.max(1, ...topics.map((t) => t[1]));
+
+const byYear = new Map<number, Presentation[]>();
+for (const p of list) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
+const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&taxa=${encodeURIComponent(TAXA[key])}`);
+---
+<Base title={TAXA[key]} active="taxa" description={`${TAXA[key]}：臺灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
+  <div class="wrap taxon-page">
+    <header class="drawer-label">
+      <span class="ic" set:html={taxonSvg(key, 72)} />
+      <div>
+        <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a></p>
+        <h1>{TAXA[key]}</h1>
+        <p class="muted">{list.length.toLocaleString()} 篇以{TAXA[key]}為主要研究對象{also ? `，另有 ${also} 篇也涉及${TAXA[key]}` : ""}。分類群由程式依題目與關鍵字推定，可能有誤。</p>
+        <p><a href={withBase(`search/?taxa=${encodeURIComponent(TAXA[key])}`)}>在搜尋頁篩選這個分類群 →</a></p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section aria-labelledby="h-dist">
+        <h2 id="h-dist" class="hand">年代分布</h2>
+        <ul class="bins">
+          {binList.map(([b, n]) => (
+            <li>
+              <span class="mono y">{binLabel(b)}</span>
+              <span class="bar" style={`--w:${(n / binMax) * 100}%`}></span>
+              <span class="mono n">{n} 篇・占 {Math.round((n / (totalBins.get(b) ?? 1)) * 100)}%</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-topic">
+        <h2 id="h-topic" class="hand">研究主題</h2>
+        <ul class="bins">
+          {topics.map(([t, n]) => (
+            <li>
+              <span class="y">{TOPICS[t]}</span>
+              <span class="bar" style={`--w:${(n / tpMax) * 100}%`}></span>
+              <span class="mono n">{n}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+
+    {species.length > 0 && (
+      <section aria-labelledby="h-sp">
+        <h2 id="h-sp" class="hand">常研究的物種</h2>
+        <p class="muted small">物種欄位只有部分年份有整理（主要是 2015 年以前）。</p>
+        <ul class="species">
+          {species.map(([s, n]) => <li><a href={searchUrl(s)}>{s}</a><span class="mono">{n}</span></li>)}
+        </ul>
+      </section>
+    )}
+
+    <section aria-labelledby="h-list">
+      <h2 id="h-list" class="hand">全部發表</h2>
+      {[...byYear.entries()].map(([y, items], i) => (
+        <details open={i < 2}>
+          <summary><span class="mono">{y}</span><span class="muted">{items.length} 篇</span></summary>
+          <ul class="result-list">
+            {items.map((p) => (
+              <li class="result">
+                <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+                <div class="meta"><span>{authorNames(p)}</span><span class="tag type">{TYPE_LABEL[p.type]}</span></div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </section>
+  </div>
+</Base>
+
+<style>
+  .taxon-page { padding-top: 40px; }
+  .drawer-label {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center;
+    border: 1px solid var(--label); border-radius: 3px; background: var(--surface); padding: 24px; max-width: 860px; position: relative;
+  }
+  .drawer-label::before { content: ""; position: absolute; top: 10px; left: 10px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--label); }
+  .drawer-label .ic { color: var(--label); }
+  .drawer-label p { margin: 4px 0; }
+  .eyebrow a { color: inherit; text-decoration: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px 48px; margin-top: 40px; }
+  section { margin-top: 40px; }
+  .grid section { margin-top: 0; }
+  .bins { list-style: none; padding: 0; margin: 0; }
+  .bins li { display: grid; grid-template-columns: 9em minmax(0, 1fr) 8.5em; gap: 10px; align-items: center; padding: 3px 0; font-size: .9rem; }
+  .bar { height: 8px; width: var(--w); background: var(--accent); border-radius: 2px; opacity: .75; }
+  .n { font-size: .8rem; color: var(--text-2); text-align: right; }
+  .species { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .species li { border: 1px solid var(--line); border-radius: 99px; padding: 2px 4px 2px 12px; display: inline-flex; gap: 8px; align-items: center; background: var(--surface); }
+  .species a { text-decoration: none; }
+  .species span { font-size: .75rem; color: var(--text-2); background: var(--muted-bg); border-radius: 99px; padding: 0 7px; }
+  .small { font-size: .85rem; }
+  details { border-top: 1px solid var(--line); }
+  details:last-child { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 10px 0; display: flex; gap: 12px; align-items: baseline; font-size: 1.05rem; }
+  summary .mono { color: var(--label); }
+  details .result:first-child { border-top: 0; }
+  @media (max-width: 640px) {
+    .drawer-label { grid-template-columns: minmax(0, 1fr); }
+    .bins li { grid-template-columns: 6.5em minmax(0, 1fr) 7.5em; }
+  }
+</style>

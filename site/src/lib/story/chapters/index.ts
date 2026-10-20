@@ -3,6 +3,7 @@
 import { cloud } from "./cloud";
 import { growth } from "./growth";
 import { terrain } from "./terrain";
+import { taxaClusters, taxaTime } from "./taxa";
 import { finale } from "./finale";
 
-export const CHAPTERS = [cloud, growth, terrain, finale];
+export const CHAPTERS = [cloud, growth, terrain, taxaClusters, taxaTime, finale];

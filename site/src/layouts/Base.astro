@@ -15,7 +15,7 @@ import { withBase } from "../lib/data";
 interface Props {
   title?: string;
   description?: string;
-  active?: "browse" | "conferences" | "about" | "home" | "download";
+  active?: "browse" | "conferences" | "about" | "home" | "download" | "taxa" | "people";
   bodyClass?: string;
 }
 const { title, description, active, bodyClass } = Astro.props;
@@ -26,6 +26,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const nav = [
   { href: "search/", label: "搜尋與瀏覽", key: "browse", optional: false },
   { href: "conferences/", label: "歷屆", key: "conferences", optional: false },
+  { href: "taxa/", label: "分類群", key: "taxa", optional: true },
   { href: "about/", label: "關於資料", key: "about", optional: true },
   { href: "download/", label: "下載", key: "download", optional: true },
 ];
