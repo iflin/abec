@@ -128,6 +128,8 @@ function plan(ctx: Ctx, a: TerrainAssets): Plan {
 }
 
 let material: ShaderMaterial | null = null;
+let texUrl = "";
+let texRequested = false;
 let mesh: Mesh | null = null;
 
 export const terrain: Chapter = {
@@ -245,10 +247,7 @@ export const terrain: Chapter = {
         uRidge: { value: vec("#7CF5B4") },
       },
     });
-    new TextureLoader().load(`${a.base}story/terrain-tex.webp`, (tex) => {
-      tex.flipY = true;
-      material!.uniforms.uTex.value = tex;
-    });
+    texUrl = `${a.base}story/terrain-tex.webp`; // 貼圖（約 570 KB）等接近本章時才載入
     mesh = new Mesh(geo, material);
     mesh.visible = false;
     mesh.renderOrder = 1;
@@ -257,6 +256,13 @@ export const terrain: Chapter = {
 
   update(presence) {
     if (!material || !mesh) return;
+    if (presence > 0 && !texRequested) {
+      texRequested = true;
+      new TextureLoader().load(texUrl, (tex) => {
+        tex.flipY = true;
+        material!.uniforms.uTex.value = tex;
+      });
+    }
     const o = Math.min(1, presence * 1.6);
     material.uniforms.uOpacity.value = o;
     mesh.visible = o > 0.01 && material.uniforms.uTex.value !== null;

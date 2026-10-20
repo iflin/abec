@@ -1,13 +1,4 @@
 ---
-// 字型自架（不連 Google Fonts，訪客 IP 不會傳給第三方）
-import "@fontsource/noto-sans-tc/400.css";
-import "@fontsource/noto-sans-tc/500.css";
-import "@fontsource/noto-sans-tc/700.css";
-import "@fontsource/noto-sans-tc/900.css";
-import "@fontsource/noto-serif-tc/700.css";
-import "@fontsource/noto-serif-tc/900.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/global.css";
 import SearchPalette from "../components/SearchPalette.astro";
 import { withBase } from "../lib/data";
@@ -46,6 +37,11 @@ const nav = [
     <meta property="og:url" content={canonical} />
     <meta name="theme-color" content="#0b1f1a" />
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
+    <!-- 字型自架（不連 Google Fonts）。字型 CSS 很大（中文字型的 unicode 範圍宣告），
+         以 media="print" 先下載、不阻擋首屏，載入後由 lib/fonts.ts 切換成 all；沒有 JavaScript 時直接載入。 -->
+    <link rel="stylesheet" href={withBase("fonts/fonts.css")} media="print" id="font-css" />
+    <noscript><link rel="stylesheet" href={withBase("fonts/fonts.css")} /></noscript>
+    <script>import "../lib/fonts";</script>
     <script is:inline>
       // 在畫面繪製前套用使用者選擇的主題，避免閃爍
       try {
@@ -56,7 +52,7 @@ const nav = [
   </head>
   <body class={bodyClass}>
     <a class="sr-only" href="#main">跳到主要內容</a>
-    <header class="site-header">
+    <header class="site-header" style="view-transition-name: site-header">
       <div class="wrap">
         <a class="brand" href={withBase("")}>動行研究資料庫</a>
         <nav class="nav" aria-label="主要導覽">

@@ -30,6 +30,8 @@ export const TOPICS: Record<string, string> = {
   plant: "植物生態",
 };
 
+export const TOPIC_ORDER = Object.keys(TOPICS);
+
 // 手繪感的簡潔線稿；只用 path／circle／ellipse，方便內嵌
 const ICONS: Record<string, string> = {
   bird: `<path d="M3.6 15.4c2.6 2.6 7.4 3 10.4 1.4 2.4-1.2 3.8-3.6 3.8-6.2V8.4l2.6-.9-2.6-1.2A3.3 3.3 0 0 0 12.4 7c0 .6.2 1.2.5 1.7-3 .9-6.4 3-9.3 6.7Z"/><path d="M9.4 17.4 8.4 20.4M12.8 17.4l.7 3M3.6 15.4l-2 .9"/><circle cx="15.5" cy="7.5" r=".55" fill="currentColor"/>`,

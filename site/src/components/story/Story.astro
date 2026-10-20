@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { presentations, conferences, withBase } from "../../lib/data";
-import { TAXA, TAXA_ORDER, taxonSvg } from "../../lib/taxa";
+import { TAXA, TAXA_ORDER, TOPICS, TOPIC_ORDER, taxonSvg } from "../../lib/taxa";
 import { taxonColorHex } from "../../lib/story/chapters/taxa";
 import { people as allPeople, network, PAGE_MIN } from "../../lib/people";
 
@@ -51,11 +51,38 @@ const share = (from: number, to: number, key: string) => {
 };
 const early = { amphibian: share(1986, 1999, "amphibian"), insect: share(1986, 1999, "insect"), plant: share(1986, 1999, "plant") };
 const late = { amphibian: share(2010, 2026, "amphibian"), insect: share(2010, 2026, "insect"), plant: share(2010, 2026, "plant") };
+// 第 5 章：主題比例（2005 年以前 vs 2015 年以後）
+const tShare = (key: string, from: number, to: number) => {
+  const list = ps.filter((p) => p.year >= from && p.year <= to);
+  return Math.round((list.filter((p) => p.topic === key).length / list.length) * 1000) / 10;
+};
+const consEarly = tShare("conservation", 1986, 2004), consLate = tShare("conservation", 2015, 2026);
+const newTopics = ["data", "global", "industry"].map((k) => ({
+  name: TOPICS[k], late: ps.filter((p) => p.topic === k && p.year >= 2015).length, all: ps.filter((p) => p.topic === k).length,
+}));
+const bins5 = [1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
+const heat = TOPIC_ORDER.map((k) => ({
+  name: TOPICS[k],
+  cells: bins5.map((b) => {
+    const list = ps.filter((p) => p.year >= b && p.year < b + 5);
+    return list.length ? list.filter((p) => p.topic === k).length / list.length : 0;
+  }),
+}));
+const heatMax = Math.max(...heat.flatMap((h) => h.cells));
+// 第 1 章附註：學生競賽
+const compYears = [...new Set(ps.filter((p) => p.competition != null).map((p) => p.year))].sort();
+const compShare = Math.round((ps.filter((p) => p.competition === true).length / ps.filter((p) => p.competition != null).length) * 100);
 const dataUrl = withBase("story-data.json");
 const pageBase = withBase("p/");
 ---
 <section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的數據故事">
   <div class="stage" aria-hidden="true">
+    <!-- 夜林樹影：用 canvas 繪製（圖片不阻擋首屏、也不會被當成最大內容元素），圖層位址放在 data-src -->
+    <div class="forest" id="story-forest">
+      <canvas class="far" data-src={withBase("story/forest-far.webp")}></canvas>
+      <canvas class="mid" data-src={withBase("story/forest-mid.webp")}></canvas>
+      <canvas class="near" data-src={withBase("story/forest-near.webp")}></canvas>
+    </div>
     <canvas id="story-canvas"></canvas>
     <div class="labels" id="story-labels"></div>
     <div class="tip" id="story-tip" hidden></div>
@@ -81,6 +108,7 @@ const pageBase = withBase("p/");
         <h2>從 {first.n} 篇<br />到 {last.n} 篇</h2>
         <p>{first.year} 年的研討會只有 {first.n} 篇口頭報告。1998 年開始有海報，{firstPosterOver} 年海報數量首次超過口頭報告，之後研究社群快速成長。</p>
         <p class="legend mono"><span class="lo"></span>口頭報告　<span class="lp"></span>海報</p>
+        <p class="small">學生競賽：有紀錄的 {compYears.length} 屆（{compYears.join("、")}）中，約 {compShare}% 的發表參加競賽。</p>
         <p class="small">2019–2025 年的資料仍在徵集中。<span class="gl-only">滑過光點可以看見題目，點一下就能打開那一篇。</span></p>
         <figure class="static-chart" aria-label={`${years[0]} 到 ${last.year} 年各屆發表篇數`}>
           <svg viewBox={`0 0 ${W} ${H + 24}`} role="img">
@@ -168,6 +196,25 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
+    <article class="step s7" data-chapter="topics">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第五章・研究主題的變遷</p>
+        <h2>從觀察行為，<br />到經營與保育</h2>
+        <p>動物行為與族群生態始終是研討會的主軸。保育與經營管理的比例從 2005 年以前的 {consEarly}% 增加到 2015 年以後的 {consLate}%；{newTopics.map((t) => t.name).join("、")}幾乎都在 2015 年之後才大量出現（{newTopics.map((t) => `${t.late}/${t.all}`).join("、")} 篇）。</p>
+        <p class="small">每一列是一個主題，每一欄是一屆，光團面積代表篇數。主題由程式依題目與關鍵字推定。</p>
+        <figure class="heat" aria-label="各研究主題在不同年代的比例">
+          <table>
+            <thead><tr><th></th>{bins5.map((b) => <th class="mono">{b}</th>)}</tr></thead>
+            <tbody>
+              {heat.map((h) => (
+                <tr><th>{h.name}</th>{h.cells.map((v) => <td style={`--a:${(v / heatMax).toFixed(2)}`} title={`${Math.round(v * 100)}%`}></td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </figure>
+      </div>
+    </article>
+
     <article class="step s6" data-chapter="finale">
       <div class="wrap panel finale">
         <div class="top">
@@ -188,6 +235,9 @@ const pageBase = withBase("p/");
   .story { position: relative; background: var(--story-bg); color: var(--story-text); }
   .stage { display: none; }
   .step { padding: 72px 0; }
+  /* 開場段落在靜態與 3D 版面下尺寸一致，避免切換時版面跳動 */
+  .step.s0 { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 0; }
+  .step.s0 > .wrap { width: 100%; }
   .kicker { color: var(--story-glow); font-size: .72rem; letter-spacing: .12em; margin-bottom: 8px; }
   h1 { font-family: var(--sans); font-weight: 900; font-size: clamp(2.4rem, 6.4vw, 5rem); line-height: 1.1; letter-spacing: -.01em; margin: 12px 0 20px; }
   h2 { font-family: var(--sans); font-weight: 900; font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 1.12; margin: 8px 0 18px; }
@@ -205,7 +255,7 @@ const pageBase = withBase("p/");
   .hero-search.big { width: min(560px, 100%); height: 60px; font-size: 1.05rem; }
   .gl-only { display: none; }
   .story.webgl .gl-only { display: inline; }
-  .scroll-hint { display: none; font-size: .75rem; color: var(--story-muted); letter-spacing: .08em; margin-top: 40px; }
+  .scroll-hint { visibility: hidden; font-size: .75rem; color: var(--story-muted); letter-spacing: .08em; margin-top: 40px; }
   .legend { font-size: .8rem; }
   .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .lo { background: var(--story-glow); } .lp { background: var(--story-amber); }
@@ -225,6 +275,15 @@ const pageBase = withBase("p/");
   .story.webgl .step.s3 { min-height: 200vh; align-items: flex-start; }
   .story.webgl .s3 .panel { position: sticky; top: 15vh; }
   .story.webgl .s3 .panel > * { max-width: 22rem; }
+  .heat { margin: 18px 0 0; overflow-x: auto; }
+  .heat table { border-collapse: separate; border-spacing: 3px; font-size: .74rem; color: var(--story-muted); }
+  .heat th { font-weight: 400; text-align: right; padding-right: 6px; white-space: nowrap; }
+  .heat thead th { text-align: center; padding: 0; font-size: .66rem; }
+  .heat td { width: 22px; height: 14px; border-radius: 2px; background: rgba(124, 245, 180, var(--a)); }
+  .story.webgl .heat { display: none; }
+  .story.webgl .step.s7 { min-height: 200vh; align-items: flex-start; }
+  .story.webgl .s7 .panel { position: sticky; top: 15vh; }
+  .story.webgl .s7 .panel > * { max-width: 21rem; }
   .taxa-list { list-style: none; padding: 0; margin: 20px 0 0; max-width: 420px; }
   .taxa-list a { display: grid; grid-template-columns: 22px 7.5em minmax(0, 1fr) 3em; gap: 10px; align-items: center; padding: 4px 0; text-decoration: none; color: var(--story-text); }
   .taxa-list .bar { height: 6px; width: var(--w); background: var(--c); border-radius: 3px; opacity: .85; }
@@ -250,7 +309,26 @@ const pageBase = withBase("p/");
 
   /* ===== WebGL 啟用後 ===== */
   .story.webgl .stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-  .story.webgl canvas { width: 100%; height: 100%; display: block; }
+  .story.webgl canvas { width: 100%; height: 100%; display: block; position: relative; z-index: 1; }
+  /* 開場夜林樹影（Blender 算繪，assets-src/forest/）：滑鼠與捲動視差，離開開場章節時淡出 */
+  .forest { position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none; opacity: var(--forest, 1); }
+  .forest canvas {
+    position: absolute; left: -4%; bottom: 0; width: 108%; height: 100%; object-fit: cover; object-position: center bottom;
+    transform: translate3d(calc(var(--mx, 0) * var(--d) * -14px), calc(var(--p, 0) * var(--d) * 90px), 0);
+  }
+  .forest .far { --d: .35; opacity: .9; filter: blur(.6px); }
+  .forest .mid { --d: .65; }
+  .forest .near { --d: 1; }
+  .forest::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, transparent 40%, var(--story-bg) 100%); opacity: .35; }
+  /* 標題隨捲動散開淡出（支援 scroll-driven animations 的瀏覽器） */
+  @supports (animation-timeline: view()) {
+    .story.webgl .s0 h1 {
+      animation: title-out linear both; animation-timeline: view(); animation-range: exit 0% exit 80%;
+    }
+    @keyframes title-out {
+      to { letter-spacing: .18em; opacity: 0; transform: translateY(-40px); filter: blur(4px); }
+    }
+  }
   .story.webgl .steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
   .story.webgl .panel { pointer-events: auto; }
   .story.webgl .step { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 0; }
@@ -259,7 +337,7 @@ const pageBase = withBase("p/");
   .story.webgl .s1 .panel { position: sticky; top: 15vh; }
   .story.webgl .s1 .panel > * { max-width: 24rem; }
   .story.webgl .static-chart { display: none; }
-  .story.webgl .scroll-hint { display: block; }
+  .story.webgl .scroll-hint { visibility: visible; }
   .story.webgl .s6 { min-height: 150vh; align-items: flex-start; }
   /* 搜尋框固定在畫面正中央，與粒子收束成的光框重疊 */
   .story.webgl .finale { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; text-align: center; }
@@ -280,7 +358,11 @@ const pageBase = withBase("p/");
     .story.webgl .s3 .panel > * { max-width: none; }
     .story.webgl .s3 .panel p:not(.kicker) { display: none; }
     .story.webgl .s3 h2 { font-size: 1.8rem; }
-    .story.webgl .steps .s4 .panel, .story.webgl .steps .s5 .panel { top: 9vh; }
+    .story.webgl .steps .s4 .panel, .story.webgl .steps .s5 .panel, .story.webgl .steps .s7 .panel { top: 9vh; }
+    .story.webgl .s7 .panel > * { max-width: none; }
+    .story.webgl .s7 .panel p:not(.kicker) { display: none; }
+    .story.webgl .s7 h2 { font-size: 1.8rem; }
+    .labels :global(span.topic) { font-size: 10px; }
     .story.webgl .s4 .panel > *, .story.webgl .s5 .panel > * { max-width: none; }
     .story.webgl .s4 .panel p:not(.kicker), .story.webgl .s5 .panel p:not(.kicker):not(.taxa-legend) { display: none; }
     .story.webgl .s4 h2, .story.webgl .s5 h2 { font-size: 1.8rem; }
@@ -306,6 +388,9 @@ const pageBase = withBase("p/");
   .labels :global(span.person) {
     transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); font-family: var(--sans);
     text-shadow: 0 0 5px #0b1f1a, 0 0 2px #0b1f1a;
+  }
+  .labels :global(span.topic) {
+    transform: translate(-100%, -50%); font-size: 11px; color: var(--story-muted); font-family: var(--sans); white-space: nowrap;
   }
   .labels :global(span.gap) { color: var(--story-amber); opacity: .85; transform: translate(-50%, -100%); }
   .tip {
@@ -396,9 +481,17 @@ const pageBase = withBase("p/");
     // 滑鼠：視差、懸停、點擊
     let px = -1, py = -1, dirty = false;
     stage.style.pointerEvents = "auto";
+    const forest = document.getElementById("story-forest")!;
+    forest.querySelectorAll<HTMLCanvasElement>("canvas").forEach((c) => {
+      const img = new Image();
+      img.onload = () => { c.width = img.width; c.height = img.height; c.getContext("2d")!.drawImage(img, 0, 0); };
+      img.src = c.dataset.src!;
+    });
+    let mxs = 0;
     story.addEventListener("pointermove", (e) => {
       const r = stage.getBoundingClientRect();
       px = e.clientX - r.left; py = e.clientY - r.top; dirty = true;
+      mxs = (px / r.width) * 2 - 1;
       eng.pointer((px / r.width) * 2 - 1, (py / r.height) * 2 - 1);
     });
     story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
@@ -438,6 +531,10 @@ const pageBase = withBase("p/");
       cur += (target - cur) * 0.08;
       if (dirty) { updateHover(); dirty = false; }
       eng.render((now - t0) / 1000, cur, hover);
+      // 夜林圖層：視差與淡出（只在開場章節附近）
+      forest.style.setProperty("--p", cur.toFixed(3));
+      forest.style.setProperty("--forest", Math.max(0, 1 - cur * 1.6).toFixed(3));
+      forest.style.setProperty("--mx", mxs.toFixed(3));
       syncLabels();
       requestAnimationFrame(loop);
     }

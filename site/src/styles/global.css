@@ -7,12 +7,12 @@
   --text: #1f3a2e;
   --text-2: #4a5d52;
   --accent: #4f7a35;
-  --tag: #b5532f;
+  --tag: #9e4523;
   --line: #d8d2c4;
   --tag-bg: #f6e3d9;
   --accent-bg: #e4ecd9;
   --muted-bg: #ebe7dd;
-  --label: #b5532f;          /* 標本標籤框：赭紅 */
+  --label: #9e4523;          /* 標本標籤框：赭紅（加深以符合文字對比 4.5:1） */
 
   --story-bg: #0b1f1a;
   --story-panel: #12332b;

@@ -49,7 +49,7 @@ const csp = [
   `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].sort().join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data:${pagesOrigin}`,
-  "font-src 'self' data:", // Vite 會把小型字型子集內嵌成 data: URI
+  "font-src 'self'",
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

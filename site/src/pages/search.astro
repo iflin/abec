@@ -1,9 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
-import { presentations, TYPE_LABEL } from "../lib/data";
+import { presentations, TYPE_LABEL, authorNames, quality, withBase } from "../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../lib/taxa";
 
 const years = [...new Set(presentations().map((p) => p.year))].sort((a, b) => a - b);
+// 預先輸出最新 30 筆（未輸入條件時的預設結果），搜尋索引載入後由程式接手
+const initial = [...presentations()].sort((a, b) => b.year - a.year || a.id.localeCompare(b.id)).slice(0, 30);
 const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYPE_LABEL[t]);
 ---
 <Base title="搜尋與瀏覽" active="browse">
@@ -67,8 +69,22 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
       </aside>
 
       <section class="results" aria-live="polite">
-        <p id="status" class="muted status">載入搜尋索引⋯</p>
-        <ul id="list" class="result-list"></ul>
+        <p id="status" class="muted status">全部發表：共 {presentations().length.toLocaleString()} 筆</p>
+        <ul id="list" class="result-list">
+          {initial.map((p) => {
+            const q = quality(p);
+            return (
+              <li class="result has-icon">
+                <span class="r-icon" set:html={taxonSvg(p.taxa_primary, 26)} />
+                <div>
+                  <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+                  <div class="meta"><span class="mono">{p.year}</span><span>{authorNames(p)}</span>
+                    <span class="tag type">{TYPE_LABEL[p.type]}</span><span class={`tag q-${q.key}`}>{q.label}</span></div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
         <button type="button" id="more" class="btn ghost" hidden>顯示更多</button>
       </section>
     </div>
@@ -91,6 +107,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
   .check.taxon .ti { color: var(--label); }
   #topic { height: 36px; }
   .status { margin: 0 0 8px; font-size: .9rem; }
+  .results { min-height: 80vh; } /* 結果載入前先保留高度，避免頁尾跳動 */
   #more { margin-top: 20px; }
   @media (max-width: 860px) {
     .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -163,12 +180,17 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
   }
 
   let results: { data: () => Promise<any> }[] = [];
+  let firstRun = true;
+  let prerendered = false;
   let shown = 0;
   let seq = 0;
 
   async function showMore() {
     const my = seq;
-    const batch = await Promise.all(results.slice(shown, shown + PAGE).map((r) => r.data()));
+    // 預先輸出的前 30 筆與索引的同年排序可能不同：第一次「顯示更多」時改用索引結果重繪，避免重複或遺漏
+    let count = PAGE;
+    if (prerendered) { prerendered = false; count = shown + PAGE; shown = 0; list.innerHTML = ""; }
+    const batch = await Promise.all(results.slice(shown, shown + count).map((r) => r.data()));
     if (my !== seq) return;
     list.insertAdjacentHTML("beforeend", batch.map((d) => resultHTML(d, { excerpt: true })).join(""));
     shown += batch.length;
@@ -194,8 +216,19 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     const res = await pf.search(s.query ? toQuery(s.query) : null, opts);
     if (my !== seq) return;
     results = res.results;
-    shown = 0;
-    list.innerHTML = "";
+    // 第一次載入且沒有任何條件時，保留伺服器預先輸出的前 30 筆（內容相同），避免重繪
+    const isDefault = firstRun && !s.query && !s.types.length && !s.abs && !s.quality.length && !s.taxa.length
+      && !s.topic && s.years.length === allYears.length && s.sort === "new";
+    firstRun = false;
+    prerendered = false;
+    if (isDefault && list.children.length) {
+      prerendered = true;
+      shown = list.children.length;
+      more.hidden = shown >= results.length;
+    } else {
+      shown = 0;
+      list.innerHTML = "";
+    }
     const n = results.length;
     status.textContent = n
       ? `${s.query ? `「${s.query}」` : "全部發表"}：共 ${n.toLocaleString()} 筆`
@@ -217,7 +250,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     document.querySelectorAll<HTMLElement>("[data-count-q]").forEach((el) => {
       el.textContent = String(qf[el.dataset.countQ!] ?? 0);
     });
-    await showMore();
+    if (list.children.length === 0) await showMore();
   }
 
   let t: number | undefined;

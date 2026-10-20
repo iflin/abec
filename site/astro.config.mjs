@@ -10,4 +10,6 @@ export default defineConfig({
   base: BASE,
   trailingSlash: "always",
   build: { format: "directory" },
+  // 不把小檔（尤其中文字型的子集）內嵌成 base64：內嵌會讓共用 CSS 膨脹到三百多 KB 並阻擋首屏繪製
+  vite: { build: { assetsInlineLimit: 0 } },
 });

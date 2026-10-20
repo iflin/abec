@@ -1,7 +1,7 @@
 // 首頁粒子故事用的精簡資料：每一篇發表一筆（年份、形式、分類群、id、題目），
 // 以及各分類群的摘要（篇數、最常研究的物種）。
 import { presentations } from "../lib/data";
-import { TAXA, TAXA_ORDER } from "../lib/taxa";
+import { TAXA, TAXA_ORDER, TOPICS, TOPIC_ORDER } from "../lib/taxa";
 import { network } from "../lib/people";
 
 const TYPE_CODE = { oral: 0, poster: 1, keynote: 2, unknown: 3 } as const;
@@ -25,6 +25,8 @@ export function GET() {
     y: ps.map((p) => years.indexOf(p.year)),
     t: ps.map((p) => TYPE_CODE[p.type]),
     x: ps.map((p) => (p.taxa_primary ? TAXA_ORDER.indexOf(p.taxa_primary) : -1)),
+    k: ps.map((p) => (p.topic ? TOPIC_ORDER.indexOf(p.topic) : -1)),
+    topics: TOPIC_ORDER.map((t) => TOPICS[t]),
     id: ps.map((p) => p.id),
     title: ps.map((p) => p.title),
     taxa,
