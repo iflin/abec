@@ -8,9 +8,11 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "6.4.8"
+    "astro": "6.4.8",
+    "three": "0.186.1"
   },
   "devDependencies": {
+    "@types/three": "^0.186.0",
     "pagefind": "1.5.2"
   }
 }

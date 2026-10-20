@@ -1,0 +1,286 @@
+---
+// 首頁數據故事（P3：第 0、1、6 章）。
+// 沒有 JavaScript、不支援 WebGL 或使用者偏好減少動態時，顯示靜態版本（文字＋SVG 長條圖）；
+// 可以使用時才載入 Three.js，粒子場景接手。
+import { presentations, withBase } from "../../lib/data";
+
+const ps = presentations();
+const byYear = new Map<number, { oral: number; poster: number; other: number }>();
+for (const p of ps) {
+  const v = byYear.get(p.year) ?? { oral: 0, poster: 0, other: 0 };
+  if (p.type === "oral") v.oral++; else if (p.type === "poster") v.poster++; else v.other++;
+  byYear.set(p.year, v);
+}
+const years = [...byYear.keys()].sort((a, b) => a - b);
+const totals = years.map((y) => { const v = byYear.get(y)!; return v.oral + v.poster + v.other; });
+const max = Math.max(...totals);
+const first = { year: years[0], n: totals[0] };
+const last = { year: years.at(-1)!, n: totals.at(-1)! };
+const firstPosterOver = years.find((y) => { const v = byYear.get(y)!; return v.poster > v.oral; });
+const W = 640, H = 220, bw = W / years.length;
+const dataUrl = withBase("story-data.json");
+const pageBase = withBase("p/");
+---
+<section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} aria-label="四十年研討會的數據故事">
+  <div class="stage" aria-hidden="true">
+    <canvas id="story-canvas"></canvas>
+    <div class="labels" id="story-labels"></div>
+    <div class="tip" id="story-tip" hidden></div>
+  </div>
+
+  <div class="steps">
+    <article class="step s0">
+      <div class="wrap panel hero-copy">
+        <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986 — 2026</p>
+        <h1>每一道光，<br />都是一篇研究</h1>
+        <p class="lead">四十年來，臺灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究。畫面上的每一顆光點，都是其中一篇。</p>
+        <button type="button" class="hero-search" data-open-search>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜尋題目、作者、物種⋯</span><kbd>⌘K</kbd>
+        </button>
+        <p class="scroll-hint mono">往下捲動，看光點排成四十年</p>
+      </div>
+    </article>
+
+    <article class="step s1">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第一章・投稿成長</p>
+        <h2>從 {first.n} 篇<br />到 {last.n} 篇</h2>
+        <p>{first.year} 年的研討會只有 {first.n} 篇口頭報告。1998 年開始有海報，{firstPosterOver} 年海報數量首次超過口頭報告，之後研究社群快速成長。</p>
+        <p class="legend mono"><span class="lo"></span>口頭報告　<span class="lp"></span>海報</p>
+        <p class="small">2019–2025 年的資料仍在徵集中。<span class="gl-only">滑過光點可以看見題目，點一下就能打開那一篇。</span></p>
+        <figure class="static-chart" aria-label={`${years[0]} 到 ${last.year} 年各屆發表篇數`}>
+          <svg viewBox={`0 0 ${W} ${H + 24}`} role="img">
+            {years.map((y, i) => {
+              const v = byYear.get(y)!;
+              const ho = (v.oral + v.other) / max * H, hp = v.poster / max * H;
+              const x = i * bw + bw * 0.15, w = bw * 0.7;
+              return (
+                <g>
+                  <title>{`${y}：口頭 ${v.oral}、海報 ${v.poster}`}</title>
+                  <rect x={x} y={H - ho} width={w} height={ho} rx="1.5" class="o" />
+                  <rect x={x} y={H - ho - hp} width={w} height={hp} rx="1.5" class="p" />
+                  {(i === 0 || y % 5 === 0 || i === years.length - 1) && <text x={x + w / 2} y={H + 16} text-anchor="middle">{y}</text>}
+                </g>
+              );
+            })}
+          </svg>
+        </figure>
+      </div>
+    </article>
+
+    <article class="step s6">
+      <div class="wrap panel finale">
+        <div class="top">
+          <p class="kicker mono">進入資料庫</p>
+          <h2>找到你想看的那一篇</h2>
+        </div>
+        <button type="button" class="hero-search big" data-open-search>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜尋題目、作者、單位、物種⋯</span><kbd>⌘K</kbd>
+        </button>
+        <p class="links"><a href={withBase("search/")}>瀏覽全部發表</a>・<a href={withBase("conferences/")}>歷屆研討會</a></p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+  .story { position: relative; background: var(--story-bg); color: var(--story-text); }
+  .stage { display: none; }
+  .step { padding: 72px 0; }
+  .kicker { color: var(--story-glow); font-size: .72rem; letter-spacing: .12em; margin-bottom: 8px; }
+  h1 { font-family: var(--sans); font-weight: 900; font-size: clamp(2.4rem, 6.4vw, 5rem); line-height: 1.1; letter-spacing: -.01em; margin: 12px 0 20px; }
+  h2 { font-family: var(--sans); font-weight: 900; font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 1.12; margin: 8px 0 18px; }
+  .lead { color: var(--story-muted); font-size: 1.08rem; max-width: 32em; }
+  .chapter p, .finale p { color: var(--story-muted); max-width: 30em; }
+  .small { font-size: .9rem; }
+  .hero-search {
+    margin-top: 12px; display: flex; align-items: center; gap: 12px; width: min(440px, 100%); height: 52px; padding: 0 18px;
+    border-radius: 99px; border: 1px solid var(--story-glow); background: rgba(11, 31, 26, .55); color: var(--story-text);
+    font: inherit; cursor: pointer; text-align: left; backdrop-filter: blur(6px);
+  }
+  .hero-search span { flex: 1; color: var(--story-muted); }
+  .hero-search:hover { background: var(--story-panel); }
+  .hero-search kbd { border-color: var(--story-muted); color: var(--story-muted); }
+  .hero-search.big { width: min(560px, 100%); height: 60px; font-size: 1.05rem; }
+  .gl-only { display: none; }
+  .story.webgl .gl-only { display: inline; }
+  .scroll-hint { display: none; font-size: .75rem; color: var(--story-muted); letter-spacing: .08em; margin-top: 40px; }
+  .legend { font-size: .8rem; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .lo { background: var(--story-glow); } .lp { background: var(--story-amber); }
+  .static-chart { margin: 24px 0 0; max-width: 720px; }
+  .static-chart svg { width: 100%; height: auto; display: block; }
+  .static-chart .o { fill: var(--story-glow); }
+  .static-chart .p { fill: var(--story-amber); }
+  .static-chart text { fill: var(--story-muted); font-family: var(--mono); font-size: 10px; }
+  .links a { color: var(--story-text); }
+  .finale { text-align: left; }
+
+  /* ===== WebGL 啟用後 ===== */
+  .story.webgl .stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+  .story.webgl canvas { width: 100%; height: 100%; display: block; }
+  .story.webgl .steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
+  .story.webgl .panel { pointer-events: auto; }
+  .story.webgl .step { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 0; }
+  .story.webgl .step > .wrap { width: 100%; }
+  .story.webgl .s1 { min-height: 220vh; align-items: flex-start; }
+  .story.webgl .s1 .panel { position: sticky; top: 15vh; }
+  .story.webgl .s1 .panel > * { max-width: 24rem; }
+  .story.webgl .static-chart { display: none; }
+  .story.webgl .scroll-hint { display: block; }
+  .story.webgl .s6 { min-height: 150vh; align-items: flex-start; }
+  /* 搜尋框固定在畫面正中央，與粒子收束成的光框重疊 */
+  .story.webgl .finale { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; text-align: center; }
+  .story.webgl .finale .top { align-self: end; padding-bottom: 28px; }
+  .story.webgl .finale .links { align-self: start; padding-top: 22px; margin: 0; }
+  .story.webgl .finale p { margin-left: auto; margin-right: auto; }
+  .story.webgl .hero-search.big { border-color: transparent; background: rgba(11, 31, 26, .35); }
+  @media (max-width: 760px) {
+    .story.webgl .s1 .panel { top: 9vh; }
+    .story.webgl .s1 .panel > * { max-width: none; }
+    .story.webgl .s1 .panel p:not(.kicker):not(.legend) { display: none; }
+    .story.webgl .s1 h2 { font-size: 2rem; }
+  }
+  /* 故事結束後，夜林漸層到標本紙白 */
+  .story::after { content: ""; display: block; height: 120px; background: linear-gradient(var(--story-bg), var(--bg)); }
+
+  .labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); font-size: 12px; color: var(--story-muted); transition: opacity .2s; }
+  /* 標籤與提示框的子元素由 JavaScript 產生，需用 :global 才套得到樣式 */
+  .labels :global(span) { position: absolute; transform: translate(-50%, 0); white-space: pre; text-align: center; line-height: 1.3; }
+  .labels :global(span.side) { transform: translate(-100%, -50%); text-align: right; }
+  .labels :global(span.gap.side) { transform: translate(0, -50%); text-align: left; }
+  .labels :global(span.gap) { color: var(--story-amber); opacity: .85; transform: translate(-50%, -100%); }
+  .tip {
+    position: absolute; z-index: 3; pointer-events: none; max-width: 300px; padding: 10px 12px; border-radius: 8px;
+    background: rgba(18, 51, 43, .95); border: 1px solid var(--story-glow); color: var(--story-text); font-size: .88rem; line-height: 1.5;
+  }
+  .tip :global(small) { display: block; color: var(--story-muted); font-family: var(--mono); font-size: .72rem; margin-bottom: 2px; }
+</style>
+
+<script>
+  import type { StoryData } from "../../lib/story/scene";
+
+  const story = document.getElementById("story")!;
+  const canvas = document.getElementById("story-canvas") as HTMLCanvasElement;
+  const labelsEl = document.getElementById("story-labels")!;
+  const tip = document.getElementById("story-tip")!;
+  const s1 = story.querySelector<HTMLElement>(".s1")!;
+  const s6 = story.querySelector<HTMLElement>(".s6")!;
+  const TYPE = ["口頭報告", "海報", "專題演講", "形式未定"];
+
+  function webglOK() {
+    try {
+      const c = document.createElement("canvas");
+      return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch { return false; }
+  }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  async function start() {
+    if (reduce || !webglOK()) return; // 保留靜態版本
+    const [{ createStory }, data] = await Promise.all([
+      import("../../lib/story/scene"),
+      fetch(story.dataset.src!).then((r) => r.json() as Promise<StoryData>),
+    ]);
+    story.classList.add("webgl");
+    const s = createStory(canvas, data);
+    const stage = canvas.parentElement!;
+    const size = () => s.resize(stage.clientWidth, stage.clientHeight);
+    size();
+    new ResizeObserver(size).observe(stage);
+
+    // 標籤元素
+    let labelEls: HTMLSpanElement[] = [];
+    function syncLabels() {
+      const ls = s.labels();
+      if (labelEls.length !== ls.length) {
+        labelsEl.innerHTML = "";
+        labelEls = ls.map((l) => {
+          const el = document.createElement("span");
+          el.className = [l.gap ? "gap" : "", l.side ? "side" : ""].join(" ").trim();
+          el.textContent = l.text;
+          labelsEl.appendChild(el);
+          return el;
+        });
+      }
+      ls.forEach((l, i) => { labelEls[i].style.left = `${l.x}px`; labelEls[i].style.top = `${l.y}px`; });
+    }
+
+    // 捲動進度 → 轉場值（平滑追隨）
+    const target = { ab: 0, bc: 0 };
+    const cur = { ab: 0, bc: 0, fade: 1, hover: -1 };
+    function readScroll() {
+      const vh = innerHeight;
+      target.ab = Math.min(1, Math.max(0, (vh - s1.getBoundingClientRect().top) / (vh * 0.9)));
+      target.bc = Math.min(1, Math.max(0, (vh - s6.getBoundingClientRect().top) / (vh * 0.9)));
+    }
+    addEventListener("scroll", readScroll, { passive: true });
+    readScroll();
+
+    // 滑鼠：視差、懸停、點擊
+    let px = -1, py = -1, dirty = false;
+    stage.style.pointerEvents = "auto";
+    story.addEventListener("pointermove", (e) => {
+      const r = stage.getBoundingClientRect();
+      px = e.clientX - r.left; py = e.clientY - r.top; dirty = true;
+      s.pointer((px / r.width) * 2 - 1, (py / r.height) * 2 - 1);
+    });
+    story.addEventListener("pointerleave", () => { px = -1; cur.hover = -1; tip.hidden = true; });
+    story.addEventListener("click", (e) => {
+      if (cur.hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button")) return;
+      location.href = `${story.dataset.pageBase}${data.id[cur.hover]}/`;
+    });
+
+    function updateHover() {
+      if (px < 0) return;
+      // 文字面板上不判斷
+      const under = document.elementFromPoint(px + stage.getBoundingClientRect().left, py + stage.getBoundingClientRect().top);
+      if (under && (under as HTMLElement).closest(".panel h1, .panel h2, .panel p, .panel button, .panel a")) {
+        cur.hover = -1; tip.hidden = true; story.style.cursor = ""; return;
+      }
+      const i = s.pick(px, py);
+      cur.hover = i;
+      story.style.cursor = i >= 0 ? "pointer" : "";
+      if (i < 0) { tip.hidden = true; return; }
+      tip.innerHTML = "";
+      const small = document.createElement("small");
+      small.textContent = `${data.years[data.y[i]]}・${TYPE[data.t[i]]}`;
+      tip.append(small, document.createTextNode(data.title[i]));
+      tip.hidden = false;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = `${Math.min(px + 14, stage.clientWidth - w - 8)}px`;
+      tip.style.top = `${py + 16 + h > stage.clientHeight ? py - h - 12 : py + 16}px`;
+    }
+
+    let visible = true;
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) requestAnimationFrame(loop); })
+      .observe(stage);
+    const t0 = performance.now();
+    function loop(now: number) {
+      if (!visible) return;
+      cur.ab += (target.ab - cur.ab) * 0.08;
+      cur.bc += (target.bc - cur.bc) * 0.08;
+      if (dirty) { updateHover(); dirty = false; }
+      s.render((now - t0) / 1000, cur);
+      const chart = cur.ab * (1 - cur.bc);
+      labelsEl.style.opacity = String(Math.max(0, (chart - 0.6) / 0.4));
+      if (chart > 0.6) syncLabels();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    // 測試用：網址帶 ?storydebug 時可手動推進畫格（背景分頁的 requestAnimationFrame 會暫停）
+    if (location.search.includes("storydebug")) {
+      (window as any).__storyStep = (frames = 60) => {
+        for (let k = 0; k < frames; k++) { visible = true; readScroll(); loop(performance.now()); visible = false; }
+        visible = true;
+        return { ...cur };
+      };
+    }
+  }
+
+  // 等首屏繪製完成後再載入 Three.js，不拖慢首屏
+  const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
+  if (document.readyState === "complete") idle(start); else addEventListener("load", () => idle(start));
+</script>
