@@ -1,0 +1,361 @@
+"""P4：把原始檔重新轉出的紀錄對應到既有紀錄（主總表／2026 舊解析），以原始檔為準更新。
+
+對應順序：
+  1. 議程編號（模組設 MATCH_BY_CODE = True 時，例如 2026）
+  2. 題目完全相同（中文或英文，去標點空白後比較）
+  3. 題目相似度 ≥ 0.8，或一邊是另一邊的前段（主總表題目被截斷）
+  4. 作者相同且題目相似度 ≥ 0.6
+對不到的原始檔紀錄新增為新紀錄；對不到的既有紀錄保留（source_level = "manual"）並列入待審。
+
+兩邊不一致的欄位寫入 data/review/source_vs_master.csv，不以主總表覆蓋原始檔。
+"""
+
+from __future__ import annotations
+
+import difflib
+import re
+from collections import Counter
+
+from . import normalize as N
+from . import sources
+
+# 主總表上與題目、作者有關、會在原始檔更新後失效的標記
+_STALE_FLAGS = {"title_truncated", "lost_char", "simplified_char", "binomial_glued", "title_missing",
+                "author_lost_char", "author_bopomofo", "author_suspicious_length", "authors_missing",
+                "presenter_not_in_authors", "presenter_name_language_differs", "authors_need_reparse",
+                "authors_from_presenter_only", "title_differs_from_year_file"}
+
+LEVEL_LABEL = {"digital": "數位原生", "ocr": "OCR 文字", "none": "無摘要"}
+
+
+def tkey(t) -> str:
+    return re.sub(r"[\s\W_]+", "", t or "").lower()
+
+
+def _ratio(a: str, b: str) -> float:
+    if not a or not b:
+        return 0.0
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
+
+
+def _prefix(a: str, b: str) -> bool:
+    if not a or not b:
+        return False
+    s, l = (a, b) if len(a) <= len(b) else (b, a)
+    return len(s) >= 8 and l.startswith(s)
+
+
+def _akey(name: str) -> str:
+    """作者比對鍵；英文名不計姓名順序（「Huang Chen-Yen」＝「Chen-Yen Huang」）。"""
+    if N.has_cjk(name):
+        return N.name_key(name)
+    return "".join(sorted(N.name_key(t) for t in re.split(r"[\s,]+", name or "") if t))
+
+
+def _akeys(authors) -> set:
+    return {_akey(a["name"]) for a in authors or []}
+
+
+def _code_key(c) -> str:
+    """「A-01」＝「A01」＝「A1」。"""
+    return ".".join(t if t.isalpha() else str(int(t))
+                    for t in re.findall(r"[A-Za-z]+|\d+", str(c or "").upper()))
+
+
+def _keys(r) -> list[str]:
+    return [k for k in (tkey(r.get("title")), tkey(r.get("title_en"))) if k]
+
+
+def _score(src, rec) -> float:
+    best = 0.0
+    for a in _keys(src):
+        for b in _keys(rec):
+            if a == b:
+                return 1.0
+            if _prefix(a, b):
+                best = max(best, 0.95)
+            best = max(best, _ratio(a, b))
+    return best
+
+
+def match(srcs: list[dict], recs: list[dict], by_code: bool = False):
+    """回傳 (pairs[(src_i, rec_i, score, how)], 未對到的 src_i, 未對到的 rec_i)。"""
+    pairs = []
+    used_s, used_r = set(), set()
+    if by_code:
+        codes = {}
+        for j, r in enumerate(recs):
+            if r.get("code"):
+                codes.setdefault(_code_key(r["code"]), j)
+        for i, s in enumerate(srcs):
+            j = codes.get(_code_key(s.get("code")))
+            if j is not None and j not in used_r:
+                pairs.append((i, j, _score(s, recs[j]), "code"))
+                used_s.add(i)
+                used_r.add(j)
+    # 題目完全相同
+    index = {}
+    for j, r in enumerate(recs):
+        if j in used_r:
+            continue
+        for k in _keys(r):
+            index.setdefault(k, []).append(j)
+    for i, s in enumerate(srcs):
+        if i in used_s:
+            continue
+        for k in _keys(s):
+            js = [j for j in index.get(k, []) if j not in used_r]
+            if js:
+                pairs.append((i, js[0], 1.0, "exact"))
+                used_s.add(i)
+                used_r.add(js[0])
+                break
+    # 相似題目：全部候選依分數由高到低指派
+    cands = []
+    for i, s in enumerate(srcs):
+        if i in used_s:
+            continue
+        sa = _akeys(s.get("authors")) | _akeys(s.get("authors_en"))
+        for j, r in enumerate(recs):
+            if j in used_r:
+                continue
+            sc = _score(s, r)
+            if sc >= 0.8:
+                cands.append((sc, i, j, "fuzzy"))
+            elif sc >= 0.6 and sa & _akeys(r.get("authors")):
+                cands.append((sc + 0.1, i, j, "fuzzy+authors"))
+    for sc, i, j, how in sorted(cands, key=lambda x: -x[0]):
+        if i in used_s or j in used_r:
+            continue
+        pairs.append((i, j, round(min(sc, 1.0), 3), how))
+        used_s.add(i)
+        used_r.add(j)
+    return (pairs, [i for i in range(len(srcs)) if i not in used_s],
+            [j for j in range(len(recs)) if j not in used_r])
+
+
+def _loc(s) -> str:
+    p = s.get("page")
+    return f'{s.get("file") or ""}' + (f" p.{p}" if isinstance(p, int) else (f" {p}" if p else ""))
+
+
+def _names(authors) -> str:
+    return "、".join(a["name"] for a in authors or [])
+
+
+def _affil_str(src) -> str:
+    out = []
+    for a in src.get("affiliations") or []:
+        v, _ = N.affiliation(a)
+        if v and v not in out:
+            out.append(v)
+    return "、".join(out)
+
+
+def _presenter_keys(rec) -> set:
+    """既有紀錄的報告者：優先用 raw.presenter（主總表「報告者」欄、2026 議程），否則用作者旗標。"""
+    raw = (rec.get("raw") or {}).get("presenter")
+    if raw:
+        return {_akey(n) for n in re.split(r"[、,，;；/]|\s*[(（)）]\s*", str(raw)) if n.strip()}
+    return {_akey(a["name"]) for a in rec.get("authors") or [] if a.get("presenter")}
+
+
+def _authors_out(src, rec, star) -> list[dict]:
+    """原始檔作者 → 紀錄格式。
+
+    star = "presenter"：原始檔的 * 是報告者；原始檔沒有標記時沿用既有紀錄的報告者。
+    star = "corresponding"：* 是通訊作者（存成 corresponding），報告者一律沿用既有紀錄。"""
+    authors = []
+    for a in src.get("authors") or []:
+        o = {"name": a["name"], "presenter": bool(a.get("presenter")) and star == "presenter"}
+        if star == "corresponding" and a.get("presenter"):
+            o["corresponding"] = True
+        if a.get("affil"):
+            o["affil"] = a["affil"]
+        authors.append(o)
+    if authors and not any(a["presenter"] for a in authors):
+        pk = _presenter_keys(rec)
+        for a in authors:
+            if _akey(a["name"]) in pk:
+                a["presenter"] = True
+    return authors
+
+
+def _same_script(a, b) -> bool:
+    return bool(a) and bool(b) and N.has_cjk(_names(a)) == N.has_cjk(_names(b))
+
+
+def _diff_rows(rid, year, src, rec, star="presenter") -> list[dict]:
+    rows = []
+
+    def add(field, sv, mv, sim=None):
+        rows.append({"id": rid, "year": year, "field": field, "source_value": sv, "master_value": mv,
+                     "similarity": sim if sim is not None else round(_ratio(tkey(sv), tkey(mv)), 3),
+                     "source": _loc(src), "master_source": _master_loc(rec)})
+
+    if src.get("title") and rec.get("title") and tkey(src["title"]) != tkey(rec["title"]) \
+            and tkey(src["title"]) != tkey(rec.get("title_en")):
+        add("title", src["title"], rec["title"])
+    if src.get("title_en") and rec.get("title_en") and tkey(src["title_en"]) != tkey(rec["title_en"]):
+        add("title_en", src["title_en"], rec["title_en"])
+    for sa in (src.get("authors"), src.get("authors_en")):
+        if _same_script(sa, rec.get("authors")):
+            if _akeys(sa) != _akeys(rec["authors"]):
+                add("authors", _names(sa), _names(rec["authors"]),
+                    round(len(_akeys(sa) & _akeys(rec["authors"])) /
+                          max(len(_akeys(sa) | _akeys(rec["authors"])), 1), 3))
+            sp = {_akey(a["name"]) for a in sa if a.get("presenter")}
+            mp = {_akey(a["name"]) for a in rec["authors"] if a.get("presenter")}
+            if star == "presenter" and sp and mp and not (sp & mp):
+                add("presenter", "、".join(a["name"] for a in sa if a.get("presenter")),
+                    "、".join(a["name"] for a in rec["authors"] if a.get("presenter")))
+    sa = _affil_str(src)
+    if sa and rec.get("affiliation") and _affil_key(sa) != _affil_key(rec["affiliation"]):
+        add("affiliation", sa, rec["affiliation"])
+    if src.get("type") and rec.get("type") not in (None, "unknown") and src["type"] != rec["type"]:
+        add("type", src["type"], rec["type"], 0)
+    if src.get("code") and rec.get("code") and _code_key(src["code"]) != _code_key(rec["code"]):
+        add("code", src["code"], rec["code"], 0)
+    return rows
+
+
+def _affil_key(s) -> str:
+    """單位比對鍵：去掉括號內的英文名稱（「中山大學（National Sun Yat-sen University）」＝「中山大學」）。"""
+    s = re.sub(r"[（(][^）)]*[A-Za-z][^）)]*[）)]", "", s or "") if N.has_cjk(s) else s
+    return tkey(s)
+
+
+def _master_loc(rec) -> str:
+    s = rec.get("source") or {}
+    return f'{s.get("file", "")}' + (f' 列{s["row"]}' if s.get("row") else "")
+
+
+def apply(src, rec, level, star="presenter") -> dict:
+    """以原始檔欄位更新紀錄（原始檔沒有的欄位沿用既有值）。"""
+    rec["raw"]["master"] = {
+        "title": rec.get("title"), "title_en": rec.get("title_en"),
+        "authors": _names(rec.get("authors")), "affiliation": rec.get("affiliation"),
+        "type": rec.get("type"), "code": rec.get("code"), "session": rec.get("session"),
+    }
+    changed_title = changed_authors = False
+    if src.get("title"):
+        t, _, f = N.title(src["title"])
+        rec["title"] = t
+        changed_title = True
+        new_title_flags = f
+    if src.get("title_en"):
+        rec["title_en"], _ = N.text(src["title_en"], tai=False)
+    authors = _authors_out(src, rec, star)
+    if authors:
+        rec["authors"] = authors
+        changed_authors = True
+    if src.get("authors_en"):
+        rec["authors_en"] = [{"name": a["name"], "presenter": bool(a.get("presenter")) and star == "presenter"}
+                             for a in src["authors_en"]]
+    if src.get("affiliations"):
+        rec["affiliation"] = _affil_str(src) or rec.get("affiliation")
+        rec["affiliations"] = [N.affiliation(a)[0] for a in src["affiliations"]]
+    if src.get("type") and src["type"] != "unknown":
+        rec["type"] = src["type"]
+    if src.get("code"):
+        rec["code"] = src["code"]
+    if src.get("session"):
+        rec["session"] = N.text(src["session"])[0]
+    for k in ("abstract", "abstract_en"):
+        if src.get(k):
+            rec[k] = src[k]
+    for k in ("keywords", "keywords_en"):
+        if src.get(k):
+            rec[k] = src[k]
+    flags = set(rec.get("flags") or [])
+    if changed_title or changed_authors:
+        flags -= _STALE_FLAGS
+        if changed_title:
+            flags |= set(new_title_flags)
+    if rec.get("type") != "unknown":
+        flags -= {"type_from_registration_form", "type_missing"}
+    rec["flags"] = sorted(flags)
+    rec["source_level"] = "original"
+    rec["abstract_level"] = level if rec.get("abstract") else "none"
+    rec["source_original"] = {"file": src.get("file"), "page": src.get("page")}
+    rec["raw"]["source"] = {"title": src.get("title"), "title_en": src.get("title_en"),
+                            "authors": _names(src.get("authors"))}
+    return rec
+
+
+def new_record(year, src, level, rid, star="presenter") -> dict:
+    t, _, f = N.title(src.get("title") or src.get("title_en"))
+    rec = {
+        "id": rid, "year": year, "type": src.get("type") or "unknown", "code": src.get("code"),
+        "session": N.text(src["session"])[0] if src.get("session") else None, "session_en": None,
+        "competition": None, "award": None, "month": None, "day": None, "duration_min": None,
+        "title": t, "title_en": N.text(src["title_en"], tai=False)[0] if src.get("title_en") else None,
+        "authors": [], "affiliation": None, "species": [], "abstract": None,
+        "raw": {}, "source": {"file": src.get("file"), "page": src.get("page")},
+        "changes": [], "flags": f,
+    }
+    apply(src, rec, level, star)
+    rec["raw"].pop("master", None)
+    rec["flags"] = sorted(set(rec["flags"]) | {"not_in_master"} if year <= 2018 else set(rec["flags"]))
+    return rec
+
+
+def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
+    """回傳 (更新後的紀錄, 不一致清單, 各年摘要統計)。"""
+    years = years or sources.available()
+    by_year: dict[int, list[dict]] = {}
+    for r in recs:
+        by_year.setdefault(r["year"], []).append(r)
+    review, summary = [], {}
+    for r in recs:
+        r.setdefault("source_level", "manual")
+        r.setdefault("abstract_level", "none")
+    added = []
+    for y in years:
+        mod = sources.module(y)
+        level = getattr(mod, "ABSTRACT_LEVEL", "digital")
+        star = getattr(mod, "STAR", "presenter")
+        srcs = mod.extract(cfg)
+        yrecs = by_year.get(y, [])
+        pairs, us, ur = match(srcs, yrecs, getattr(mod, "MATCH_BY_CODE", False))
+        hows = Counter(h for _, _, _, h in pairs)
+        for i, j, sc, how in pairs:
+            rec = yrecs[j]
+            for row in _diff_rows(rec["id"], y, srcs[i], rec, star):
+                row["match"] = f"{how}:{sc}"
+                review.append(row)
+            apply(srcs[i], rec, level, star)
+        used_ids = {r["id"] for r in recs}
+        seq = 0
+        for i in us:
+            s = srcs[i]
+            rid = f"{y}-{s['code']}" if s.get("code") else None
+            if not rid or rid in used_ids:
+                seq += 1
+                rid = f"{y}-S{seq:03d}"
+                while rid in used_ids:
+                    seq += 1
+                    rid = f"{y}-S{seq:03d}"
+            used_ids.add(rid)
+            rec = new_record(y, s, level, rid, star)
+            added.append(rec)
+            if yrecs:
+                review.append({"id": rid, "year": y, "field": "record", "source_value": rec["title"],
+                               "master_value": "", "similarity": 0, "source": _loc(s),
+                               "master_source": "", "match": "只在原始檔"})
+        for j in ur:
+            rec = yrecs[j]
+            rec["flags"] = sorted(set(rec["flags"]) | {"not_in_source"})
+            review.append({"id": rec["id"], "year": y, "field": "record", "source_value": "",
+                           "master_value": rec["title"], "similarity": 0, "source": "",
+                           "master_source": _master_loc(rec), "match": "只在主總表"})
+        summary[y] = {
+            "source": len(srcs), "matched": len(pairs), "by": dict(hows),
+            "source_only": len(us), "master_only": len(ur), "master": len(yrecs),
+            "abstracts": sum(1 for s in srcs if s.get("abstract") or s.get("abstract_en")),
+            "level": level, "files": sorted({s.get("file") for s in srcs if s.get("file")}),
+            "diffs": Counter(r["field"] for r in review if r["year"] == y and r["field"] != "record"),
+        }
+    recs = recs + added
+    recs.sort(key=lambda r: (r["year"], r["id"]))
+    return recs, review, summary

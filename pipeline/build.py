@@ -1,10 +1,12 @@
-"""P1 資料建置：python3 pipeline/build.py
+"""資料建置：python3 pipeline/build.py
+
+流程：主總表（P1）→ 以原始檔重新轉出的資料更新（P4，pipeline/abec/sources/）。
 
 產出：
-  data/presentations.json   全部發表（題目層級）
+  data/presentations.json   全部發表
   data/conferences.json     屆次資料
   data/QUALITY_REPORT.md    品質報告
-  data/review/*.csv         待審清單
+  data/review/*.csv         待審清單（source_vs_master.csv：原始檔與主總表不一致處）
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
-from abec import conferences, config, corrections, crosscheck, dedupe, master, y2026  # noqa: E402
+from abec import conferences, config, corrections, crosscheck, dedupe, master, reparse, y2026  # noqa: E402
 
 FLAG_LABELS = {
     "type_from_registration_form": "發表形式只有報名意願（2018）",
@@ -38,7 +40,12 @@ FLAG_LABELS = {
     "authors_missing": "缺作者",
     "authors_need_reparse": "作者需重新解析（2026）",
     "authors_from_presenter_only": "只有報告者、無完整作者（2026）",
+    "type_missing": "缺發表形式",
+    "not_in_source": "原始檔中找不到（只在主總表）",
+    "not_in_master": "主總表沒有（只在原始檔）",
 }
+FIELD_LABELS = {"title": "題目", "title_en": "英文題目", "authors": "作者", "presenter": "報告者",
+                "affiliation": "單位", "type": "發表形式", "code": "編號"}
 CHANGE_LABELS = {
     "punct": "標點統一（全形／半形）",
     "tai": "「台」→「臺」",
@@ -71,10 +78,43 @@ def pct(a, b):
     return f"{a / b * 100:.0f}%" if b else "—"
 
 
-def report(recs, confs, xsum, xrev, duprev, unused) -> str:
+def source_section(recs, ssum, srev) -> list[str]:
+    years = sorted({r["year"] for r in recs})
+    n = len(recs)
+    orig = sum(1 for r in recs if r.get("source_level") == "original")
+    L = ["## 原始檔重新轉出（P4）", "",
+         f"- 以原始檔為準：**{orig:,}** 筆（{pct(orig, n)}）；沿用人工整理（主總表）：{n - orig:,} 筆（{pct(n - orig, n)}）",
+         f"- 有摘要：**{sum(1 for r in recs if r.get('abstract') or r.get('abstract_en')):,}** 筆",
+         f"- 原始檔與主總表不一致：{sum(1 for r in srev if r['field'] != 'record'):,} 處"
+         f"（明細見 `data/review/source_vs_master.csv`，不自動以主總表覆蓋）", "",
+         "| 年 | 摘要來源 | 原始檔篇數 | 對到主總表 | 只在原始檔 | 只在主總表 | 有摘要 | 題目不同 | 作者不同 | 單位不同 | 形式不同 |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for y, s in sorted(ssum.items()):
+        d = s["diffs"]
+        L.append(f"| {y} | {reparse.LEVEL_LABEL.get(s['level'], s['level'])} | {s['source']} | {s['matched']} | "
+                 f"{s['source_only']} | {s['master_only']} | {pct(s['abstracts'], s['source'])} | "
+                 f"{d.get('title', 0)} | {d.get('authors', 0)} | {d.get('affiliation', 0)} | {d.get('type', 0)} |")
+    L += ["", "來源檔：", ""]
+    for y, s in sorted(ssum.items()):
+        fs = s["files"]
+        L.append(f"- {y}：{'、'.join(fs)}" if len(fs) <= 4 else f"- {y}：{len(fs)} 份場次檔（{fs[0]} 等）")
+    L += ["", "### 各屆摘要涵蓋率與資料來源", "",
+          "| 年 | 筆數 | 有摘要 | 數位原生 | OCR 文字 | 原始檔轉出 | 人工整理 |", "|---|---|---|---|---|---|---|"]
+    for y in years:
+        rs = [r for r in recs if r["year"] == y]
+        ab = [r for r in rs if r.get("abstract") or r.get("abstract_en")]
+        o = sum(1 for r in rs if r.get("source_level") == "original")
+        L.append(f"| {y} | {len(rs)} | {pct(len(ab), len(rs))} | "
+                 f"{sum(1 for r in ab if r.get('abstract_level') == 'digital')} | "
+                 f"{sum(1 for r in ab if r.get('abstract_level') == 'ocr')} | {o} | {len(rs) - o} |")
+    L.append("")
+    return L
+
+
+def report(recs, confs, xsum, xrev, duprev, unused, ssum=None, srev=None) -> str:
     years = sorted({r["year"] for r in recs})
     exp = {c["year"]: c.get("expected_counts") for c in confs}
-    L = ["# 資料品質報告（P1：題目層級）", "",
+    L = ["# 資料品質報告", "",
          "由 `pipeline/build.py` 自動產生，請勿手動編輯。", "",
          f"- 發表總數：**{len(recs):,}** 筆（{years[0]}–{years[-1]}，共 {len(years)} 屆有資料）",
          f"- 屆次資料：{len(confs)} 屆",
@@ -92,8 +132,10 @@ def report(recs, confs, xsum, xrev, duprev, unused) -> str:
                  f"{pct(sum(1 for r in rs if r['affiliation']), len(rs))} | "
                  f"{pct(sum(1 for r in rs if r['species']), len(rs))} | "
                  f"{pct(sum(1 for r in rs if r['title_en']), len(rs))} | {flagged} |")
-    L += ["", "「舊統計總數」來自主總表的「各屆投稿篇數」工作表，與實際筆數不同的年份需要追查。", "",
-          "## 自動修正", "", "| 修正 | 筆數 |", "|---|---|"]
+    L += ["", "「舊統計總數」來自主總表的「各屆投稿篇數」工作表，與實際筆數不同的年份需要追查。", ""]
+    if ssum is not None:
+        L += source_section(recs, ssum, srev)
+    L += ["## 自動修正", "", "| 修正 | 筆數 |", "|---|---|"]
     for k, n in Counter(c for r in recs for c in r["changes"]).most_common():
         L.append(f"| {CHANGE_LABELS.get(k, k)} | {n} |")
     L += ["", "## 待審標記", "", "| 標記 | 筆數 |", "|---|---|"]
@@ -116,11 +158,24 @@ def report(recs, confs, xsum, xrev, duprev, unused) -> str:
         L.append("")
     n2018 = sum(1 for r in recs if r["year"] == 2018 and r["type"] == "unknown")
     L += ["## 已知限制", "",
-          f"- 2018 年主總表只有題目與作者，沒有單位；{n2018} 筆的發表形式只有報名意願，需以 2018 議程確認。",
-          "- 2019–2025 年（2021 除外）尚無資料；2021 年將在 P4 從摘要 PDF 解析。",
-          "- 2026 年作者欄位來自原解析程式，部分錯誤，P4 重新解析。",
+          f"- 2018 年仍有 {n2018} 筆發表形式未定。",
+          "- 2019、2020、2022–2025 年尚無資料。",
+          "- 1993–2008、2010、2014、2015 尚未以原始檔重新轉出（P8 處理掃描圖；2010、2015 沒有原始檔）。",
+          "- 摘要是否公開仍待主辦單位確認；摘要已放在 `data/presentations.json`，但不要 push。",
           "- 人名尚未合併（同一人的不同寫法、中英文名），在 P6 處理。", ""]
     return "\n".join(L)
+
+
+def base_records(cfg):
+    """P1 的紀錄：主總表（交叉比對、人工修正、去重）＋ 2026 舊解析結果。"""
+    raw = config.path(cfg["sources"]["raw_main"])
+    extra = config.path(cfg["sources"]["raw_extra"])
+    recs = master.load(raw / cfg["files"]["master"])
+    xrev, xsum = crosscheck.run(recs, [raw, extra])
+    unused = corrections.apply(recs, config.REPO / "corrections" / "titles.yaml")
+    recs, duprev = dedupe.run(recs)
+    recs += y2026.load(config.path(cfg["sources"]["y2026"]) / cfg["files"]["y2026_json"])
+    return recs, xrev, xsum, unused, duprev
 
 
 def main():
@@ -130,11 +185,9 @@ def main():
     out = config.path(cfg["output"]["dir"])
     review_dir = config.path(cfg["output"]["review_dir"])
 
-    recs = master.load(raw / cfg["files"]["master"])
-    xrev, xsum = crosscheck.run(recs, [raw, extra])
-    unused = corrections.apply(recs, config.REPO / "corrections" / "titles.yaml")
-    recs, duprev = dedupe.run(recs)
-    recs += y2026.load(config.path(cfg["sources"]["y2026"]) / cfg["files"]["y2026_json"])
+    recs, xrev, xsum, unused, duprev = base_records(cfg)
+    only = [int(a) for a in sys.argv[1:] if a.isdigit()]  # 例：build.py 2009 2017（只重轉這些年，除錯用）
+    recs, srev, ssum = reparse.run(recs, cfg, only or None)
     confs = conferences.load(raw / cfg["files"]["master"], raw / cfg["files"]["venues"],
                              raw / cfg["files"]["dates"], config.path(cfg["files"]["legacy_map"]))
 
@@ -145,13 +198,18 @@ def main():
         json.dumps(confs, ensure_ascii=False, indent=1), encoding="utf-8")
     write_csv(review_dir / "title_crosscheck.csv", xrev)
     write_csv(review_dir / "duplicates.csv", duprev)
+    write_csv(review_dir / "source_vs_master.csv", srev)
     write_csv(review_dir / "flags.csv", [
         {"id": r["id"], "year": r["year"], "flags": "、".join(FLAG_LABELS.get(f, f) for f in r["flags"]),
-         "title": r["title"], "authors_raw": r["raw"]["authors"], "presenter_raw": r["raw"]["presenter"]}
+         "title": r["title"], "authors_raw": r["raw"].get("authors"), "presenter_raw": r["raw"].get("presenter")}
         for r in recs if r["flags"]])
-    (out / "QUALITY_REPORT.md").write_text(report(recs, confs, xsum, xrev, duprev, unused), encoding="utf-8")
-    print(f"發表 {len(recs)} 筆、屆次 {len(confs)} 屆；待審：題目 {len(xrev)}、重複 {len(duprev)}；"
-          f"未套用修正 {len(unused)}")
+    (out / "QUALITY_REPORT.md").write_text(report(recs, confs, xsum, xrev, duprev, unused, ssum, srev),
+                                           encoding="utf-8")
+    print(f"發表 {len(recs)} 筆、屆次 {len(confs)} 屆；待審：題目 {len(xrev)}、重複 {len(duprev)}、"
+          f"原始檔與主總表不一致 {sum(1 for r in srev if r['field'] != 'record')}；未套用修正 {len(unused)}")
+    for y, s in sorted(ssum.items()):
+        print(f"  {y}：原始檔 {s['source']}、對到 {s['matched']}、只在原始檔 {s['source_only']}、"
+              f"只在主總表 {s['master_only']}、有摘要 {s['abstracts']}")
 
 
 if __name__ == "__main__":
