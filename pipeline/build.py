@@ -120,7 +120,8 @@ def source_section(recs, ssum, srev) -> list[str]:
          f"- 有摘要：**{sum(1 for r in recs if r.get('abstract') or r.get('abstract_en')):,}** 筆",
          *glyph_lines(),
          f"- 原稿頁面圖：{sum(1 for r in recs if r.get('page_images')):,} 筆附有頁面圖（`page_images`，"
-         f"AVIF {pages.DPI} dpi，email／電話／地址先塗白；圖檔在 `data/pages/`，不進 git）",
+         f"AVIF {pages.DPI} dpi，email／電話／地址先塗白；圖檔在 `data/pages/`，不進 git，"
+         f"公開網址前綴：{(config.load().get('pages') or {}).get('base_url') or '尚未設定（目前為相對路徑）'}）",
          f"- 原始檔與主總表不一致：{sum(1 for r in srev if r['field'] != 'record'):,} 處"
          f"（明細見 `data/review/source_vs_master.csv`；數位原生年份採用原始檔、OCR 年份採用主總表，供人工審查）", "",
          "| 年 | 摘要來源 | 原始檔篇數 | 對到主總表 | 只在原始檔 | 只在主總表 | 有摘要 | 題目不同 | 作者不同 | 單位不同 | 形式不同 |",
@@ -240,8 +241,9 @@ def main():
     triage.apply(srev, {y for y, s in ssum.items() if s["level"] == "ocr"})
     n_verdicts = triage.apply_verdicts(recs)
     # 原稿頁面圖（已用 pipeline/tools/render_pages.py 轉好的才附上）
+    base = (cfg.get("pages") or {}).get("base_url", "").rstrip("/")
     for rid, lst in pages.page_refs(recs, cfg).items():
-        imgs = [rel for _, _, rel in lst if (out / rel).exists()]
+        imgs = [f"{base}/{rel}" if base else rel for _, _, rel in lst if (out / rel).exists()]
         if imgs:
             next(r for r in recs if r["id"] == rid)["page_images"] = imgs
     confs = conferences.load(raw / cfg["files"]["master"], raw / cfg["files"]["venues"],

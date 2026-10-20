@@ -37,6 +37,8 @@ python3 pipeline/tools/render_pages.py        # 只轉還沒有的頁面（--for
 python3 pipeline/build.py                     # 附上 page_images
 ```
 
+上傳到 Cloudflare R2 與網址設定見 `docs/PAGES_HOSTING.md`（`pipeline/tools/upload_pages.py`，預設只預演）。
+
 每篇對應「本篇起始頁到下一篇起始頁前一頁」（最多 3 頁）。轉圖前以文字層定位 email、電話、
 通訊作者／地址行並塗白；塗白區域數記在 `data/pages/redactions.tsv`。
 

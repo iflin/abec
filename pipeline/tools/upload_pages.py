@@ -1,0 +1,127 @@
+"""把原稿頁面圖上傳到 Cloudflare R2（或其他 S3 相容物件儲存）。
+
+    python3 pipeline/tools/upload_pages.py            # 預演：列出要上傳的檔案與大小，不連線
+    python3 pipeline/tools/upload_pages.py --yes      # 實際上傳（需要 boto3 與金鑰）
+    python3 pipeline/tools/upload_pages.py --yes --check-remote   # 另外以 HEAD 比對遠端，補傳遺失的物件
+
+設定：
+  pipeline/config.toml（或 config.local.toml）的 [pages]：bucket、endpoint、cache_control、base_url。
+  金鑰只從環境變數讀取，不放進 repo：
+    R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY（R2 → Manage R2 API Tokens 建立，權限 Object Read & Write，
+    只限這個 bucket）。也可以放在不進 git 的 pipeline/.env（每行 KEY=VALUE）。
+  需要：pip3 install boto3
+
+行為：
+  - 物件路徑與 data/ 底下相同（pages/<年>/<檔案代號>-p<頁>.avif），所以公開網址＝base_url＋相對路徑。
+  - 只上傳新增或內容有變的檔案：以 MD5 比對本機紀錄 data/pages/uploaded.json（上傳成功才寫入）。
+  - Content-Type: image/avif；Cache-Control 依設定。
+  - 不刪除遠端物件（本機刪掉的頁面會列出，需要時手動處理）。
+  - 上傳前檢查每個檔案都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from abec import config  # noqa: E402
+
+DATA = config.REPO / "data"
+PAGES = DATA / "pages"
+MANIFEST = PAGES / "uploaded.json"
+REDACTIONS = PAGES / "redactions.tsv"
+
+
+def _md5(p: Path) -> str:
+    return hashlib.md5(p.read_bytes()).hexdigest()
+
+
+def _load_env():
+    env = config.PIPELINE / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+def plan():
+    uploaded = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
+    redacted = {line.split("\t")[0] for line in REDACTIONS.read_text(encoding="utf-8").splitlines()} \
+        if REDACTIONS.exists() else set()
+    todo, skipped, unchanged = [], [], 0
+    local = set()
+    for p in sorted(PAGES.rglob("*.avif")):
+        rel = p.relative_to(DATA).as_posix()
+        local.add(rel)
+        if rel not in redacted:
+            skipped.append(rel)
+            continue
+        h = _md5(p)
+        if uploaded.get(rel) == h:
+            unchanged += 1
+        else:
+            todo.append((rel, p, h))
+    gone = sorted(set(uploaded) - local)
+    return todo, skipped, unchanged, gone, uploaded
+
+
+def main():
+    cfg = config.load().get("pages") or {}
+    do_it = "--yes" in sys.argv
+    check_remote = "--check-remote" in sys.argv
+    todo, skipped, unchanged, gone, uploaded = plan()
+    size = sum(p.stat().st_size for _, p, _ in todo)
+    print(f"要上傳 {len(todo)} 個檔案（{size / 1e6:.1f} MB）；未變動 {unchanged}；"
+          f"沒有塗白紀錄而略過 {len(skipped)}；本機已刪除 {len(gone)}")
+    for rel in skipped[:10]:
+        print("  略過（無塗白紀錄）：", rel)
+    for rel in gone[:10]:
+        print("  本機已無、遠端仍在：", rel)
+    print(f"目標：bucket={cfg.get('bucket') or '（未設定）'}、endpoint={cfg.get('endpoint') or '（未設定）'}")
+    print(f"公開網址前綴：{cfg.get('base_url') or '（未設定）'}")
+    if not do_it:
+        for rel, _, _ in todo[:5]:
+            print("  例：", rel)
+        print("預演結束，沒有上傳任何檔案。確認後加 --yes 執行。")
+        return
+    if not cfg.get("bucket") or not cfg.get("endpoint"):
+        sys.exit("請先在 config.local.toml 的 [pages] 設定 bucket 與 endpoint。")
+    _load_env()
+    key, secret = os.environ.get("R2_ACCESS_KEY_ID"), os.environ.get("R2_SECRET_ACCESS_KEY")
+    if not key or not secret:
+        sys.exit("請設定環境變數 R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY（或 pipeline/.env）。")
+    import boto3  # 只有實際上傳時才需要
+
+    s3 = boto3.client("s3", endpoint_url=cfg["endpoint"], aws_access_key_id=key,
+                      aws_secret_access_key=secret, region_name="auto")
+    bucket = cfg["bucket"]
+    if check_remote:
+        from botocore.exceptions import ClientError
+        for rel in list(uploaded):
+            try:
+                s3.head_object(Bucket=bucket, Key=rel)
+            except ClientError:
+                uploaded.pop(rel)  # 遠端遺失：重新上傳
+        MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
+        todo, _, _, _, uploaded = plan()
+    done = 0
+    for rel, p, h in todo:
+        s3.upload_file(str(p), bucket, rel, ExtraArgs={
+            "ContentType": "image/avif", "CacheControl": cfg.get("cache_control", "public, max-age=86400")})
+        uploaded[rel] = h
+        done += 1
+        if done % 100 == 0:
+            MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
+            print(f"  已上傳 {done}/{len(todo)}", flush=True)
+    MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
+    print(f"完成：上傳 {done} 個檔案。記得把 base_url 填入設定並重跑 build.py。")
+
+
+if __name__ == "__main__":
+    main()

@@ -16,3 +16,5 @@ pipeline/config.local.toml
 pipeline/.glyph_sheets/
 # 原稿頁面圖（pipeline/tools/render_pages.py 產出，約 125 MB，另行託管）
 data/pages/
+# 物件儲存金鑰（upload_pages.py）
+pipeline/.env
