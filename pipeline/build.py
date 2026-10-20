@@ -80,6 +80,22 @@ def pct(a, b):
     return f"{a / b * 100:.0f}%" if b else "—"
 
 
+def glyph_lines() -> list[str]:
+    """字型對照表壞掉的 PDF（2011、2012）的解碼覆蓋率，取自 sources/cidmaps/*.json。"""
+    out = []
+    for p in sorted((config.PIPELINE / "abec" / "sources" / "cidmaps").glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        uses = Counter()
+        for gs in d["fonts"].values():
+            for v in gs.values():
+                uses[v["how"]] += v["uses"]
+        tot = sum(uses.values())
+        out.append(f"- {d['year']} PDF 字型解碼（`{p.name}`）：{tot:,} 字中無法解碼 {uses['unknown']} 字（以〓標示），"
+                   f"{(uses['order'] + uses['order>vote'] + uses['offset']) / tot * 100:.1f}% 由 Big5 字形順序推得，"
+                   f"其餘以 OCR 對齊投票或上下文決定")
+    return out
+
+
 def source_section(recs, ssum, srev) -> list[str]:
     years = sorted({r["year"] for r in recs})
     n = len(recs)
@@ -87,14 +103,16 @@ def source_section(recs, ssum, srev) -> list[str]:
     mixed = sum(1 for r in recs if r.get("source_level") == "manual+ocr_abstract")
     dec = Counter(r.get("decision") for r in srev if r["field"] != "record")
     L = ["## 原始檔重新轉出（P4）", "",
-         f"- 以原始檔為準（數位原生）：**{orig:,}** 筆（{pct(orig, n)}）",
-         f"- 主總表為準、摘要取自 OCR（1995、2011、2012）：**{mixed:,}** 筆（{pct(mixed, n)}）。"
+         f"- 以原始檔為準：**{orig:,}** 筆（{pct(orig, n)}）",
+         f"- 主總表為準、摘要取自 OCR（{'、'.join(str(y) for y, s in sorted(ssum.items()) if s['level'] == 'ocr')}）："
+         f"**{mixed:,}** 筆（{pct(mixed, n)}）。"
          "OCR 錯字多，題目、作者、單位、形式保留主總表，只取摘要、關鍵字與主總表缺的欄位",
          f"- 沿用人工整理（主總表）：{n - orig - mixed:,} 筆（{pct(n - orig - mixed, n)}）",
          f"- 不一致處的採用：原始檔 {dec.get('source', 0):,} 處、主總表 {dec.get('master', 0):,} 處（`decision` 欄）",
          f"- OCR 摘要：簡體字轉繁體 {sum(1 for r in recs if 'ocr_s2t' in r['changes'])} 筆、"
          f"有疑似錯字 {sum(1 for r in recs if r.get('ocr_suspects'))} 筆（只標記不修改，見 `data/review/ocr_suspects.csv`）",
          f"- 有摘要：**{sum(1 for r in recs if r.get('abstract') or r.get('abstract_en')):,}** 筆",
+         *glyph_lines(),
          f"- 原始檔與主總表不一致：{sum(1 for r in srev if r['field'] != 'record'):,} 處"
          f"（明細見 `data/review/source_vs_master.csv`；數位原生年份採用原始檔、OCR 年份採用主總表，供人工審查）", "",
          "| 年 | 摘要來源 | 原始檔篇數 | 對到主總表 | 只在原始檔 | 只在主總表 | 有摘要 | 題目不同 | 作者不同 | 單位不同 | 形式不同 |",

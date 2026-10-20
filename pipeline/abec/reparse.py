@@ -160,7 +160,7 @@ def _presenter_keys(rec) -> set:
     return {_akey(a["name"]) for a in rec.get("authors") or [] if a.get("presenter")}
 
 
-def _authors_out(src, rec, star) -> list[dict]:
+def _authors_out(src, rec, star, name_fallback=False) -> list[dict]:
     """原始檔作者 → 紀錄格式。
 
     star = "presenter"：原始檔的 * 是報告者；原始檔沒有標記時沿用既有紀錄的報告者。
@@ -168,11 +168,29 @@ def _authors_out(src, rec, star) -> list[dict]:
     authors = []
     for a in src.get("authors") or []:
         o = {"name": a["name"], "presenter": bool(a.get("presenter")) and star == "presenter"}
-        if star == "corresponding" and a.get("presenter"):
+        if (star == "corresponding" and a.get("presenter")) or a.get("corresponding"):
             o["corresponding"] = True
         if a.get("affil"):
             o["affil"] = a["affil"]
         authors.append(o)
+    # 原始檔無法解碼的字（〓）：主總表有同長度、其餘字都相同的姓名時，以主總表補字。
+    # name_fallback（2011、2012：字型解碼對人名罕用字不可靠）時，只差一個字也採用主總表。
+    masters = [m["name"] for m in rec.get("authors") or [] if N.has_cjk(m["name"])]
+    for a in authors:
+        if not N.has_cjk(a["name"]) or a["name"] in masters:
+            continue
+        for n in masters:
+            if a["name"].replace("〓", "") == n:  # 「周政翰〓」：多出的無法解碼字形
+                a["raw_name"], a["name"], a["name_from_master"] = a["name"], n, True
+                break
+            if len(n) != len(a["name"]):
+                continue
+            diff = [(x, y) for x, y in zip(a["name"], n) if x != y]
+            if all(x == "〓" for x, _ in diff) or (name_fallback and len(diff) == 1):
+                a["raw_name"] = a["name"]
+                a["name"] = n
+                a["name_from_master"] = True
+                break
     if authors and not any(a["presenter"] for a in authors):
         pk = _presenter_keys(rec)
         for a in authors:
@@ -290,7 +308,7 @@ def apply_ocr(src, rec) -> dict:
     return rec
 
 
-def apply(src, rec, level, star="presenter") -> dict:
+def apply(src, rec, level, star="presenter", name_fallback=False) -> dict:
     """以原始檔欄位更新紀錄（原始檔沒有的欄位沿用既有值）。"""
     rec["raw"]["master"] = {
         "title": rec.get("title"), "title_en": rec.get("title_en"),
@@ -305,7 +323,7 @@ def apply(src, rec, level, star="presenter") -> dict:
         new_title_flags = f
     if src.get("title_en"):
         rec["title_en"], _ = N.text(src["title_en"], tai=False)
-    authors = _authors_out(src, rec, star)
+    authors = _authors_out(src, rec, star, name_fallback)
     if authors:
         rec["authors"] = authors
         changed_authors = True
@@ -386,14 +404,21 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
         hows = Counter(h for _, _, _, h in pairs)
         for i, j, sc, how in pairs:
             rec = yrecs[j]
-            for row in _diff_rows(rec["id"], y, srcs[i], rec, star):
+            rows = _diff_rows(rec["id"], y, srcs[i], rec, star)
+            for row in rows:
                 row["match"] = f"{how}:{sc}"
                 row["decision"] = "master" if level == "ocr" and row["field"] in _OCR_KEEP_MASTER else "source"
                 review.append(row)
             if level == "ocr":
                 apply_ocr(srcs[i], rec)
-            else:
-                apply(srcs[i], rec, level, star)
+                continue
+            apply(srcs[i], rec, level, star, getattr(mod, "NAME_FALLBACK", False))
+            fixed = [a for a in rec["authors"] if a.get("name_from_master")]
+            if fixed:
+                for row in rows:
+                    if row["field"] == "authors":
+                        row["decision"] = "source（姓名 " + "、".join(f'{a["raw_name"]}→{a["name"]}' for a in fixed) + " 採主總表）"
+
         used_ids = {r["id"] for r in recs}
         seq = 0
         for i in us:
