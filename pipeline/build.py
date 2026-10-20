@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
-from abec import conferences, config, corrections, crosscheck, dedupe, master, reparse, y2026  # noqa: E402
+from abec import conferences, config, corrections, crosscheck, dedupe, master, pages, reparse, triage, y2026  # noqa: E402
 
 FLAG_LABELS = {
     "type_from_registration_form": "發表形式只有報名意願（2018）",
@@ -62,6 +62,7 @@ CHANGE_LABELS = {
     "author_surname_pairs_joined": "英文姓、名合併",
     "title_from_english": "中文題目空白，改用英文題目",
     "ocr_s2t": "OCR 摘要簡體字轉繁體",
+    "source_review": "看原稿後更正（corrections/source_review.tsv）",
 }
 
 
@@ -118,6 +119,8 @@ def source_section(recs, ssum, srev) -> list[str]:
          f"有疑似錯字 {sum(1 for r in recs if r.get('ocr_suspects'))} 筆（只標記不修改，見 `data/review/ocr_suspects.csv`）",
          f"- 有摘要：**{sum(1 for r in recs if r.get('abstract') or r.get('abstract_en')):,}** 筆",
          *glyph_lines(),
+         f"- 原稿頁面圖：{sum(1 for r in recs if r.get('page_images')):,} 筆附有頁面圖（`page_images`，"
+         f"AVIF {pages.DPI} dpi，email／電話／地址先塗白；圖檔在 `data/pages/`，不進 git）",
          f"- 原始檔與主總表不一致：{sum(1 for r in srev if r['field'] != 'record'):,} 處"
          f"（明細見 `data/review/source_vs_master.csv`；數位原生年份採用原始檔、OCR 年份採用主總表，供人工審查）", "",
          "| 年 | 摘要來源 | 原始檔篇數 | 對到主總表 | 只在原始檔 | 只在主總表 | 有摘要 | 題目不同 | 作者不同 | 單位不同 | 形式不同 |",
@@ -127,6 +130,15 @@ def source_section(recs, ssum, srev) -> list[str]:
         L.append(f"| {y} | {reparse.LEVEL_LABEL.get(s['level'], s['level'])} | {s['source']} | {s['matched']} | "
                  f"{s['source_only']} | {s['master_only']} | {pct(s['abstracts'], s['source'])} | "
                  f"{d.get('title', 0)} | {d.get('authors', 0)} | {d.get('affiliation', 0)} | {d.get('type', 0)} |")
+    cats = Counter((r["category"], r.get("needs_review", "")) for r in srev)
+    nrev = sum(n for (c, need), n in cats.items() if need)
+    L += ["", f"差異分類（`category` 欄）：需要看原稿確認者 **{nrev}** 處（`needs_review` 欄），其餘依規則處理即可。", "",
+          "| 分類 | 處數 | 需看原稿 |", "|---|---|---|"]
+    for (c, need), n in sorted(cats.items(), key=lambda x: -x[1]):
+        L.append(f"| {c} | {n} | {'是' if need else ''} |")
+    reviewed = sum(1 for r in srev if r.get("review"))
+    if reviewed:
+        L.append(f"\n已看原稿判定 {reviewed} 處（`corrections/source_review.tsv`，結果在 `review` 欄）。")
     L += ["", "來源檔：", ""]
     for y, s in sorted(ssum.items()):
         fs = s["files"]
@@ -225,6 +237,13 @@ def main():
     recs, xrev, xsum, unused, duprev = base_records(cfg)
     only = [int(a) for a in sys.argv[1:] if a.isdigit()]  # 例：build.py 2009 2017（只重轉這些年，除錯用）
     recs, srev, ssum = reparse.run(recs, cfg, only or None)
+    triage.apply(srev, {y for y, s in ssum.items() if s["level"] == "ocr"})
+    n_verdicts = triage.apply_verdicts(recs)
+    # 原稿頁面圖（已用 pipeline/tools/render_pages.py 轉好的才附上）
+    for rid, lst in pages.page_refs(recs, cfg).items():
+        imgs = [rel for _, _, rel in lst if (out / rel).exists()]
+        if imgs:
+            next(r for r in recs if r["id"] == rid)["page_images"] = imgs
     confs = conferences.load(raw / cfg["files"]["master"], raw / cfg["files"]["venues"],
                              raw / cfg["files"]["dates"], config.path(cfg["files"]["legacy_map"]))
 

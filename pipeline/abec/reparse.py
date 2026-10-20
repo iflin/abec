@@ -5,7 +5,9 @@
   2. 題目完全相同（中文或英文，去標點空白後比較）
   3. 題目相似度 ≥ 0.8，或一邊是另一邊的前段（主總表題目被截斷）
   4. 作者相同且題目相似度 ≥ 0.6
-  5. 剩下的紀錄：主總表第一作者只出現在一筆原始檔紀錄中（一對一）
+  5. 剩下的紀錄：議程編號相同（一對一）
+  6. 剩下的紀錄：主總表第一作者只出現在一筆原始檔紀錄中（一對一）
+沒對上的主總表紀錄若與已對上的紀錄同題（主總表自己的重複登錄），併入該筆（merged_ids）。
 對不到的原始檔紀錄新增為新紀錄；對不到的既有紀錄保留（source_level = "manual"）並列入待審。
 
 兩邊不一致的欄位寫入 data/review/source_vs_master.csv，不以主總表覆蓋原始檔。
@@ -15,6 +17,7 @@ from __future__ import annotations
 
 import difflib
 import re
+import unicodedata
 from collections import Counter
 
 from . import normalize as N
@@ -47,10 +50,35 @@ def _prefix(a: str, b: str) -> bool:
 
 
 def _akey(name: str) -> str:
-    """作者比對鍵；英文名不計姓名順序（「Huang Chen-Yen」＝「Chen-Yen Huang」）。"""
+    """作者比對鍵；英文名不計姓名順序（「Huang Chen-Yen」＝「Chen-Yen Huang」），
+    連字號旁的空白不計（「Yu- Shan」＝「Yu-Shan」）。"""
+    name = unicodedata.normalize("NFC", re.sub(r"\s*-\s*", "-", (name or "").replace("ꞏ", "·")))
     if N.has_cjk(name):
         return N.name_key(name)
-    return "".join(sorted(N.name_key(t) for t in re.split(r"[\s,]+", name or "") if t))
+    return "".join(sorted(N.name_key(t) for t in re.split(r"[\s,]+", name) if t))
+
+
+def _merge_split_names(authors, master_authors):
+    """原始檔把一個姓名拆成兩位作者（日文名「小島 渉」、英文「Lin, Chinh Lun」）：
+    相鄰兩位合起來等於主總表的某位作者、而且各自都不在主總表中時，合併。"""
+    mk = {_akey(m["name"]): m["name"] for m in master_authors or []}
+    out, i = [], 0
+    while i < len(authors):
+        a = authors[i]
+        if i + 1 < len(authors):
+            b = authors[i + 1]
+            for sep in ("", " "):
+                joined = a["name"] + sep + b["name"]
+                if _akey(joined) in mk and _akey(a["name"]) not in mk and _akey(b["name"]) not in mk:
+                    a = dict(a, name=mk[_akey(joined)], presenter=a.get("presenter") or b.get("presenter"),
+                             merged_from=[a["name"], b["name"]])
+                    if b.get("corresponding"):
+                        a["corresponding"] = True
+                    i += 1
+                    break
+        out.append(a)
+        i += 1
+    return out
 
 
 def _akeys(authors) -> set:
@@ -131,6 +159,19 @@ def match(srcs: list[dict], recs: list[dict], by_code: bool = False):
         pairs.append((i, j, round(min(sc, 1.0), 3), how))
         used_s.add(i)
         used_r.add(j)
+    # 剩下的紀錄：議程編號相同（中英文題目不同時，如 2011 PA32）
+    codes_r = {}
+    for j, r in enumerate(recs):
+        if j not in used_r and r.get("code"):
+            codes_r.setdefault(_code_key(r["code"]), []).append(j)
+    for i, sr in enumerate(srcs):
+        if i in used_s or not sr.get("code"):
+            continue
+        js = [j for j in codes_r.get(_code_key(sr["code"]), []) if j not in used_r]
+        if len(js) == 1:
+            pairs.append((i, js[0], round(_score(sr, recs[js[0]]), 3), "code"))
+            used_s.add(i)
+            used_r.add(js[0])
     # 題目改寫（加學名、改英文題目、主總表題目誤植）：剩下的紀錄中，主總表第一作者
     # 只出現在一筆原始檔紀錄的作者中、且該原始檔紀錄也只對應這一筆時配對
     def first(r):
@@ -187,12 +228,13 @@ def _authors_out(src, rec, star, name_fallback=False) -> list[dict]:
     star = "corresponding"：* 是通訊作者（存成 corresponding），報告者一律沿用既有紀錄。"""
     authors = []
     for a in src.get("authors") or []:
-        o = {"name": a["name"], "presenter": bool(a.get("presenter")) and star == "presenter"}
+        o = {"name": unicodedata.normalize("NFC", a["name"]), "presenter": bool(a.get("presenter")) and star == "presenter"}
         if (star == "corresponding" and a.get("presenter")) or a.get("corresponding"):
             o["corresponding"] = True
         if a.get("affil"):
             o["affil"] = a["affil"]
         authors.append(o)
+    authors = _merge_split_names(authors, rec.get("authors"))
     # 原始檔無法解碼的字（〓）：主總表有同長度、其餘字都相同的姓名時，以主總表補字。
     # name_fallback（2011、2012：字型解碼對人名罕用字不可靠）時，只差一個字也採用主總表。
     masters = [m["name"] for m in rec.get("authors") or [] if N.has_cjk(m["name"])]
@@ -236,7 +278,7 @@ def _diff_rows(rid, year, src, rec, star="presenter") -> list[dict]:
         add("title", src["title"], rec["title"])
     if src.get("title_en") and rec.get("title_en") and tkey(src["title_en"]) != tkey(rec["title_en"]):
         add("title_en", src["title_en"], rec["title_en"])
-    for sa in (src.get("authors"), src.get("authors_en")):
+    for sa in (_merge_split_names(src.get("authors") or [], rec.get("authors")), src.get("authors_en")):
         if _same_script(sa, rec.get("authors")):
             if _akeys(sa) != _akeys(rec["authors"]):
                 add("authors", _names(sa), _names(rec["authors"]),
@@ -473,6 +515,33 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
                 review.append({"id": rid, "year": y, "field": "record", "source_value": rec["title"],
                                "master_value": "", "similarity": 0, "source": _loc(s),
                                "master_source": "", "match": "只在原始檔", "decision": "source"})
+        # 主總表自己的重複登錄：與已對上的紀錄同題（原題或原始檔題目）→ 併入
+        matched = [yrecs[j] for _, j, _, _ in pairs]
+        mkeys = {}
+        for m in matched:
+            for t in (m.get("title"), (m["raw"].get("master") or {}).get("title")):
+                if tkey(t):
+                    mkeys.setdefault(tkey(t), m)
+        dropped = set()
+        for j in ur:
+            rec = yrecs[j]
+            tgt = mkeys.get(tkey(rec.get("title")))
+            if tgt is None:
+                cand = max(mkeys, key=lambda k: _ratio(k, tkey(rec.get("title"))), default=None)
+                if cand and _ratio(cand, tkey(rec.get("title"))) >= 0.9 and \
+                        _akeys(rec.get("authors")) & (_akeys(mkeys[cand].get("authors")) |
+                                                       _akeys([{"name": n} for n in (mkeys[cand]["raw"].get("master") or {}).get("authors", "").split("、") if n])):
+                    tgt = mkeys[cand]
+            if tgt is not None:
+                tgt.setdefault("merged_ids", []).append(rec["id"])
+                dropped.add(rec["id"])
+                review.append({"id": rec["id"], "year": y, "field": "record", "source_value": tgt["title"],
+                               "master_value": rec["title"], "similarity": 1, "source": "",
+                               "master_source": _master_loc(rec), "match": f"主總表重複，併入 {tgt['id']}",
+                               "decision": "source"})
+        if dropped:
+            recs = [r for r in recs if r["id"] not in dropped]
+            ur = [j for j in ur if yrecs[j]["id"] not in dropped]
         for j in ur:
             rec = yrecs[j]
             rec["flags"] = sorted(set(rec["flags"]) | {"not_in_source"})
@@ -481,7 +550,7 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
                            "master_source": _master_loc(rec), "match": "只在主總表", "decision": "master"})
         summary[y] = {
             "source": len(srcs), "matched": len(pairs), "by": dict(hows),
-            "source_only": len(us), "master_only": len(ur), "master": len(yrecs),
+            "source_only": len(us), "master_only": len(ur), "master": len(yrecs), "merged_dups": len(dropped),
             "abstracts": sum(1 for s in srcs if s.get("abstract") or s.get("abstract_en")),
             "level": level, "files": sorted({s.get("file") for s in srcs if s.get("file")}),
             "diffs": Counter(r["field"] for r in review if r["year"] == y and r["field"] != "record"),

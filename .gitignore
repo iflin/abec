@@ -14,3 +14,5 @@ assets-src/raw/
 pipeline/config.local.toml
 # 字形判讀圖表（pipeline/tools/glyph_sheets.py 產出）
 pipeline/.glyph_sheets/
+# 原稿頁面圖（pipeline/tools/render_pages.py 產出，約 125 MB，另行託管）
+data/pages/

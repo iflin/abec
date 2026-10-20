@@ -29,3 +29,20 @@ python3 pipeline/tools/learn_cidmap.py 2012 && python3 pipeline/build.py
 
 圖表上每個目標字以紅框標示；已寫入 overrides 的字形（含確認無誤者）不會再列出，
 所以清單為 0 項即代表全部確認完畢。目前 2011、2012 都是 0 項。
+
+## 原稿頁面圖
+
+```bash
+python3 pipeline/tools/render_pages.py        # 只轉還沒有的頁面（--force 全部重轉）
+python3 pipeline/build.py                     # 附上 page_images
+```
+
+每篇對應「本篇起始頁到下一篇起始頁前一頁」（最多 3 頁）。轉圖前以文字層定位 email、電話、
+通訊作者／地址行並塗白；塗白區域數記在 `data/pages/redactions.tsv`。
+
+## 原始檔與主總表差異的審查
+
+`data/review/source_vs_master.csv` 的 `needs_review` 標出需要看原稿確認的差異。看過後把判定寫進
+`corrections/source_review.tsv`（id、field、verdict、note、value）：
+verdict 為 source（原始檔對）、master（採主總表）、both（兩邊皆可）、fix（以 value 為準）。
+master 與 fix 會在 build 時套用到資料。
