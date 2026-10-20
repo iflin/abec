@@ -12,3 +12,9 @@ assets-src/**/*.tif
 assets-src/raw/
 # 原始資料路徑設定（每台電腦不同）
 pipeline/config.local.toml
+# 字形判讀圖表（pipeline/tools/glyph_sheets.py 產出）
+pipeline/.glyph_sheets/
+# 原稿頁面圖（pipeline/tools/render_pages.py 產出，約 125 MB，另行託管）
+data/pages/
+# 物件儲存金鑰（upload_pages.py）
+pipeline/.env

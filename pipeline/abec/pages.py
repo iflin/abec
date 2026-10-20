@@ -1,0 +1,120 @@
+"""原稿頁面圖：每篇發表對應到原始 PDF 的頁面，轉成 AVIF 圖檔（個資塗白）。
+
+  - page_refs()：每篇對應的頁面（同一檔案中，從本篇起始頁到下一篇起始頁的前一頁，最多 3 頁）
+  - render()：轉圖；email、電話、通訊作者／地址行先以文字層定位後塗白
+圖檔放在 data/pages/<年>/<檔案代號>-p<頁>.avif（不進 git），presentations.json 的
+page_images 記相對於 data/ 的路徑。build.py 只附上已存在的圖檔；轉圖用 pipeline/tools/render_pages.py。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from . import config
+from .sources import common as C
+
+DPI = 150
+QUALITY = 60
+MAX_PAGES = 3
+OUT = config.REPO / "data" / "pages"
+
+_ADDR = re.compile(r"\d+\s*號|[路街]\S{0,6}\d+|\bNo\.\s*\d+|\bSec\.\s*\d|\bTel\b|\bFax\b|郵遞|信箱")
+_PLACE = re.compile(r"[市縣鄉鎮區]|Rd\.|Road|Street|St\.|Dist")
+
+
+def pdf_index(cfg) -> dict[tuple[int, str], Path]:
+    """(年, 檔名) → 原始 PDF 路徑。"""
+    idx = {}
+    roots = [config.path(cfg["sources"]["raw_main"]), config.path(cfg["sources"]["raw_extra"])]
+    for root in roots:
+        for d in root.iterdir():
+            if d.is_dir() and d.name.isdigit():
+                for p in d.rglob("*.pdf"):
+                    idx.setdefault((int(d.name), p.name), p)
+    for p in config.path(cfg["sources"]["y2026"]).glob("*.pdf"):
+        idx[(2026, p.name)] = p
+    return idx
+
+
+def file_code(name: str) -> str:
+    return hashlib.md5(name.encode("utf-8")).hexdigest()[:8]
+
+
+def image_rel(year: int, name: str, page: int) -> str:
+    return f"pages/{year}/{file_code(name)}-p{page:03d}.avif"
+
+
+def page_refs(recs, cfg) -> dict[str, list[tuple[Path, int, str]]]:
+    """紀錄 id → [(PDF 路徑, 頁碼, 圖檔相對路徑)]。"""
+    idx = pdf_index(cfg)
+    groups = defaultdict(list)
+    for r in recs:
+        so = r.get("source_original") or {}
+        if isinstance(so.get("page"), int) and (so.get("file") or "").endswith(".pdf"):
+            groups[(r["year"], so["file"])].append(r)
+    out = {}
+    for (year, name), rs in groups.items():
+        path = idx.get((year, name))
+        if not path:
+            continue
+        starts = sorted({r["source_original"]["page"] for r in rs})
+        for r in rs:
+            p = r["source_original"]["page"]
+            nxt = next((s for s in starts if s > p), None)
+            last = min(nxt - 1, p + MAX_PAGES - 1) if nxt else p
+            out[r["id"]] = [(path, q, image_rel(year, name, q)) for q in range(p, max(p, last) + 1)]
+    return out
+
+
+def _rows(page, decode):
+    chars = sorted(page.chars, key=lambda c: (c["top"], c["x0"]))
+    rows = []
+    for c in chars:
+        if rows and c["top"] - rows[-1][0]["top"] <= 3:
+            rows[-1].append(c)
+        else:
+            rows.append([c])
+    for row in rows:
+        row.sort(key=lambda c: c["x0"])
+        yield "".join(decode(c) for c in row), (min(c["x0"] for c in row), min(c["top"] for c in row),
+                                                max(c["x1"] for c in row), max(c["bottom"] for c in row))
+
+
+def pii_boxes(page, decode) -> list[tuple]:
+    """需要塗白的區域：含 email、電話、通訊作者／聯絡資訊的行，以及地址行。"""
+    boxes = []
+    for text, box in _rows(page, decode):
+        t = re.sub(r"\s+", " ", text)
+        if C.EMAIL.search(t) or C.PHONE.search(t) or C.is_pii_line(t) or "@" in t \
+                or (_ADDR.search(t) and _PLACE.search(t) and len(t) < 90):
+            boxes.append(box)
+    return boxes
+
+
+def decoder(year: int):
+    if year == 2009:
+        from .sources import y2009
+        return y2009._char_text
+    if year in (2011, 2012):
+        from .sources import pdfglyph as G
+        return lambda c: G.decode_char(c, year)
+    return lambda c: c["text"]
+
+
+def render(pdf, page_no: int, year: int, dest: Path) -> int:
+    """轉一頁；回傳塗白的區域數。"""
+    from PIL import ImageDraw
+
+    page = pdf.pages[page_no - 1]
+    boxes = pii_boxes(page, decoder(year))
+    im = page.to_image(resolution=DPI).original.convert("L")
+    k = DPI / 72
+    dr = ImageDraw.Draw(im)
+    for x0, top, x1, bottom in boxes:
+        dr.rectangle(((x0 - 2) * k, (top - 2) * k, (x1 + 2) * k, (bottom + 2) * k), fill=255)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dest, "AVIF", quality=QUALITY)
+    return len(boxes)

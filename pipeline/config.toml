@@ -16,3 +16,13 @@ y2026_json = "output/all_presentations.json"
 [output]
 dir = "data"
 review_dir = "data/review"
+
+[pages]
+# 原稿頁面圖的公開網址前綴（Cloudflare R2 等物件儲存）。物件路徑與 data/ 底下相同，
+# 例如 base_url = "https://pages.example.org" → https://pages.example.org/pages/2009/xxxx-p022.avif
+# 留空時 presentations.json 的 page_images 為相對於 data/ 的路徑（本機預覽用）。
+base_url = ""
+# 上傳目標（S3 相容 API）。金鑰不放這裡，見 pipeline/tools/upload_pages.py。
+bucket = ""
+endpoint = ""          # R2：https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+cache_control = "public, max-age=86400"
