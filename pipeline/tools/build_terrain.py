@@ -4,6 +4,7 @@
 輸出到 site/public/story/：
   terrain-height.bin   網格高度（Uint16，公尺，列優先、由北到南），瀏覽器據此生成地形網格
   terrain-tex.png      地形貼圖：R 山影、G 等高線、B 高度、A 陸地遮罩
+  terrain-fallback.webp 靜態替代圖（不支援 WebGL 或偏好減少動態時使用）
   terrain.json         網格尺寸、範圍、各屆舉辦地點的網格座標
 
 用法：pipeline/.venv/bin/python pipeline/tools/build_terrain.py [DEM 路徑]
@@ -110,6 +111,12 @@ def main():
         (hs * 255), (ct * 255), (z / zmax * 255), (land * 255),
     ], axis=-1).astype(np.uint8)
     Image.fromarray(rgba, "RGBA").save(OUT / "terrain-tex.webp", lossless=True, method=6)
+    # 靜態替代圖：夜林配色的山影
+    low, high = np.array([18, 51, 43]), np.array([79, 138, 106])
+    base = low + (high - low) * np.clip(z / zmax / 0.8, 0, 1)[..., None]
+    col = base * (0.35 + hs[..., None] * 0.9) + np.array([124, 245, 180]) * (ct[..., None] * 0.45)
+    fb = np.dstack([np.clip(col, 0, 255), land * 255]).astype(np.uint8)
+    Image.fromarray(fb, "RGBA").save(OUT / "terrain-fallback.webp", quality=72, method=6)
 
     # 2. 網格高度
     zm, landm, _ = read(dem, MESH_W)
@@ -141,7 +148,7 @@ def main():
         "venues": venues,
     }
     (OUT / "terrain.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    for f in ("terrain-tex.webp", "terrain-height.bin", "terrain.json"):
+    for f in ("terrain-tex.webp", "terrain-fallback.webp", "terrain-height.bin", "terrain.json"):
         print(f, (OUT / f).stat().st_size // 1024, "KB")
     print("網格", mw, "×", mh, "；最高", zmax, "m；地點", len(venues))
 

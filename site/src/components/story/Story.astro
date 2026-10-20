@@ -1,8 +1,10 @@
 ---
-// 首頁數據故事（P3：第 0、1、6 章）。
+// 首頁數據故事。章節順序見 lib/story/chapters/index.ts，每段 data-chapter 對應一個章節模組。
 // 沒有 JavaScript、不支援 WebGL 或使用者偏好減少動態時，顯示靜態版本（文字＋SVG 長條圖）；
 // 可以使用時才載入 Three.js，粒子場景接手。
-import { presentations, withBase } from "../../lib/data";
+import fs from "node:fs";
+import path from "node:path";
+import { presentations, conferences, withBase } from "../../lib/data";
 
 const ps = presentations();
 const byYear = new Map<number, { oral: number; poster: number; other: number }>();
@@ -18,10 +20,18 @@ const first = { year: years[0], n: totals[0] };
 const last = { year: years.at(-1)!, n: totals.at(-1)! };
 const firstPosterOver = years.find((y) => { const v = byYear.get(y)!; return v.poster > v.oral; });
 const W = 640, H = 220, bw = W / years.length;
+// 第 2 章：舉辦地點統計與靜態地圖座標
+const confs = conferences().filter((c) => c.site);
+const cities = new Map<string, number>();
+for (const c of confs) if (c.city) cities.set(c.city, (cities.get(c.city) ?? 0) + 1);
+const topCity = [...cities.entries()].sort((a, b) => b[1] - a[1])[0];
+const sites = new Set(confs.map((c) => c.site));
+const terrainMeta = JSON.parse(fs.readFileSync(path.resolve("public/story/terrain.json"), "utf-8"));
+const venues = terrainMeta.venues as { year: number; site: string; u: number; v: number }[];
 const dataUrl = withBase("story-data.json");
 const pageBase = withBase("p/");
 ---
-<section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} aria-label="四十年研討會的數據故事">
+<section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的數據故事">
   <div class="stage" aria-hidden="true">
     <canvas id="story-canvas"></canvas>
     <div class="labels" id="story-labels"></div>
@@ -65,6 +75,24 @@ const pageBase = withBase("p/");
               );
             })}
           </svg>
+        </figure>
+      </div>
+    </article>
+
+    <article class="step s2" data-chapter="terrain">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第二章・走遍臺灣</p>
+        <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
+        <p>1986 年的第一屆在墾丁青年活動中心舉辦。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
+        <p class="small">每一道光柱是一屆研討會，高度是那一屆的發表篇數。<span class="gl-only">滑過光柱看是哪一屆，點一下進入那一屆。</span>2021 年的舉辦地點待確認。</p>
+        <figure class="static-map" aria-label="歷屆舉辦地點地圖">
+          <div class="map-box">
+            <img src={withBase("story/terrain-fallback.webp")} alt="" width="720" height="1353" loading="lazy" />
+            <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              {venues.map((v) => <circle cx={v.u} cy={v.v} r="0.012" />)}
+            </svg>
+          </div>
+          <figcaption class="small">地形：內政部 20 公尺網格數值地形模型（2025），政府資料開放授權條款第一版。</figcaption>
         </figure>
       </div>
     </article>
@@ -116,6 +144,16 @@ const pageBase = withBase("p/");
   .static-chart .p { fill: var(--story-amber); }
   .static-chart text { fill: var(--story-muted); font-family: var(--mono); font-size: 10px; }
   .links a { color: var(--story-text); }
+  .static-map { margin: 24px 0 0; max-width: 300px; }
+  .map-box { position: relative; }
+  .map-box img { width: 100%; height: auto; display: block; }
+  .map-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map-box circle { fill: var(--terrain-sunset, #E8743B); stroke: #FFB547; stroke-width: .003; }
+  .story.webgl .static-map img, .story.webgl .static-map .map-box { display: none; }
+  .story.webgl .step.s2 { min-height: 240vh; align-items: flex-start; }
+  .story.webgl .s2 .panel { position: sticky; top: 15vh; }
+  .story.webgl .s2 .panel > * { max-width: 22rem; }
+  .story.webgl .static-map { margin-top: 8px; }
   .finale { text-align: left; }
 
   /* ===== WebGL 啟用後 ===== */
@@ -141,6 +179,11 @@ const pageBase = withBase("p/");
     .story.webgl .s1 .panel { top: 9vh; }
     .story.webgl .s1 .panel > * { max-width: none; }
     .story.webgl .s1 .panel p:not(.kicker):not(.legend) { display: none; }
+    .story.webgl .steps .s2 .panel { top: 9vh; }
+    .story.webgl .s2 .static-map { display: none; }
+    .story.webgl .s2 .panel > * { max-width: none; }
+    .story.webgl .s2 .panel p:not(.kicker) { display: none; }
+    .story.webgl .s2 h2 { font-size: 2rem; }
     .story.webgl .s1 h2 { font-size: 2rem; }
   }
   /* 故事結束後，夜林漸層到標本紙白 */
@@ -151,6 +194,10 @@ const pageBase = withBase("p/");
   .labels :global(span) { position: absolute; transform: translate(-50%, 0); white-space: pre; text-align: center; line-height: 1.3; }
   .labels :global(span.side) { transform: translate(-100%, -50%); text-align: right; }
   .labels :global(span.gap.side) { transform: translate(0, -50%); text-align: left; }
+  .labels :global(span.venue) {
+    transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); text-shadow: 0 0 6px #0b1f1a, 0 0 2px #0b1f1a;
+    border-bottom: 1px solid rgba(232, 116, 59, .6); padding-bottom: 2px;
+  }
   .labels :global(span.gap) { color: var(--story-amber); opacity: .85; transform: translate(-50%, -100%); }
   .tip {
     position: absolute; z-index: 3; pointer-events: none; max-width: 300px; padding: 10px 12px; border-radius: 8px;
@@ -178,15 +225,17 @@ const pageBase = withBase("p/");
 
   async function start() {
     if (reduce || !webglOK()) return; // 保留靜態版本
-    const [{ createEngine }, { CHAPTERS }, data] = await Promise.all([
+    const [{ createEngine }, { CHAPTERS }, { loadTerrain }, data] = await Promise.all([
       import("../../lib/story/engine"),
       import("../../lib/story/chapters"),
+      import("../../lib/story/chapters/terrain"),
       fetch(story.dataset.src!).then((r) => r.json() as Promise<StoryData>),
     ]);
+    const terrain = await loadTerrain(story.dataset.base!, story.dataset.confBase!);
     // 章節模組與 HTML 段落一一對應
     const steps = CHAPTERS.map((c) => story.querySelector<HTMLElement>(`[data-chapter="${c.id}"]`)!);
     story.classList.add("webgl");
-    const eng = createEngine(canvas, data, CHAPTERS);
+    const eng = createEngine(canvas, data, CHAPTERS, { terrain });
     const stage = canvas.parentElement!;
     const size = () => eng.resize(stage.clientWidth, stage.clientHeight);
     size();
@@ -222,6 +271,15 @@ const pageBase = withBase("p/");
         labelKey = key;
       }
       items.forEach((l, i) => { labelEls[i].style.left = `${l.x}px`; labelEls[i].style.top = `${l.y}px`; });
+      // 標籤互相重疊時，只留下先出現的（章節模組依重要性排序）
+      const placed: DOMRect[] = [];
+      for (const el of labelEls) {
+        el.style.visibility = "visible";
+        const r = el.getBoundingClientRect();
+        if (placed.some((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)) {
+          el.style.visibility = "hidden";
+        } else placed.push(r);
+      }
     }
 
     // 滑鼠：視差、懸停、點擊
@@ -235,7 +293,7 @@ const pageBase = withBase("p/");
     story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
     story.addEventListener("click", (e) => {
       if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button")) return;
-      location.href = `${story.dataset.pageBase}${data.id[hover]}/`;
+      location.href = eng.tip(hover)?.href ?? `${story.dataset.pageBase}${data.id[hover]}/`;
     });
 
     function updateHover() {
@@ -250,9 +308,10 @@ const pageBase = withBase("p/");
       story.style.cursor = i >= 0 ? "pointer" : "";
       if (i < 0) { tip.hidden = true; return; }
       tip.innerHTML = "";
+      const custom = eng.tip(i);
       const small = document.createElement("small");
-      small.textContent = `${data.years[data.y[i]]}・${TYPE[data.t[i]]}`;
-      tip.append(small, document.createTextNode(data.title[i]));
+      small.textContent = custom ? custom.kicker : `${data.years[data.y[i]]}・${TYPE[data.t[i]]}`;
+      tip.append(small, document.createTextNode(custom ? custom.text : data.title[i]));
       tip.hidden = false;
       const w = tip.offsetWidth, h = tip.offsetHeight;
       tip.style.left = `${Math.min(px + 14, stage.clientWidth - w - 8)}px`;

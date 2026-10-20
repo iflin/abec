@@ -2,6 +2,7 @@
 // （段落的 data-chapter 必須與 id 相同、順序一致）。
 import { cloud } from "./cloud";
 import { growth } from "./growth";
+import { terrain } from "./terrain";
 import { finale } from "./finale";
 
-export const CHAPTERS = [cloud, growth, finale];
+export const CHAPTERS = [cloud, growth, terrain, finale];

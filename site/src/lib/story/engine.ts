@@ -4,7 +4,7 @@
 // 捲動時在「目前章節」與「下一章」兩種排列之間插值。換章時只把兩組排列寫進 from／to 緩衝區，
 // 所以章節數量不受著色器限制（取代原本寫死 A→B→C 三組屬性的做法）。
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, PerspectiveCamera, Points, Scene,
+  AdditiveBlending, NormalBlending, BufferAttribute, BufferGeometry, PerspectiveCamera, Points, Scene,
   ShaderMaterial, Vector3, WebGLRenderer,
 } from "three";
 
@@ -19,7 +19,14 @@ export type Layout = {
   jitter: number;
   /** 粒子整體亮度（0–1），讓背景星塵可以變暗。 */
   alpha?: Float32Array;
+  /** 進入這個排列時每顆粒子的出場順序（0 先、1 後）；省略時隨機。 */
+  delay?: Float32Array;
+  /** 混色方式：預設疊加（發光感）；有地形等實體背景時用一般混色，顏色才不會過曝。 */
+  blend?: "additive" | "normal";
 };
+
+/** 滑鼠提示：文字與點擊後前往的網址。 */
+export type Tip = { kicker: string; text: string; href: string };
 
 export type CameraPose = { pos: [number, number, number]; target: [number, number, number] };
 export type LabelAnchor = { text: string; at: [number, number, number]; cls?: string };
@@ -36,6 +43,8 @@ export type Ctx = {
   portrait: boolean;
   seed: Float32Array;
   rng: (seed: number) => () => number;
+  /** 章節需要的預先載入資料（例如地形），由 Story.astro 載入後傳入。 */
+  assets: Record<string, any>;
 };
 
 export interface Chapter {
@@ -47,6 +56,8 @@ export interface Chapter {
   /** 章節自己的 3D 物件（地形、連線等）；progress：0 = 完全不在、1 = 完全在這一章。 */
   attach?(scene: Scene, ctx: Ctx): void;
   update?(presence: number, time: number, ctx: Ctx): void;
+  /** 滑過粒子時的提示；省略時顯示該篇題目。 */
+  tip?(i: number, ctx: Ctx): Tip | null;
 }
 
 // 預設色（依發表形式：0 口頭、1 海報、2 專題演講、3 形式未定）
@@ -68,6 +79,7 @@ const vertex = /* glsl */ `
   attribute float aFrom;
   attribute float aTo;
   attribute float aSeed;
+  attribute float aDelay;
   attribute float aIndex;
   uniform float uMix;
   uniform float uTime;
@@ -81,7 +93,7 @@ const vertex = /* glsl */ `
   varying float vAlpha;
   float ease(float x) { return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0; }
   void main() {
-    float m = ease(clamp((uMix - aSeed * 0.4) / 0.6, 0.0, 1.0));
+    float m = ease(clamp((uMix - aDelay * 0.4) / 0.6, 0.0, 1.0));
     vec3 p = mix(pFrom, pTo, m);
     float amp = mix(uJitterFrom, uJitterTo, m);
     p += amp * vec3(sin(uTime * 0.25 + aSeed * 40.0), cos(uTime * 0.2 + aSeed * 31.0), sin(uTime * 0.15 + aSeed * 17.0));
@@ -121,7 +133,7 @@ export function rng(seed: number) {
   };
 }
 
-export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapters: Chapter[]) {
+export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapters: Chapter[], assets: Record<string, any> = {}) {
   const N = data.id.length;
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
@@ -148,6 +160,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   for (const [k, v] of Object.entries(A)) geo.setAttribute(k, v);
   geo.setAttribute("position", A.pFrom);
   geo.setAttribute("aSeed", new BufferAttribute(seed, 1));
+  const delay = new BufferAttribute(new Float32Array(seed), 1);
+  geo.setAttribute("aDelay", delay);
   geo.setAttribute("aIndex", new BufferAttribute(index, 1));
 
   const uniforms = {
@@ -163,7 +177,7 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   points.renderOrder = 10;
   scene.add(points);
 
-  const ctx: Ctx = { data, N, W: 1, H: 1, visW: 1, visH: 1, portrait: false, seed, rng };
+  const ctx: Ctx = { data, N, W: 1, H: 1, visW: 1, visH: 1, portrait: false, seed, rng, assets };
   let layouts: Layout[] = [];
   let poses: CameraPose[] = [];
   let anchors: LabelAnchor[][] = [];
@@ -190,6 +204,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     (A.cTo.array as Float32Array).set(lb.colors ?? baseColor);
     (A.aFrom.array as Float32Array).set(la.alpha ?? ones);
     (A.aTo.array as Float32Array).set(lb.alpha ?? ones);
+    (delay.array as Float32Array).set(lb.delay ?? seed);
+    delay.needsUpdate = true;
     for (const v of Object.values(A)) v.needsUpdate = true;
     uniforms.uSizeFrom.value = la.size; uniforms.uSizeTo.value = lb.size;
     uniforms.uJitterFrom.value = la.jitter; uniforms.uJitterTo.value = lb.jitter;
@@ -228,6 +244,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     uniforms.uTime.value = time;
     uniforms.uHover.value = hover;
     uniforms.uFade.value = fade;
+    const blend = layouts[Math.round(pos)]?.blend === "normal" ? NormalBlending : AdditiveBlending;
+    if (mat.blending !== blend) { mat.blending = blend; mat.needsUpdate = true; }
     // 鏡頭：兩章姿勢之間平滑插值，加上一點滑鼠視差
     const e = smooth(mix);
     tmpA.set(...poses[k].pos).lerp(tmpB.set(...poses[next].pos), e);
@@ -247,7 +265,7 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   function currentPos(i: number, out: Vector3) {
     const { k, next, mix } = pair();
     const la = layouts[k], lb = layouts[next];
-    const m = ease(clamp01((mix - seed[i] * 0.4) / 0.6));
+    const m = ease(clamp01((mix - (lb.delay ?? seed)[i] * 0.4) / 0.6));
     const amp = la.jitter + (lb.jitter - la.jitter) * m;
     const t = uniforms.uTime.value, sd = seed[i];
     out.set(
@@ -291,8 +309,14 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     return { items, opacity };
   }
 
+  /** 目前最接近的章節對粒子 i 的提示。 */
+  function tip(i: number): Tip | null {
+    const c = chapters[Math.round(pos)];
+    return c.tip ? c.tip(i, ctx) : null;
+  }
+
   return {
-    resize, render, pick, labels, ctx,
+    resize, render, pick, labels, tip, ctx, scene, camera,
     pointer(nx: number, ny: number) { mx = nx; my = ny; },
     /** 章節位置（給標籤、提示框使用）。 */
     get position() { return pos; },
