@@ -1,8 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
-import { presentations, withBase } from "../lib/data";
+import { presentations, withBase, hasAbstract } from "../lib/data";
 const ps = presentations();
-const withAbs = ps.filter((p) => p.abstract).length;
+const withAbs = ps.filter(hasAbstract).length;
 ---
 <Base title="關於資料" active="about">
   <article class="wrap measure about">
@@ -15,15 +15,17 @@ const withAbs = ps.filter((p) => p.abstract).length;
 
     <h2>資料品質標示</h2>
     <dl class="legend">
-      <dt><span class="tag q-original">原始檔轉出</span></dt><dd>由原始摘要集或議程重新轉出，並與人工整理比對過。</dd>
+      <dt><span class="tag q-original">原稿轉出</span></dt><dd>由原始摘要集或議程的文字直接轉出，並與過去的人工整理逐筆比對。頁面上可對照原稿頁面圖。</dd>
+      <dt><span class="tag q-ocr">OCR 摘要</span></dt><dd>題目與作者沿用人工整理；摘要由掃描辨識（OCR）而來，可能有錯字，請以原稿為準。</dd>
       <dt><span class="tag q-manual">人工整理</span></dt><dd>沿用過去人工整理的資料，已做格式統一與明顯錯字修正，尚未與原始檔比對。</dd>
-      <dt><span class="tag q-parsed">自動解析</span></dt><dd>由摘要集自動解析，尚未逐筆校對。</dd>
     </dl>
+    <p class="muted"><small>原稿頁面圖中的 email、電話與通訊地址已遮蔽。</small></p>
 
     <h2>已知缺漏</h2>
     <ul>
       <li>1987–1992、2019–2020、2022–2025 年的資料尚未取得。</li>
-      <li>2002–2008、2010、2013–2015 年目前只有題目，沒有摘要。</li>
+      <li>2002–2008、2010、2013–2015 年目前只有題目，沒有摘要；1993–2001 年的掃描摘要整理中。</li>
+      <li>2021 年各場次的組別名稱與會議日期待確認。</li>
       <li>同一位研究者的不同寫法（例如中英文名）尚未合併。</li>
     </ul>
     <p>如果您保存有這些年份的議程或摘要集，或發現資料錯誤，歡迎<a href="mailto:if.lin87048@gmail.com?subject=動行資料庫">與我們聯絡</a>。每一篇的頁面下方也有「回報這一筆資料」的連結。</p>

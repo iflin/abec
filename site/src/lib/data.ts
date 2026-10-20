@@ -4,7 +4,7 @@ import path from "node:path";
 
 const DATA_DIR = path.resolve(process.cwd(), "../data");
 
-export type Author = { name: string; presenter: boolean };
+export type Author = { name: string; presenter: boolean; affil?: number[]; corresponding?: boolean };
 export type Presentation = {
   id: string;
   year: number;
@@ -21,9 +21,17 @@ export type Presentation = {
   affiliation: string | null;
   species: string[];
   abstract: string | null;
+  abstract_en?: string | null;
   keywords?: string[];
-  source_level?: "original" | "manual";
-  abstract_level?: string;
+  keywords_en?: string[];
+  affiliations?: string[];
+  authors_en?: Author[];
+  source_level?: "original" | "manual+ocr_abstract" | "manual";
+  abstract_level?: "digital" | "ocr" | "none";
+  source_original?: { file: string; page: number | string } | null;
+  page_images?: string[];
+  ocr_suspects?: unknown[];
+  merged_ids?: string[];
   flags: string[];
   source: { file: string; sheet?: string; row: number };
 };
@@ -58,13 +66,24 @@ export const TYPE_LABEL: Record<Presentation["type"], string> = {
 };
 export const TYPE_ORDER: Presentation["type"][] = ["keynote", "oral", "poster", "unknown"];
 
-// 資料品質：P4／P8 會在紀錄上加 source_level；尚未比對原始檔的都是「人工整理」。
-export function quality(p: Presentation): { key: string; label: string; hint: string } {
+// 資料品質標籤（依 pipeline 的 source_level／abstract_level）
+export type Quality = { key: "original" | "ocr" | "manual"; label: string; hint: string };
+export function quality(p: Presentation): Quality {
   if (p.source_level === "original")
-    return { key: "original", label: "原始檔轉出", hint: "由原始摘要集或議程重新轉出" };
-  if (p.year === 2026)
-    return { key: "parsed", label: "自動解析", hint: "由摘要集自動解析，尚未逐筆校對" };
+    return { key: "original", label: "原稿轉出", hint: "由原始摘要集或議程的文字直接轉出，並與人工整理比對過" };
+  if (p.source_level === "manual+ocr_abstract")
+    return { key: "ocr", label: "OCR 摘要", hint: "題目與作者沿用人工整理；摘要由掃描辨識（OCR）而來，可能有錯字" };
   return { key: "manual", label: "人工整理", hint: "沿用過去人工整理的資料，尚未與原始檔比對" };
+}
+
+export const hasAbstract = (p: Presentation) => !!(p.abstract || p.abstract_en);
+
+// 原稿頁面圖網址：pipeline 設了 R2 base_url 時是完整網址；
+// 否則是相對於 data/ 的路徑，只有本機有 data/pages/ 時才會（由 scripts/copy-pages.mjs）複製進網站。
+const LOCAL_PAGES = fs.existsSync(path.join(DATA_DIR, "pages"));
+export function pageImages(p: Presentation): string[] {
+  return (p.page_images ?? []).flatMap((u) =>
+    /^https?:\/\//.test(u) ? [u] : LOCAL_PAGES && fs.existsSync(path.join(DATA_DIR, u)) ? [withBase(u)] : []);
 }
 
 export const authorNames = (p: Presentation) => p.authors.map((a) => a.name).join("、");

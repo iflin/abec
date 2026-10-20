@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist && node scripts/copy-legacy.mjs",
+    "build": "astro build && pagefind --site dist && node scripts/copy-legacy.mjs && node scripts/copy-pages.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

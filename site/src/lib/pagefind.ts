@@ -57,9 +57,8 @@ export function resultHTML(d: PFData, opts: { excerpt?: boolean } = {}): string 
     m.type ? `<span class="tag type">${esc(m.type)}</span>` : "",
     m.quality ? `<span class="tag q-${esc(m.qkey || "manual")}">${esc(m.quality)}</span>` : "",
   ].join("");
-  // 摘錄可能夾帶中文雙字索引代碼（g + 十六進位），先移除；剩下太短就不顯示
-  const clean = (d.excerpt || "").replace(/(<mark>)?\bg[0-9a-f]{4,10}\b(<\/mark>)?/g, "").replace(/\s{2,}/g, " ").trim();
-  const ex = opts.excerpt && m.abs && clean.replace(/<[^>]+>/g, "").length > 12 ? `<div class="meta excerpt">${clean}</div>` : "";
+  // Pagefind 的摘錄會夾帶中文雙字索引代碼，因此改用建置時寫入的摘要開頭（meta.abs）
+  const ex = opts.excerpt && m.abs ? `<div class="meta excerpt">${esc(m.abs)}⋯</div>` : "";
   return `<li class="result">
     <a class="t" href="${esc(d.url)}">${esc(m.title || "")}</a>
     <div class="meta"><span class="mono">${esc(m.year || "")}</span><span>${esc(m.authors || "")}</span>${tags}</div>

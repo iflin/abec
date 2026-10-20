@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import {
   presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, withBase, cjkGrams,
-  type Presentation,
+  hasAbstract, pageImages, type Presentation,
 } from "../../lib/data";
 
 export function getStaticPaths() {
@@ -31,8 +31,16 @@ const related = presentations()
 const date = conf?.dates?.length
   ? conf.dates.length > 1 ? `${conf.dates[0]} – ${conf.dates[conf.dates.length - 1]}` : conf.dates[0]
   : null;
-const grams = cjkGrams([p.title, authorNames(p), p.affiliation ?? "", p.species.join(" "), p.session ?? "", (p.keywords ?? []).join(" ")].join(" "));
-const paragraphs = p.abstract ? p.abstract.split(/\n\n+/) : [];
+const grams = cjkGrams([p.title, authorNames(p), p.affiliation ?? "", p.species.join(" "), p.session ?? "",
+  (p.keywords ?? []).join(" "), p.abstract ?? ""].join(" "));
+const paras = (t?: string | null) => (t ? t.split(/\n+/).map((x) => x.trim()).filter(Boolean) : []);
+const absZh = paras(p.abstract);
+const absEn = paras(p.abstract_en);
+const affils = p.affiliations?.length ? p.affiliations : null;
+const showSup = !!affils && affils.length > 1 && p.authors.some((a) => a.affil?.length);
+const images = pageImages(p);
+const src = p.source_original;
+const damaged = p.flags.includes("abstract_damaged_in_source");
 const missingBook = p.year >= 2002 && p.year <= 2015 && ![2009, 2011, 2012].includes(p.year);
 const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一屆的摘要集尚未取得，歡迎提供。" : "摘要整理中。"}`;
 const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
@@ -51,19 +59,50 @@ const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
         <p class="authors">
           {p.authors.map((a, i) => (
             <>{i > 0 && "、"}<span class={a.presenter ? "presenter" : undefined}
-              title={a.presenter ? "報告者" : undefined}>{a.name}</span></>
+              title={[a.presenter && "報告者", a.corresponding && "通訊作者"].filter(Boolean).join("、") || undefined}>{a.name}</span>{
+              showSup && a.affil?.length ? <sup>{a.affil.join(",")}</sup> : null}{a.corresponding ? <sup class="corr" aria-label="通訊作者">*</sup> : null}</>
           ))}
           {p.authors.length === 0 && <span class="muted">（作者資料缺漏）</span>}
         </p>
-        {p.affiliation && <p class="affil muted">{p.affiliation}</p>}
+        {p.authors_en?.length ? <p class="authors-en muted">{p.authors_en.map((a) => a.name).join(", ")}</p> : null}
+        {affils
+          ? <ol class="affils muted" class:list={[{ single: affils.length === 1 }]}>{affils.map((x) => <li>{x}</li>)}</ol>
+          : p.affiliation && <p class="affil muted">{p.affiliation}</p>}
+        {p.authors.some((a) => a.presenter || a.corresponding) && (
+          <p class="legend-note muted" data-pagefind-ignore><small>
+            {p.authors.some((a) => a.presenter) && <><span class="presenter">底線</span>為報告者</>}
+            {p.authors.some((a) => a.presenter) && p.authors.some((a) => a.corresponding) && "；"}
+            {p.authors.some((a) => a.corresponding) && "＊為通訊作者"}
+          </small></p>
+        )}
 
         <section class="abstract" aria-labelledby="abs-h">
           <h2 id="abs-h">摘要</h2>
-          {p.abstract
-            ? paragraphs.map((para) => <p>{para}</p>)
-            : <p class="muted empty" data-pagefind-ignore>{noAbstract}</p>}
+          {damaged && <p class="warn" data-pagefind-ignore>原始摘要集中這一篇的文字有缺損，以下內容可能不完整，請對照原稿頁面圖。</p>}
+          {q.key === "ocr" && hasAbstract(p) && <p class="warn" data-pagefind-ignore>這篇摘要由掃描辨識（OCR）而來，可能有錯字。</p>}
+          {absZh.map((para) => <p>{para}</p>)}
           {p.keywords?.length ? <p class="kw"><span class="muted">關鍵字：</span>{p.keywords.join("、")}</p> : null}
+          {absEn.length > 0 && (
+            <div class="abs-en" lang="en">
+              {absZh.length > 0 && <h3>Abstract</h3>}
+              {absEn.map((para) => <p>{para}</p>)}
+              {p.keywords_en?.length ? <p class="kw"><span class="muted">Keywords: </span>{p.keywords_en.join(", ")}</p> : null}
+            </div>
+          )}
+          {!hasAbstract(p) && <p class="muted empty" data-pagefind-ignore>{noAbstract}</p>}
         </section>
+
+        {images.length > 0 && (
+          <section class="pages" aria-labelledby="pg-h" data-pagefind-ignore>
+            <h2 id="pg-h">原稿</h2>
+            <p class="muted"><small>{src ? `${src.file}${typeof src.page === "number" ? `，第 ${src.page} 頁` : ""}` : "原始摘要集"}・聯絡資訊已遮蔽・點圖可放大</small></p>
+            {images.map((u, i) => (
+              <a href={u} target="_blank" rel="noopener" class="page">
+                <img src={u} alt={`原稿第 ${i + 1} 頁：${p.title}`} loading="lazy" decoding="async" width="1240" height="1754" />
+              </a>
+            ))}
+          </section>
+        )}
 
         <p class="report" data-pagefind-ignore>
           發現錯誤？<a href={`mailto:if.lin87048@gmail.com?subject=${reportSubject}`}>回報這一筆資料</a>
@@ -83,7 +122,10 @@ const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
           <dt>資料品質</dt>
           <dd><span class={`tag q-${q.key}`}>{q.label}</span><br /><small class="muted">{q.hint}</small></dd>
           <dt>資料來源</dt>
-          <dd><small class="mono muted">{p.source.file}{p.source.row ? ` 第 ${p.source.row} 列` : ""}</small></dd>
+          <dd><small class="mono muted">
+            {src ? <>{src.file}{typeof src.page === "number" ? ` p.${src.page}` : ""}</> : <>{p.source.file}{p.source.row ? ` 第 ${p.source.row} 列` : ""}</>}
+          </small></dd>
+          {images.length > 0 && <dd><a href="#pg-h"><small>看原稿頁面圖 ↓</small></a></dd>}
         </dl>
         <div class="cite">
           <p class="muted"><small>引用格式</small></p>
@@ -114,10 +156,11 @@ const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
     <span hidden data-pagefind-meta={`type:${TYPE_LABEL[p.type]}`}></span>
     <span hidden data-pagefind-meta={`quality:${q.label}`}></span>
     <span hidden data-pagefind-meta={`qkey:${q.key}`}></span>
-    {p.abstract && <span hidden data-pagefind-meta="abs:1"></span>}
+    {hasAbstract(p) && <span hidden data-pagefind-meta={`abs:${(absZh[0] ?? absEn[0] ?? "").slice(0, 90)}`}></span>}
     <span hidden data-pagefind-filter={`year:${p.year}`}></span>
     <span hidden data-pagefind-filter={`type:${TYPE_LABEL[p.type]}`}></span>
-    <span hidden data-pagefind-filter={`abstract:${p.abstract ? "有摘要" : "僅題目"}`}></span>
+    <span hidden data-pagefind-filter={`abstract:${hasAbstract(p) ? "有摘要" : "僅題目"}`}></span>
+    <span hidden data-pagefind-filter={`quality:${q.label}`}></span>
     <span hidden data-pagefind-sort={`year:${p.year}`}></span>
     <!-- 中文雙字索引：給搜尋引擎用，畫面與螢幕閱讀器都不顯示 -->
     <div class="grams" aria-hidden="true">{p.species.join(" ")} {p.session} {grams}</div>
@@ -133,7 +176,23 @@ const reportSubject = encodeURIComponent(`資料勘誤：${p.id}`);
   .title-en { font-family: var(--serif); font-style: italic; color: var(--text-2); font-size: 1.1rem; }
   .authors { font-size: 1.05rem; margin: 20px 0 4px; }
   .presenter { text-decoration: underline; text-decoration-color: var(--tag); text-underline-offset: 4px; }
-  .affil { font-size: .95rem; }
+  .affil, .affils { font-size: .92rem; }
+  .affils { padding-left: 1.4em; margin: 6px 0 0; }
+  .affils.single { list-style: none; padding-left: 0; }
+  .authors sup { font-size: .68em; color: var(--text-2); margin-left: 1px; }
+  .authors sup.corr { color: var(--tag); }
+  .authors-en { font-size: .92rem; margin: 0; }
+  .legend-note { margin: 8px 0 0; }
+  .warn { font-size: .9rem; color: var(--tag); background: var(--tag-bg); padding: 8px 12px; border-radius: var(--radius); }
+  .kw { font-size: .93rem; }
+  .abs-en { margin-top: 28px; }
+  .abs-en h3 { font-family: var(--sans); font-size: .9rem; letter-spacing: .1em; color: var(--text-2); }
+  .abs-en p { text-align: left; }
+  .pages { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .pages h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
+  .page { display: block; margin-top: 14px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
+  .page img { display: block; width: 100%; height: auto; }
+  :global([data-theme="dark"]) .page img { filter: brightness(.88); }
   .abstract { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
   .abstract h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
   .abstract p { text-align: justify; }

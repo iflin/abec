@@ -113,7 +113,7 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 .tag.type { background: var(--accent-bg); color: var(--text); }
 .tag.q-manual { border: 1px solid var(--line); color: var(--text-2); }
 .tag.q-original { background: var(--accent-bg); color: var(--text); }
-.tag.q-parsed { background: var(--tag-bg); color: var(--tag); }
+.tag.q-ocr { background: var(--tag-bg); color: var(--tag); }
 .tag.flag { background: var(--tag-bg); color: var(--tag); }
 
 /* 列表 */
@@ -123,6 +123,7 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 .result .t { font-family: var(--serif); font-size: 1.08rem; line-height: 1.55; font-weight: 700; text-decoration: none; display: block; }
 .result .t:hover { color: var(--accent); }
 .result .meta { font-size: .88rem; color: var(--text-2); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.result .excerpt { display: block; color: var(--text-2); font-size: .86rem; line-height: 1.6; margin-top: 6px; }
 .result mark { background: var(--accent-bg); color: inherit; border-radius: 2px; }
 
 .btn {

@@ -35,6 +35,12 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
             <label class="check"><input type="checkbox" name="abstract" value="有摘要" /> 只顯示有摘要<span class="c mono" data-count-abs="有摘要"></span></label>
           </fieldset>
           <fieldset>
+            <legend>資料品質</legend>
+            {["原稿轉出", "OCR 摘要", "人工整理"].map((t) => (
+              <label class="check"><input type="checkbox" name="quality" value={t} /> {t}<span class="c mono" data-count-q={t}></span></label>
+            ))}
+          </fieldset>
+          <fieldset>
             <legend>排序</legend>
             <select id="sort" aria-label="排序方式">
               <option value="rel">相關性</option>
@@ -102,15 +108,20 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     const el = document.querySelector<HTMLInputElement>(`input[name=type][value="${CSS.escape(t)}"]`);
     if (el) el.checked = true;
   });
+  params.getAll("quality").forEach((t) => {
+    const el = document.querySelector<HTMLInputElement>(`input[name=quality][value="${CSS.escape(t)}"]`);
+    if (el) el.checked = true;
+  });
   if (params.get("abstract")) document.querySelector<HTMLInputElement>("input[name=abstract]")!.checked = true;
   sort.value = params.get("sort") ?? (q.value ? "rel" : "new");
 
   function state() {
     const types = [...document.querySelectorAll<HTMLInputElement>("input[name=type]:checked")].map((e) => e.value);
     const abs = document.querySelector<HTMLInputElement>("input[name=abstract]")!.checked;
+    const quality = [...document.querySelectorAll<HTMLInputElement>("input[name=quality]:checked")].map((e) => e.value);
     let a = allYears.indexOf(yFrom.value), b = allYears.indexOf(yTo.value);
     if (a > b) [a, b] = [b, a];
-    return { query: q.value.trim(), years: allYears.slice(a, b + 1), types, abs, sort: sort.value };
+    return { query: q.value.trim(), years: allYears.slice(a, b + 1), types, abs, quality, sort: sort.value };
   }
 
   function syncURL(s: ReturnType<typeof state>) {
@@ -120,6 +131,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     if (s.years.at(-1) !== allYears.at(-1)) p.set("to", s.years.at(-1)!);
     s.types.forEach((t) => p.append("type", t));
     if (s.abs) p.set("abstract", "1");
+    s.quality.forEach((t) => p.append("quality", t));
     if (s.sort !== (s.query ? "rel" : "new")) p.set("sort", s.sort);
     history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
   }
@@ -147,6 +159,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     const filters: Record<string, unknown> = { year: { any: s.years } };
     if (s.types.length) filters.type = { any: s.types };
     if (s.abs) filters.abstract = "有摘要";
+    if (s.quality.length) filters.quality = { any: s.quality };
     const opts: Record<string, unknown> = { filters };
     if (s.sort === "new" || (!s.query && s.sort === "rel")) opts.sort = { year: "desc" };
     if (s.sort === "old") opts.sort = { year: "asc" };
@@ -167,6 +180,10 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     const af = res.filters?.abstract ?? {};
     document.querySelectorAll<HTMLElement>("[data-count-abs]").forEach((el) => {
       el.textContent = String(af[el.dataset.countAbs!] ?? 0);
+    });
+    const qf = res.filters?.quality ?? {};
+    document.querySelectorAll<HTMLElement>("[data-count-q]").forEach((el) => {
+      el.textContent = String(qf[el.dataset.countQ!] ?? 0);
     });
     await showMore();
   }
