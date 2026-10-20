@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
 from abec import (conferences, config, corrections, crosscheck, dedupe, export, master, pages,  # noqa: E402
-                  privacy, reparse, triage, y2026)
+                  people, privacy, reparse, taxa, topics, triage, y2026)
 
 FLAG_LABELS = {
     "type_from_registration_form": "發表形式只有報名意願（2018）",
@@ -256,7 +256,16 @@ def main():
     if pii:
         print(f"已移除個資 {sum(pii.values())} 處：{', '.join(sorted(pii))}")
 
+    # 分類群、主題、研究者（自動推定，見 pipeline/abec/taxa.py、topics.py、people.py）
+    tstat = taxa.run(recs)
+    pstat_topics = topics.run(recs)
+    persons, merge_review, pstat = people.run(recs)
+    print(f"分類群 {tstat['tagged']}/{len(recs)}；主題 {pstat_topics['tagged']}/{len(recs)}；"
+          f"研究者 {pstat['people']} 位（中英文對應 {pstat['zh_en_links']}、一字之差合併 {pstat['one_char_merged']}）")
+
     out.mkdir(parents=True, exist_ok=True)
+    (out / "people.json").write_text(json.dumps(persons, ensure_ascii=False), encoding="utf-8")
+    write_csv(review_dir / "people_merge.csv", merge_review)
     site_url = (cfg.get("site") or {}).get("url", "")
     n_pub = export.run(recs, out / "public", site_url)
     print(f"公開詮釋資料 {n_pub} 筆 → {out / 'public'}")

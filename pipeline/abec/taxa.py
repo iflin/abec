@@ -1,0 +1,137 @@
+"""分類群標註（D1）：依題目、關鍵字（必要時摘要開頭）判斷研究對象的分類群。
+
+規則式、可重跑。一篇可以有多個分類群（例如「植物與傳粉昆蟲」）；
+taxa_primary 取題目中最早出現的那一個。比不到的不硬猜，留給「未標註」。
+"""
+
+from __future__ import annotations
+
+import re
+
+# 顯示順序與名稱
+GROUPS = {
+    "bird": "鳥類",
+    "mammal": "哺乳類",
+    "reptile": "爬行類",
+    "amphibian": "兩棲類",
+    "fish": "魚類",
+    "insect": "昆蟲",
+    "invertebrate": "其他無脊椎動物",
+    "plant": "植物",
+    "other": "微生物與其他",
+}
+
+# 例外詞先處理：這些詞含有會誤判的字，直接指定分類群（或 None 表示忽略）
+EXCEPTIONS: list[tuple[str, str | None]] = [
+    # 地名、棲地名：不是研究對象
+    (r"龜山島|龜山|竹圍|竹北|竹東|竹山|竹崎|新竹|鳥松|鷺鷥潭|黑面琵鷺保護區|琵鷺保護區|紅樹林|稻田|魚池鄉|鹿港|鹿野|鳳山|雞籠|猴硐|熊空|蛇窯", None),
+    (r"琵琶鼠|鼠魚|狗母魚|吳郭魚|鱂|鯰", "fish"),
+    (r"[微短長]?鰭烏賊|軟絲|槍烏賊|鎖管|招潮|和尚蟹|海蜷|多毛類|底泥動物|底棲動物|大型底棲", "invertebrate"),
+    (r"步行蟲|隱翅蟲|叩頭蟲", "insect"), (r"齧齒", "mammal"), (r"澤蘭", "plant"),
+    (r"鱷魚|鱷", "reptile"), (r"鯨魚|鯨|海豚|白海豚|鼠海豚|儒艮", "mammal"),
+    (r"章魚|魷魚|墨魚|烏賊|鮑魚|魚蝨|魚虱", "invertebrate"), (r"衣魚|蠹魚|石蛃", "insect"),
+    (r"娃娃魚|山椒魚", "amphibian"), (r"蝦虎|鰕虎|蝦虎魚", "fish"),
+    (r"蛇尾|海蛇尾|陽遂足", "invertebrate"), (r"蛇鵰|蛇鷲|蛇雕", "bird"),
+    (r"鼠婦|潮蟲", "invertebrate"), (r"雞母蟲", "insect"), (r"樹蛙", "amphibian"),
+    (r"龜殼花", "reptile"), (r"海龜|陸龜|澤龜|箱龜|食蛇龜|鱉", "reptile"),
+    (r"鳥巢蕨|鳥榕", "plant"), (r"鳥類相|鳥類群聚|水鳥|猛禽|鳥類", "bird"),
+    (r"寄生蟲|線蟲|吸蟲|絛蟲|渦蟲|扁蟲|蛔蟲|蟯蟲|輪蟲|蚯蚓|水蛭|沙蠶|星蟲", "invertebrate"),
+    (r"共生藻", "other"), (r"植物園|動植物|動物園", None), (r"青竹絲", "reptile"), (r"竹節蟲", "insect"),
+    (r"石虎|雲豹|水獺|獺", "mammal"), (r"魚塭|漁業|漁港|漁民|漁村", "fish"),
+]
+
+PATTERNS: list[tuple[str, str]] = [
+    # 鳥類
+    # 單字：只放「看到就一定是鳥」的字（多字鳥名寫在下一行，避免字元集合把「畫眉」拆成「畫」「眉」）
+    (r"[䴉鳥鵐鶯鷺鴞雀鴉鷹鴿鷸鴴鶇鵯鶲鵑鷗鴨鵝雁鶴鸛鷲鵰隼鷴雉鶉鴒鶺鵪鷚鵲鶥鸚鵡鸕鷀鵜鶘鷦鷯]", "bird"),
+    (r"燕鷗|家燕|洋燕|雨燕|燕子|翠鳥|啄木鳥|夜鷹|繡眼|畫眉|藍鵲|八色鳥|冠羽|琵鷺|伯勞|大冠鷲|藪鳥|山雀|柳鶯|雞(?!母蟲)|雛鳥|鳴禽|候鳥", "bird"),
+    # 哺乳類
+    (r"獼猴|猴|猿|蝙蝠|蝠|鼠(?!婦)|鼩|鼴|松鼠|飛鼠|鹿|羌|水鹿|山羌|黑熊|熊|貂|鼬|獾|獴|穿山甲|山豬|野豬|豬|狐|貓|犬|狗|兔|牛|羊|海獅|海豹|哺乳", "mammal"),
+    # 爬行類
+    (r"蛇|蜥|壁虎|守宮|石龍子|蜓蜥|草蜥|攀蜥|龍蜥|龜|鱉|爬行|爬蟲", "reptile"),
+    # 兩棲類
+    (r"蛙|蟾蜍|蟾|蠑螈|兩棲|蝌蚪", "amphibian"),
+    # 魚類
+    (r"魚|鯛|鯉|鰻|鯊|鱸|鮭|鱒|鮪|鯖|鯽|鯰|鱧|鬥魚|鯔|鰕|鮨|鰓|仔稚魚|魚類", "fish"),
+    # 昆蟲
+    (r"昆蟲|蝶|蛾|蜂|蟻|蚊|蠅|蟬|甲蟲|鍬形|金龜|天牛|象鼻蟲|螢|蜻蜓|蜓|蟌|蟋蟀|螽|蝗|竹節蟲|螳螂|椿象|蝽|蚜|介殼蟲|薊馬|白蟻|蟑螂|蠊|瓢蟲|跳蟲|毛蟲|幼蟲|果蠅|搖蚊|蚋|虻|水生昆蟲|蜉蝣|石蠅|石蛾|蝨|蚤", "insect"),
+    # 其他無脊椎動物
+    (r"蜘蛛|蛛|蠍|蟎|蜱|蜈蚣|馬陸|蟹|蝦|寄居蟹|藤壺|橈足|端足|等足|甲殼|螺|貝|蛤|牡蠣|蚵|蝸牛|蛞蝓|軟體動物|珊瑚|海葵|水母|海綿|海膽|海參|海星|苔蘚蟲|無脊椎|底棲生物|浮游動物|水蚤|輪蟲|鱟", "invertebrate"),
+    # 植物
+    (r"植物|植群|植被|種子|花粉|開花|花朵|花蜜|果實|苔蘚|蕨|藻(?!類共生)|草本|木本|竹|蘭花|蘭科|榕|樹種|樹木|喬木|灌木|葉片|樹冠|樹皮|禾草|雜草|作物|水稻", "plant"),
+    # 微生物與其他
+    (r"真菌|菌根|細菌|微生物|病毒|壺菌|病原|黴菌|酵母", "other"),
+]
+
+EN_PATTERNS: list[tuple[str, str]] = [
+    (r"\b(bird|avian|songbird|passerine|seabird|shorebird|raptor|owl|egret|heron|spoonbill|warbler|thrush|bulbul|swallow|swift|pheasant|parrot|woodpecker|tern|gull|duck)s?\b", "bird"),
+    (r"\b(mammal|bat|rodent|mouse|mice|rat|vole|shrew|squirrel|macaque|monkey|primate|deer|muntjac|sambar|bear|marten|weasel|pangolin|boar|pig|cat|dog|dolphin|whale|cetacean|porpoise)s?\b", "mammal"),
+    (r"\b(reptile|lizard|gecko|skink|snake|turtle|tortoise|terrapin|crocodile)s?\b", "reptile"),
+    (r"\b(amphibian|frog|toad|anuran|tadpole|salamander|newt|caecilian)s?\b", "amphibian"),
+    (r"\b(squid|cuttlefish|octopus|polychaete)s?\b", "invertebrate"),
+    (r"\b(fish|fishes|killifish|rivulus|kryptolebias|tilapia|goby|gobies|salmon|trout|eel|shark|ray|cichlid|guppy|medaka|zebrafish|minnow|carp|tuna|reef fish)\b", "fish"),
+    (r"\b(insect|butterfl(y|ies)|moth|bee|wasp|ant|termite|beetle|weevil|firefl(y|ies)|dragonfl(y|ies)|damselfl(y|ies)|mosquito|fly|flies|drosophila|cicada|cricket|grasshopper|aphid|caterpillar|larva|larvae|stick insect|mantis|cockroach)s?\b", "insect"),
+    (r"\b(spider|scorpion|mite|tick|centipede|millipede|crab|shrimp|prawn|crustacean|copepod|amphipod|isopod|barnacle|snail|slug|mollus[ck]|bivalve|oyster|clam|coral|anemone|jellyfish|sponge|sea urchin|sea cucumber|starfish|nematode|earthworm|leech|horseshoe crab|zooplankton|invertebrate)s?\b", "invertebrate"),
+    (r"\b(plant|tree|seedling|seed|pollen|flower|fruit|leaf|leaves|moss|fern|alga|algae|seagrass|mangrove|grass|herb|shrub|vegetation|forest canopy)s?\b", "plant"),
+    (r"\b(orthoptera|lepidoptera|coleoptera|hymenoptera|diptera|odonata|hemiptera|plecoptera|trichoptera|ephemeroptera|blattodea|mantodea|phasmatodea|\w+idae: \w+inae)\b", "insect"),
+    (r"\b(araneae|acari|decapoda|gastropoda|bivalvia|cnidaria|scleractinia)\b", "invertebrate"),
+    (r"\b(anura|caudata)\b", "amphibian"), (r"\b(squamata|testudines)\b", "reptile"),
+    (r"\b(aves)\b", "bird"), (r"\b(chiroptera|rodentia|carnivora|cetacea)\b", "mammal"),
+    (r"\b(fung(us|i)|bacteri(um|a)|microb(e|es|ial|iome)|virus|chytrid|pathogen|yeast)\b", "other"),
+]
+
+
+def _scan(text: str) -> list[tuple[int, str]]:
+    """回傳 (出現位置, 分類群) 清單。"""
+    if not text:
+        return []
+    hits: list[tuple[int, str]] = []
+    masked = text
+    for pat, g in EXCEPTIONS:
+        for m in re.finditer(pat, masked):
+            if g:
+                hits.append((m.start(), g))
+        masked = re.sub(pat, lambda m: "　" * len(m.group(0)), masked)
+    for pat, g in PATTERNS:
+        for m in re.finditer(pat, masked):
+            hits.append((m.start(), g))
+    low = masked.lower()
+    for pat, g in EN_PATTERNS:
+        for m in re.finditer(pat, low):
+            hits.append((m.start(), g))
+    return sorted(hits)
+
+
+def classify(r: dict) -> tuple[list[str], str | None, str | None]:
+    """回傳 (分類群清單, 主要分類群, 依據來源 title|species|keywords|abstract)。"""
+    sources = [
+        ("title", " ".join(filter(None, [r.get("title"), r.get("title_en")]))),
+        ("species", " ".join(r.get("species") or [])),
+        ("keywords", " ".join((r.get("keywords") or []) + (r.get("keywords_en") or []))),
+        ("abstract", (r.get("abstract") or r.get("abstract_en") or "")[:160]),
+    ]
+    for src, text in sources:
+        hits = _scan(text)
+        if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
+            hits = [h for h in hits if h[1] != "other"]
+        if hits:
+            order = []
+            for _, g in hits:
+                if g not in order:
+                    order.append(g)
+            return order, order[0], src
+    return [], None, None
+
+
+def run(records: list[dict]) -> dict:
+    stats = {"total": len(records), "tagged": 0, "by_source": {}, "by_group": {}}
+    for r in records:
+        groups, primary, src = classify(r)
+        r["taxa"] = groups
+        r["taxa_primary"] = primary
+        r["taxa_source"] = src
+        if primary:
+            stats["tagged"] += 1
+            stats["by_source"][src] = stats["by_source"].get(src, 0) + 1
+            stats["by_group"][primary] = stats["by_group"].get(primary, 0) + 1
+    return stats

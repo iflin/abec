@@ -12,6 +12,9 @@ import json
 from datetime import date
 from pathlib import Path
 
+from .taxa import GROUPS as TAXA
+from .topics import TOPICS
+
 TYPE = {"oral": "口頭報告", "poster": "海報", "keynote": "專題演講", "unknown": "形式未定"}
 
 LICENSE = """臺灣動物行為暨生態研討會歷屆發表詮釋資料
@@ -21,6 +24,7 @@ LICENSE = """臺灣動物行為暨生態研討會歷屆發表詮釋資料
 https://creativecommons.org/licenses/by/4.0/deed.zh-hant
 
 內容：歷屆研討會發表的題目、作者、單位、年份、發表形式等詮釋資料。
+分類群（taxa）與主題（topic）為程式依題目與關鍵字自動推定，僅供參考。
 不含摘要。摘要的著作權屬於各篇作者，僅於網站頁面上展示，請勿整批擷取或再散布。
 
 引用方式：
@@ -31,7 +35,7 @@ https://creativecommons.org/licenses/by/4.0/deed.zh-hant
 """
 
 FIELDS = ["id", "year", "type", "code", "session", "title", "title_en", "authors", "affiliation",
-          "species", "has_abstract", "url"]
+          "species", "taxa", "topic", "has_abstract", "url"]
 
 
 def run(records: list[dict], out_dir: Path, site_url: str) -> int:
@@ -50,6 +54,8 @@ def run(records: list[dict], out_dir: Path, site_url: str) -> int:
             "authors": "、".join(a["name"] for a in r.get("authors") or []),
             "affiliation": r.get("affiliation") or "",
             "species": "、".join(r.get("species") or []),
+            "taxa": "、".join(TAXA.get(t, t) for t in r.get("taxa") or []),
+            "topic": TOPICS.get(r.get("topic") or "", ""),
             "has_abstract": bool(r.get("abstract") or r.get("abstract_en")),
             "url": f"{base}/p/{r['id']}/",
         })
