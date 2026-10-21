@@ -493,6 +493,13 @@ const pageBase = withBase("p/");
         el.style.visibility = "visible";
         el.style.left = `${l.x}px`; el.style.top = `${l.y}px`;
         const r0 = el.getBoundingClientRect();
+        // 只有地形章的地點標籤會挪動位置；其他章節（主題、分類群、研究者）的標籤是對齊圖表排好的，
+        // 位置不動，只在和先放好的標籤重疊時隱藏
+        if (l.cls !== "venue") {
+          if (labelEls.slice(0, i).some((o) => o.style.visibility !== "hidden" && (() => { const p = o.getBoundingClientRect();
+            return r0.left < p.right && r0.right > p.left && r0.top < p.bottom && r0.bottom > p.top; })())) el.style.visibility = "hidden";
+          return;
+        }
         // 先把整個標籤推回畫面內
         const cx = Math.max(st.left + PAD - r0.left, 0) + Math.min(st.right - PAD - r0.right, 0);
         const cy = Math.max(st.top + PAD - r0.top, 0) + Math.min(st.bottom - PAD - r0.bottom, 0);
