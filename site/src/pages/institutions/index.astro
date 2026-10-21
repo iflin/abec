@@ -81,7 +81,7 @@ const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政
               stroke-width={0.6 + (w / wMax) * 6} opacity={0.25 + (w / wMax) * 0.5}><title>{`${net.nodes[i].name} × ${net.nodes[j].name}：${w} 篇`}</title></line>
           ))}
           {net.nodes.map((d) => (
-            <a href={withBase(`institutions/${d.id}/`)} aria-label={`${d.name}，${d.count} 篇`}>
+            <a href={withBase(`institutions/${d.id}/`)} aria-label={`${labelPos.get(d.id)?.text ?? shortName(d.name)}：${d.name}，${d.count} 篇`}>
               <circle class={`nd ${TYPE_CLASS[d.type] ?? "o"}`} cx={at.get(d)!.x} cy={at.get(d)!.y} r={rN(d.count)}><title>{`${d.name}（${d.type}）：${d.count} 篇`}</title></circle>
               {labelPos.has(d.id) && <text class:list={["lb", { in: labelPos.get(d.id)!.inside }]} x={labelPos.get(d.id)!.x} y={labelPos.get(d.id)!.y} text-anchor={labelPos.get(d.id)!.anchor}>{labelPos.get(d.id)!.text ?? shortName(d.name)}</text>}
             </a>

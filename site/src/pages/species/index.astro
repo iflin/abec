@@ -1,0 +1,118 @@
+---
+// 研究物種總覽：對照臺灣物種名錄（TaiCOL）後，依類群列出被研究過的物種，可篩選特有種、保育類、外來種。
+import Base from "../../layouts/Base.astro";
+import SpeciesBadges from "../../components/SpeciesBadges.astro";
+import { withBase } from "../../lib/data";
+import { species, classZh, CLASS_ORDER, SPECIES_PAGE_MIN, TAICOL_DATE } from "../../lib/species";
+
+const all = species();
+const papers = new Set(all.flatMap((s) => s.ids)).size;
+const groups = CLASS_ORDER.map((g) => ({ g, list: all.filter((s) => classZh(s.cls) === g) })).filter((x) => x.list.length);
+const nEndemic = all.filter((s) => s.endemic === "species").length;
+const nProt = all.filter((s) => s.protected).length;
+const nAlien = all.filter((s) => s.alien === "invasive" || s.alien === "naturalized").length;
+const top = all.slice(0, 12);
+const tMax = top[0].ids.length;
+---
+<Base title="研究物種" active="taxa" description={`臺灣動物行為暨生態研討會歷屆發表研究過的 ${all.length} 個物種，對照臺灣物種名錄：特有種、保育類與外來種。`}>
+  <div class="wrap">
+    <header class="head measure">
+      <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a>・SPECIES</p>
+      <h1>研究物種</h1>
+      <p class="muted">把題目與物種欄位中的名稱對照臺灣物種名錄，{papers.toLocaleString()} 篇發表對到 {all.length} 個物種（亞種併入所屬的種）：其中臺灣特有種 {nEndemic} 種、保育類 {nProt} 種、入侵或歸化的外來種 {nAlien} 種。</p>
+    </header>
+
+    <section aria-labelledby="h-top">
+      <h2 id="h-top" class="hand">被研究最多的物種</h2>
+      <ol class="top">
+        {top.map((s) => (
+          <li>
+            <a href={withBase(`species/${s.id}/`)}><strong>{s.name}</strong><i>{s.sci}</i></a>
+            <span class="bar"><span style={`width:${(s.ids.length / tMax) * 100}%`}></span></span>
+            <span class="mono n">{s.ids.length}</span>
+            <span class="bd"><SpeciesBadges s={s} /></span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="all" id="sp" aria-labelledby="h-all">
+      <h2 id="h-all" class="hand">全部物種</h2>
+      <p class="muted small">標記：<b class="m en">特</b> 臺灣特有種　<b class="m pr">I</b> 保育類等級　<b class="m al">外</b> 入侵或歸化的外來種</p>
+      <div class="filters" role="group" aria-label="篩選">
+        <button type="button" data-f="all" aria-pressed="true">全部 {all.length}</button>
+        <button type="button" data-f="endemic" aria-pressed="false">特有種 {nEndemic}</button>
+        <button type="button" data-f="protected" aria-pressed="false">保育類 {nProt}</button>
+        <button type="button" data-f="alien" aria-pressed="false">外來種 {nAlien}</button>
+      </div>
+      {groups.map((g) => (
+        <details class="grp" open={g.list.length <= 40}>
+          <summary><span class="hand">{g.g}</span><span class="mono ct">{g.list.length} 種</span></summary>
+          <ul class="sl">
+            {g.list.filter((s) => s.ids.length >= SPECIES_PAGE_MIN).map((s) => (
+              <li class:list={[{ e: s.endemic === "species", p: !!s.protected, a: s.alien === "invasive" || s.alien === "naturalized" }]}>
+                <a href={withBase(`species/${s.id}/`)}>{s.name}</a> <i class="sci">{s.sci}</i>
+                {s.endemic === "species" && <b class="m en" title="臺灣特有種">特</b>}
+                {s.protected && <b class="m pr" title={`保育類 ${s.protected} 級`}>{s.protected}</b>}
+                {(s.alien === "invasive" || s.alien === "naturalized") && <b class="m al" title="外來種">外</b>}
+                <span class="mono n">{s.ids.length}</span>
+              </li>
+            ))}
+          </ul>
+          {g.list.some((s) => s.ids.length < SPECIES_PAGE_MIN) && (
+            <p class="ones"><span class="muted">各 1 篇：</span>{g.list.filter((s) => s.ids.length < SPECIES_PAGE_MIN).map((s, k) => (
+              <>{k > 0 && "、"}<a href={withBase(`p/${s.ids[0]}/`)} title={s.sci} class:list={[{ e: s.endemic === "species", p: !!s.protected, a: s.alien === "invasive" || s.alien === "naturalized" }]}>{s.name}</a>{s.protected && <b class="m pr">{s.protected}</b>}</>
+            ))}</p>
+          )}
+        </details>
+      ))}
+    </section>
+    <p class="muted small cite">物種名稱、分類與保育資訊：鍾國芳、邵廣昭（2026）臺灣物種名錄 <a href="https://taicol.tw/" rel="noopener">taicol.tw</a>（{TAICOL_DATE} 查詢），創用 CC 姓名標示 4.0。比對由程式依名稱進行，俗名與現行名稱不一致或有多個可能的物種未列入；國外與實驗物種不在名錄內。</p>
+  </div>
+</Base>
+
+<script>
+  const root = document.getElementById("sp")!;
+  root.querySelectorAll<HTMLButtonElement>(".filters button").forEach((b) => b.addEventListener("click", () => {
+    const f = b.dataset.f!;
+    root.querySelectorAll(".filters button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const cls = { endemic: "e", protected: "p", alien: "a" }[f as "endemic" | "protected" | "alien"];
+    root.querySelectorAll<HTMLElement>(".sl li, .ones a").forEach((el) => { el.hidden = !!cls && !el.classList.contains(cls); });
+    root.querySelectorAll<HTMLDetailsElement>(".grp").forEach((d) => {
+      const any = [...d.querySelectorAll<HTMLElement>("li, .ones a")].some((el) => !el.hidden);
+      d.hidden = !any;
+      if (f !== "all") d.open = true;
+    });
+  }));
+</script>
+
+<style>
+  .head { padding: 40px 0 16px; }
+  .eyebrow a { color: inherit; text-decoration: none; }
+  .top { list-style: none; padding: 0; margin: 12px 0 32px; max-width: 760px; }
+  .top li { display: grid; grid-template-columns: minmax(0, 15em) 1fr 3em auto; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .top a { text-decoration: none; display: flex; flex-direction: column; }
+  .top a i { font-size: .78rem; color: var(--text-2); }
+  .top .bar { height: 8px; background: var(--muted-bg); border-radius: 2px; overflow: hidden; }
+  .top .bar span { display: block; height: 100%; background: var(--accent); }
+  .n { font-size: .78rem; color: var(--text-2); text-align: right; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
+  .filters button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .filters button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: #fff; }
+  .grp { border-top: 1px dashed var(--line); padding: 8px 0; }
+  .grp summary { cursor: pointer; }
+  .ct { font-size: .78rem; color: var(--text-2); margin-left: 8px; }
+  .sl { list-style: none; padding: 0; margin: 8px 0 0; columns: 2 320px; column-gap: 32px; }
+  .sl li { break-inside: avoid; padding: 3px 0; font-size: .93rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+  .sl li[hidden] { display: none; }
+  .m { font-size: .66rem; font-weight: 500; padding: 1px 4px; border-radius: 3px; }
+  .m.en { background: var(--accent-bg); color: var(--accent-ink); }
+  .m.pr { background: var(--tag-bg); color: var(--tag); }
+  .m.al { background: var(--muted-bg); color: var(--text-2); }
+  .ones { font-size: .88rem; line-height: 1.9; margin: 8px 0 0; }
+  .ones a[hidden] { display: none; }
+  .sl .sci { font-size: .8rem; color: var(--text-2); }
+  .sl .n { margin-left: auto; }
+  .small { font-size: .8rem; }
+  .cite { margin-top: 28px; }
+</style>

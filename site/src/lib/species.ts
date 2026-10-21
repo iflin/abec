@@ -1,0 +1,33 @@
+// 研究物種（對照臺灣物種名錄 TaiCOL；pipeline/tools/build_species.py 產生 src/data/species.json）。只在建置時執行。
+import data from "../data/species.json";
+
+export type Species = {
+  id: string; name: string; sci: string; cls: string; order: string; family: string;
+  endemic: "species" | "subspecies" | null; protected: "I" | "II" | "III" | null;
+  alien: string | null; redlist: string | null; iucn: string | null; ids: string[];
+};
+export const species = () => data as Species[];
+/** 有個別頁面的門檻 */
+export const SPECIES_PAGE_MIN = 2;
+export const TAICOL_DATE = "2026-10-21";
+
+export const CLASS_ZH: Record<string, string> = {
+  Aves: "鳥類", Mammalia: "哺乳類", Reptilia: "爬行類", Amphibia: "兩棲類", Actinopteri: "魚類", Chondrichthyes: "魚類",
+  Insecta: "昆蟲", Arachnida: "蛛形類", Malacostraca: "甲殼類", Copepoda: "甲殼類", Thecostraca: "甲殼類", Branchiopoda: "甲殼類",
+  Gastropoda: "軟體動物", Bivalvia: "軟體動物", Cephalopoda: "軟體動物",
+  Hexacorallia: "珊瑚與刺胞動物", Octocorallia: "珊瑚與刺胞動物",
+  Magnoliopsida: "植物", Pinopsida: "植物", Polypodiopsida: "植物", Lycopodiopsida: "植物", Cycadopsida: "植物", Florideophyceae: "藻類",
+};
+export const CLASS_ORDER = ["鳥類", "哺乳類", "爬行類", "兩棲類", "魚類", "昆蟲", "蛛形類", "甲殼類", "軟體動物", "珊瑚與刺胞動物", "植物", "藻類", "其他"];
+export const classZh = (c: string) => CLASS_ZH[c] ?? "其他";
+export const PROTECTED_LABEL: Record<string, string> = { I: "瀕臨絕種（I 級）", II: "珍貴稀有（II 級）", III: "其他應予保育（III 級）" };
+export const ALIEN_LABEL: Record<string, string> = { invasive: "入侵種", naturalized: "歸化種", cultured: "栽培／圈養", native: "原生" };
+
+let _byPaper: Map<string, Species[]> | null = null;
+export function speciesOf(id: string): Species[] {
+  if (!_byPaper) {
+    _byPaper = new Map();
+    for (const s of species()) for (const i of s.ids) _byPaper.set(i, [...(_byPaper.get(i) ?? []), s]);
+  }
+  return _byPaper.get(id) ?? [];
+}

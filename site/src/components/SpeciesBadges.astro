@@ -1,0 +1,17 @@
+---
+// 物種標記：特有、保育等級、外來種
+import { PROTECTED_LABEL, ALIEN_LABEL, type Species } from "../lib/species";
+interface Props { s: Species }
+const { s } = Astro.props;
+---
+{s.endemic === "species" && <span class="sb en" title="臺灣特有種">特有種</span>}
+{s.endemic === "subspecies" && <span class="sb en" title="有臺灣特有亞種">特有亞種</span>}
+{s.protected && <span class="sb pr" title={`保育類：${PROTECTED_LABEL[s.protected]}`}>保育 {s.protected}</span>}
+{s.alien && s.alien !== "native" && <span class="sb al">{ALIEN_LABEL[s.alien] ?? s.alien}</span>}
+
+<style>
+  .sb { display: inline-block; font-size: .68rem; line-height: 1; padding: 3px 6px; border-radius: 3px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; font-family: var(--sans); font-weight: 500; font-style: normal; }
+  .en { background: var(--accent-bg); color: var(--accent-ink); }
+  .pr { background: var(--tag-bg); color: var(--tag); }
+  .al { background: var(--muted-bg); color: var(--text-2); }
+</style>

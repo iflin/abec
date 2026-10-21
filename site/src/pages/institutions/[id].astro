@@ -48,17 +48,18 @@ const groups = [...byYear.entries()];
         {groups.map(([y, items], gi) => (
           <details class="yr" open={gi < 3}>
             <summary><span class="mono">{y}</span><span class="muted">{items.length} 篇</span></summary>
-            <ul class="result-list">
-              {items.map((x) => (
-                <li class="result has-icon">
-                  <span class="r-icon" set:html={taxonSvg(x.taxa_primary, 24)} />
-                  <div>
+            {gi < 3 ? (
+              <ul class="result-list">
+                {items.map((x) => (
+                  <li class="result">
                     <a class="t" href={withBase(`p/${x.id}/`)}>{x.title}</a>
-                    <div class="meta"><span>{x.authors.map((a) => a.name).join("、")}</span><span class="tag type">{TYPE_LABEL[x.type]}</span></div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                    <div class="meta"><span>{x.authors.slice(0, 4).map((a) => a.name).join("、")}{x.authors.length > 4 ? " 等" : ""}</span><span class="tag type">{TYPE_LABEL[x.type]}</span></div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul class="compact">{items.map((x) => <li><a href={withBase(`p/${x.id}/`)}>{x.title}</a></li>)}</ul>
+            )}
           </details>
         ))}
       </div>
@@ -104,6 +105,8 @@ const groups = [...byYear.entries()];
   .yr summary { cursor: pointer; display: flex; gap: 12px; align-items: baseline; padding: 6px 0; }
   .yr summary .mono { font-weight: 600; color: var(--label); }
   .yr .result:first-child { border-top: 0; }
+  .compact { margin: 4px 0 8px; padding-left: 1.2em; font-size: .92rem; }
+  .compact li { padding: 2px 0; }
   aside section { margin-bottom: 28px; }
   .co { list-style: none; padding: 0; margin: 0; }
   .co li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: .93rem; }

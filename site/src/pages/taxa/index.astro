@@ -27,6 +27,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
       <p class="eyebrow">SPECIMEN DRAWERS</p>
       <h1>分類群</h1>
       <p class="muted">依研究對象瀏覽歷屆發表。分類群由程式依題目與關鍵字推定（抽樣驗證準確率約九成五），另有 {untagged.toLocaleString()} 篇跨越多個類群或不屬於特定生物，未列入。</p>
+      <p><a href={withBase("species/")}>依物種瀏覽：對照臺灣物種名錄的特有種與保育類 →</a></p>
     </header>
     <ul class="drawers">
       {cards.map((c) => (

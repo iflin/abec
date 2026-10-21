@@ -2,6 +2,8 @@
 import { ogPaper } from "../../lib/og";
 import { paperInstitutions, instHasPage } from "../../lib/institutions";
 import { placesOf } from "../../lib/places";
+import { speciesOf, SPECIES_PAGE_MIN } from "../../lib/species";
+import SpeciesBadges from "../../components/SpeciesBadges.astro";
 import Base from "../../layouts/Base.astro";
 import Contact from "../../components/Contact.astro";
 import SpecimenLabel from "../../components/SpecimenLabel.astro";
@@ -46,6 +48,7 @@ const absEn = paras(p.abstract_en);
 const affils = p.affiliations?.length ? p.affiliations : null;
 const insts = paperInstitutions(p).filter((x) => x.type !== "國外");
 const fieldSites = placesOf(p.id);
+const spp = speciesOf(p.id);
 const showSup = !!affils && affils.length > 1 && p.authors.some((a) => a.affil?.length);
 const images = pageImages(p);
 const src = p.source_original;
@@ -76,6 +79,9 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
           : p.affiliation && <p class="affil muted">{p.affiliation}</p>}
         {insts.some((x) => instHasPage(x.id)) && (
           <p class="insts"><span class="lbl">研究單位</span>{insts.filter((x) => instHasPage(x.id)).map((x) => <a href={withBase(`institutions/${x.id}/`)}>{x.name}</a>)}</p>
+        )}
+        {spp.length > 0 && (
+          <p class="insts"><span class="lbl">研究物種</span>{spp.map((x) => <span>{x.ids.length >= SPECIES_PAGE_MIN ? <a href={withBase(`species/${x.id}/`)}>{x.name}</a> : x.name} <i class="sci">{x.sci}</i><SpeciesBadges s={x} /></span>)}</p>
         )}
         {fieldSites.length > 0 && (
           <p class="insts"><span class="lbl">研究地點</span>{fieldSites.map((x) => <a href={withBase(`places/#${encodeURIComponent(x.name)}`)}>{x.name}</a>)}</p>
@@ -198,6 +204,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .presenter { text-decoration: underline; text-decoration-color: var(--tag); text-underline-offset: 4px; }
   .affil, .affils { font-size: .92rem; }
   .insts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: .85rem; margin: 6px 0 0; }
+  .insts .sci { color: var(--text-2); font-size: .8rem; }
   .insts .lbl { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--label); }
   .affils { padding-left: 1.4em; margin: 6px 0 0; }
   .affils.single { list-style: none; padding-left: 0; }

@@ -11,6 +11,7 @@
   --line: #d8d2c4;
   --tag-bg: #f6e3d9;
   --accent-bg: #e4ecd9;
+  --accent-ink: #3a5f27;    /* 淺綠底上的綠字（對比 ≥ 4.5） */
   --muted-bg: #ebe7dd;
   --label: #9e4523;          /* 標本標籤框：赭紅（加深以符合文字對比 4.5:1） */
 
@@ -40,6 +41,7 @@
     --line: #2a3b34;
     --tag-bg: #3a2620;
     --accent-bg: #1f3a30;
+    --accent-ink: #7cf5b4;
     --muted-bg: #22312b;
     --label: #c2a14d;        /* 夜櫃：淡金框 */
     color-scheme: dark;
@@ -55,6 +57,7 @@
   --line: #2a3b34;
   --tag-bg: #3a2620;
   --accent-bg: #1f3a30;
+  --accent-ink: #7cf5b4;
   --muted-bg: #22312b;
   --label: #c2a14d;
   color-scheme: dark;

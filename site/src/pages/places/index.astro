@@ -14,7 +14,6 @@ const offGroups = OFFMAP_ORDER.map((g) => {
   return { g, list, n: ids.size };
 }).filter((x) => x.list.length);
 const paperCount = new Set(all.flatMap((p) => p.ids)).size;
-const era = (p: { ids: string[] }) => [p.ids.filter((i) => +i.slice(0, 4) <= 2009).length, p.ids.filter((i) => +i.slice(0, 4) >= 2010).length];
 const r = (n: number) => 3 + Math.sqrt(n) * 2.6;
 const top = mapped.slice(0, 40);
 ---
@@ -36,22 +35,16 @@ const top = mapped.slice(0, 40);
         <figure class="map">
           <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" />
           <svg viewBox="0 0 720 1353" role="group" aria-label="研究地點">
-            {mapped.slice().reverse().map((p) => {
-              const [e0, e1] = era(p);
-              return (
-                <a href={`#${encodeURIComponent(p.name)}`} data-name={p.name} data-n={p.n} data-e0={e0} data-e1={e1} aria-label={`${p.name}，${p.n} 篇`}>
-                  <circle cx={p.u * 720} cy={p.v * 1353} r={r(p.n)} class={p.level}><title>{`${p.name}：${p.n} 篇（${p.years[0]}–${p.years[1]}）${p.approx ? "；位置為約略" : ""}`}</title></circle>
-                </a>
-              );
-            })}
+            {mapped.slice().reverse().map((p) => (
+              <a href="#" data-name={p.name} data-n={p.n}><circle cx={Math.round(p.u * 720)} cy={Math.round(p.v * 1353)} r={r(p.n).toFixed(1)} class={p.level}><title>{`${p.name}：${p.n} 篇${p.approx ? "（約略位置）" : ""}`}</title></circle></a>
+            ))}
             {mapped.filter((p) => p.n >= 40).map((p) => <text class="lb" x={p.u * 720 + r(p.n) + 6} y={p.v * 1353 + 7}>{p.name}</text>)}
             <g class="inset" transform="translate(16 16)">
               <rect width="210" height={34 + offGroups.length * 34} rx="4" />
               <text class="ih" x="12" y="24">地圖範圍外</text>
               {offGroups.map((g, i) => {
-                const [e0, e1] = [g.list.reduce((a, p) => a + era(p)[0], 0), g.list.reduce((a, p) => a + era(p)[1], 0)];
                 return (
-                  <a href={`#${encodeURIComponent(g.list[0].name)}`} data-name={g.list.map((p) => p.name).join("|")} data-n={g.n} data-e0={e0} data-e1={e1} aria-label={`${g.g}，${g.n} 篇`}>
+                  <a href="#" data-name={g.list.map((p) => p.name).join("|")} data-n={g.n}>
                     <circle cx="26" cy={50 + i * 34} r={Math.min(14, r(g.n) * 0.6)} class="site" />
                     <text class="it" x="48" y={56 + i * 34}>{g.g}<tspan class="itn"> {g.n} 篇</tspan></text>
                   </a>
@@ -120,11 +113,13 @@ const top = mapped.slice(0, 40);
   });
   sel.querySelector(".back")!.addEventListener("click", () => { current = null; sel.hidden = true; empty.hidden = false; root.querySelectorAll("svg a.on").forEach((a) => a.classList.remove("on")); });
   // 年代切換：依各地點在該年代的篇數重設圓圈大小
-  root.querySelectorAll<HTMLButtonElement>(".era button").forEach((b) => b.addEventListener("click", () => {
+  root.querySelectorAll<HTMLButtonElement>(".era button").forEach((b) => b.addEventListener("click", async () => {
     era = b.dataset.era!;
+    const d = await load();
+    const count = (names: string[]) => new Set(names.flatMap((n) => d[n] ?? []).filter((r) => era === "0" ? r[1] <= 2009 : r[1] >= 2010).map((r) => r[0])).size;
     root.querySelectorAll(".era button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     root.querySelectorAll<SVGAElement>("svg a[data-n]").forEach((a) => {
-      const n = era === "all" ? +a.dataset.n! : +a.dataset[`e${era}`]!;
+      const n = era === "all" ? +a.dataset.n! : count(a.dataset.name!.split("|"));
       const c = a.querySelector("circle")!;
       const inset = a.closest(".inset");
       c.setAttribute("r", String(n ? (inset ? Math.min(14, (3 + Math.sqrt(n) * 2.6) * 0.6) : 3 + Math.sqrt(n) * 2.6) : 0));
@@ -144,6 +139,8 @@ const top = mapped.slice(0, 40);
   .era button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: #fff; }
   .map { position: relative; margin: 0; }
   .map img { display: block; width: 100%; height: auto; }
+  :global([data-theme="dark"]) .map img { filter: brightness(.5) saturate(.7); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .map img { filter: brightness(.5) saturate(.7); } }
   .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .map circle { fill: var(--label); fill-opacity: .55; stroke: var(--label); stroke-width: 1.5; transition: r .3s; }
   .map circle.town, .map circle.village { fill: var(--accent); stroke: var(--accent); }
