@@ -2,7 +2,8 @@
 import { ogPaper } from "../../lib/og";
 import { paperInstitutions, instHasPage } from "../../lib/institutions";
 import { placesOf } from "../../lib/places";
-import { speciesOf, SPECIES_PAGE_MIN } from "../../lib/species";
+import { titleHTML } from "../../lib/typeset";
+import { sciHTML, speciesOf, SPECIES_PAGE_MIN } from "../../lib/species";
 import SpeciesBadges from "../../components/SpeciesBadges.astro";
 import Base from "../../layouts/Base.astro";
 import Contact from "../../components/Contact.astro";
@@ -79,8 +80,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
     <div class="layout">
       <div class="main measure">
         <div data-pagefind-ignore><SpecimenLabel p={p} /></div>
-        <h1 data-pagefind-meta="title">{p.title}</h1>
-        {p.title_en && p.title_en !== p.title && <p class="title-en">{p.title_en}</p>}
+        <h1 data-pagefind-meta="title" class="title" set:html={titleHTML(p.title)} />
+        {p.title_en && p.title_en !== p.title && <p class="title-en" lang="en" set:html={sciHTML(p.title_en)} />}
 
         <p class="authors">
           {p.authors.map((a, i) => (
@@ -116,12 +117,12 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
           <h2 id="abs-h" class="hand">摘要</h2>
           {damaged && <p class="warn" data-pagefind-ignore>原始摘要集中這一篇的文字有缺損，以下內容可能不完整，請對照原稿頁面圖。</p>}
           {q.key === "ocr" && hasAbstract(p) && <p class="warn" data-pagefind-ignore>這篇摘要由掃描辨識（OCR）而來，可能有錯字。</p>}
-          {absZh.map((para) => <p>{para}</p>)}
+          {absZh.map((para) => <p set:html={sciHTML(para)} />)}
           {p.keywords?.length ? <p class="kw"><span class="muted">關鍵字：</span>{p.keywords.join("、")}</p> : null}
           {absEn.length > 0 && (
             <div class="abs-en" lang="en">
               {absZh.length > 0 && <h3>Abstract</h3>}
-              {absEn.map((para) => <p>{para}</p>)}
+              {absEn.map((para) => <p set:html={sciHTML(para)} />)}
               {p.keywords_en?.length ? <p class="kw"><span class="muted">Keywords: </span>{p.keywords_en.join(", ")}</p> : null}
             </div>
           )}
@@ -244,6 +245,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .abstract { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
   .abstract h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
   .abstract p { text-align: justify; }
+  /* 英文：左齊、斷字，避免兩端對齊造成字間空洞 */
+  .abstract .abs-en p { text-align: left; hyphens: auto; }
   .empty { font-style: normal; }
   .report { margin-top: 32px; font-size: .9rem; color: var(--text-2); }
   .side { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 18px 20px; position: sticky; top: 76px; }

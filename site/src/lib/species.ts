@@ -31,3 +31,14 @@ export function speciesOf(id: string): Species[] {
   }
   return _byPaper.get(id) ?? [];
 }
+
+/** 把文字中的二名法學名包成斜體（只認物種名錄裡出現過的屬名，避免把一般英文誤判）。回傳已跳脫的 HTML。 */
+let _genera: RegExp | null = null;
+export function sciHTML(text: string): string {
+  const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  if (!_genera) {
+    const gs = [...new Set(species().map((s) => s.sci.split(/\s+/)[0]).filter((g) => /^[A-Z][a-z]{2,}$/.test(g)))];
+    _genera = new RegExp(`\\b((?:${gs.join("|")})(?: \\([A-Z][a-z]+\\))? (?:[a-z]{3,}(?: [a-z]{3,})?|spp?\\.))(?![A-Za-z])`, "g");
+  }
+  return esc.replace(_genera, '<i class="sci">$1</i>');
+}

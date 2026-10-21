@@ -1,5 +1,6 @@
 // 互動合作關係圖（瀏覽器端）：Canvas 繪製、拖曳平移、滾輪／雙指縮放、搜尋、篩選、點選看合作圈。
 // 資料由 pages/people/network.json.ts 在建置時產生，座標已算好。
+import { TAXON_DARK, TAXON_LIGHT } from "./taxa";
 
 type Data = {
   years: number[];
@@ -9,9 +10,7 @@ type Data = {
 };
 type Node = { id: string; name: string; count: number; first: number; last: number; taxon: number; x: number; y: number; nb: number[] };
 
-// 分類群顏色：暗色沿用首頁粒子故事的配色，亮色改用較深的同色系以維持對比
-const TAXON_DARK = ["#F2C14E", "#E8743B", "#A6D55B", "#5FD3B5", "#62A8EE", "#EC7FAE", "#B892F5", "#4FB06D", "#C9CFCB"];
-const TAXON_LIGHT = ["#b9870f", "#c4561f", "#5f8a22", "#22917a", "#2f6fb3", "#bf4a80", "#7656c0", "#2f7d48", "#7d8580"];
+// 分類群顏色：全站固定的資料色（lib/taxa.ts）
 
 export function initExplorer(root: HTMLElement) {
   const canvas = root.querySelector("canvas")!;

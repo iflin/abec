@@ -95,6 +95,28 @@ const icon = (key, size, color) => ({
   },
 });
 const clip = (s, n) => ([...s].length > n ? [...s].slice(0, n - 1).join("") + "⋯" : s);
+// 中文依詞斷行：詞與詞之間插入零寬空格，配合 wordBreak: keep-all（規則同 src/lib/typeset.ts）
+const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
+const seg = new Intl.Segmenter("zh-Hant", { granularity: "word" });
+function words(text) {
+  const units = [];
+  for (const { segment: p } of seg.segment(text)) {
+    const single = p.length === 1 && CJK.test(p);
+    const last = units[units.length - 1];
+    if (single && last?.singles && last.s.length < 4) last.s += p;
+    else units.push({ s: p, singles: single });
+  }
+  // 每個詞是一個 flex 項目，標題只會在項目之間換行；空白改成固定寬度的間隔，標點黏在前一個詞後面
+  const items = [];
+  for (const u of units) {
+    if (/^\s+$/.test(u.s)) { items.push(h("span", { width: "0.28em" })); continue; }
+    const prev = items[items.length - 1];
+    if (prev && typeof prev.props.children === "string" && /^[，、。：；）」』！？,.:;)]/.test(u.s)) {
+      items[items.length - 1] = h("span", {}, prev.props.children + u.s);
+    } else items.push(h("span", {}, u.s));
+  }
+  return items;
+}
 const titleSize = (t) => { const n = [...t].length; return n <= 22 ? 60 : n <= 36 ? 52 : n <= 54 ? 44 : 38; };
 
 /** 標本卡外框：紙面底、赭紅細框、左上打孔、右下站名 */
@@ -125,7 +147,7 @@ function paperCard(p, no, total, conf) {
     h("div", { display: "flex", gap: 44, flex: 1 },
       h("div", { display: "flex", paddingTop: 6 }, icon(p.taxa_primary, 150, C.label)),
       h("div", { display: "flex", flexDirection: "column", flex: 1 },
-        h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: titleSize(p.title), lineHeight: 1.28, display: "flex" }, clip(p.title, 90)),
+        h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: titleSize(p.title), lineHeight: 1.28, display: "flex", flexWrap: "wrap" }, ...words(clip(p.title, 90))),
         h("div", { fontSize: 26, color: C.text2, marginTop: 20, display: "flex", lineHeight: 1.45 }, clip(au, 70)),
       )),
     h("div", { display: "flex", gap: 14, fontSize: 22, color: C.label, fontFamily: "Mono" }, meta.join(" ・ ")),
@@ -160,7 +182,7 @@ function defaultCard(bgData, n, years) {
   return h("div", { width: W, height: H, display: "flex", position: "relative", fontFamily: "Sans", color: "#e8f1ec", background: "#0b1f1a" },
     { type: "img", props: { src: bgData, width: W, height: H, style: { position: "absolute", top: 0, left: 0 } } },
     h("div", { display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 0 0 72px", width: 620 },
-      h("div", { fontFamily: "Mono", fontSize: 24, letterSpacing: 4, color: "#c2a14d" }, `${years[0]} — ${years[1]}`),
+      h("div", { fontFamily: "Mono", fontSize: 24, letterSpacing: 4, color: "#c2a14d" }, `${years[0]}–${years[1]}`),
       h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 64, lineHeight: 1.2, marginTop: 18 }, "臺灣動物行為暨生態研討會"),
       h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 64, lineHeight: 1.2, color: "#7cf5b4" }, "歷屆資料庫"),
       h("div", { fontSize: 26, color: "#a9bdb2", marginTop: 26, lineHeight: 1.5 }, `${n.toLocaleString()} 篇發表・題目、作者、單位與摘要，可搜尋、可瀏覽`),

@@ -293,16 +293,16 @@ const snMax = sn.top[0].share;
   .axis { font: 11px var(--mono); fill: var(--text-2); }
   .yr { font: 12px var(--mono); fill: var(--text); }
   .grid { stroke: var(--line); stroke-width: 1; }
-  .zero { stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 3 3; }
-  .pre { fill: var(--accent); }
-  .post { fill: var(--label); }
-  .oral, .sw.oral { fill: var(--accent); background: var(--accent); }
-  .key, .sw.key { fill: var(--label); background: var(--label); }
+  .zero { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .pre { fill: var(--cmp-a); }
+  .post { fill: var(--cmp-b); }
+  .oral, .sw.oral { fill: var(--cmp-a); background: var(--cmp-a); }
+  .key, .sw.key { fill: var(--cmp-b); background: var(--cmp-b); }
   .b0, .sw.b0 { fill: var(--muted-bg); background: var(--muted-bg); }
-  .b1, .sw.b1 { fill: color-mix(in srgb, var(--accent) 35%, var(--surface)); background: color-mix(in srgb, var(--accent) 35%, var(--surface)); }
-  .b2, .sw.b2 { fill: color-mix(in srgb, var(--accent) 65%, var(--surface)); background: color-mix(in srgb, var(--accent) 65%, var(--surface)); }
-  .b3, .sw.b3 { fill: var(--accent); background: var(--accent); }
-  .mean { fill: none; stroke: var(--label); stroke-width: 2.5; }
+  .b1, .sw.b1 { fill: color-mix(in srgb, var(--seq) 35%, var(--surface)); background: color-mix(in srgb, var(--seq) 35%, var(--surface)); }
+  .b2, .sw.b2 { fill: color-mix(in srgb, var(--seq) 65%, var(--surface)); background: color-mix(in srgb, var(--seq) 65%, var(--surface)); }
+  .b3, .sw.b3 { fill: var(--seq); background: var(--seq); }
+  .mean { fill: none; stroke: var(--cmp-b); stroke-width: 2.5; }
   .mean.thick { stroke: var(--text); stroke-width: 2; }
   .pt { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
   .cats { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -313,11 +313,11 @@ const snMax = sn.top[0].share;
   :global([data-theme="dark"]) .insights { --g12: #5a5a52; --g13: #3a3d38; }
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .insights { --g12: #5a5a52; --g13: #3a3d38; } }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
-  .sw.line { height: 3px; background: var(--label); vertical-align: 3px; }
+  .sw.line { height: 3px; background: var(--cmp-b); vertical-align: 3px; }
   .legend, figcaption { font-size: .8rem; margin-top: 6px; }
   .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; max-width: 420px; height: 110px; margin: 14px 0 4px; }
   .wd { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: end; }
-  .wd .bar { width: 100%; height: var(--h); min-height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+  .wd .bar { width: 100%; height: var(--h); min-height: 2px; background: var(--seq); border-radius: 2px 2px 0 0; }
   .wd .n { font-size: .8rem; }
   .wd .w { font-size: .8rem; color: var(--text-2); }
   .note { font-size: .88rem; }
@@ -330,8 +330,8 @@ const snMax = sn.top[0].share;
   .trend h3 { margin: 8px 0 0; font-size: 1.05rem; }
   .kwlist { padding-left: 1.4em; margin: 6px 0; }
   .kwlist li { padding: 3px 0; border-bottom: 1px dashed var(--line); display: flex; justify-content: space-between; gap: 12px; }
-  .att.off, .sw.att.off { fill: var(--label); background: var(--label); }
-  .att.cnt, .sw.att.cnt { fill: var(--accent); background: var(--accent); }
+  .att.off, .sw.att.off { fill: var(--cmp-b); background: var(--cmp-b); }
+  .att.cnt, .sw.att.cnt { fill: var(--cmp-a); background: var(--cmp-a); }
   .att.est, .sw.att.est { fill: var(--muted-bg); stroke: var(--text-2); stroke-dasharray: 3 2; background: var(--muted-bg); outline: 1px dashed var(--text-2); }
   .axis.v { font-size: 10px; }
   .ch { font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
@@ -341,7 +341,7 @@ const snMax = sn.top[0].share;
   .names .rk { font-size: .75rem; color: var(--text-2); text-align: right; }
   .names .s { font-family: var(--serif); font-weight: 700; font-size: 1.15rem; }
   .names .bar { height: 10px; background: var(--muted-bg); border-radius: 2px; overflow: hidden; }
-  .names .bar span { display: block; height: 100%; background: var(--accent); }
+  .names .bar span { display: block; height: 100%; background: var(--seq); }
   .names .n, .names .nat { font-size: .75rem; }
   .kwlist .mono { font-size: .78rem; color: var(--text-2); white-space: nowrap; }
   .kwlist.up .mono { color: var(--accent-ink); }

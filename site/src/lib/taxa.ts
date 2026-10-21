@@ -13,6 +13,9 @@ export const TAXA: Record<string, string> = {
   other: "微生物與其他",
 };
 export const TAXA_ORDER = Object.keys(TAXA);
+/** 全站固定的分類群資料色（依 TAXA_ORDER）：暗色是首頁粒子故事的配色，亮色為同色系加深以維持對比 */
+export const TAXON_DARK = ["#F2C14E", "#E8743B", "#A6D55B", "#5FD3B5", "#62A8EE", "#EC7FAE", "#B892F5", "#4FB06D", "#C9CFCB"];
+export const TAXON_LIGHT = ["#b9870f", "#c4561f", "#5f8a22", "#22917a", "#2f6fb3", "#bf4a80", "#7656c0", "#2f7d48", "#7d8580"];
 
 export const TOPICS: Record<string, string> = {
   behavior: "動物行為",

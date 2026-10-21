@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import re
 import csv
 import json
 import sys
@@ -273,6 +274,12 @@ def main():
     print(f"作者姓名修正：{corrections.apply_authors(recs, config.REPO / 'corrections' / 'authors.tsv')} 處")
     persons, merge_review, pstat = people.run(recs)
     insts, istat = institutions.run(recs)
+    # 中文題目的破折號統一為「——」（原稿常用單一的「－」「─」「—」，看起來像「一」）；數字之間的範圍號不動
+    dash = re.compile(r"\s*(?<![—－─])[—－─](?![—－─])\s*")
+    for r in recs:
+        t = r.get("title") or ""
+        if re.search(r"[\u4e00-\u9fff]", t):
+            r["title"] = dash.sub(lambda m: m.group(0) if re.match(r"\d", t[m.end():m.end() + 1] or "") and re.search(r"\d$", t[:m.start()]) else "——", t)
     # 舊表格把編號讀成浮點數（「79.0」）：還原成整數
     for r in recs:
         c = r.get("code")

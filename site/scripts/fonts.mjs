@@ -8,8 +8,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public", "fonts");
 const FACES = [
   ["noto-sans-tc", "400"], ["noto-sans-tc", "700"], ["noto-sans-tc", "900"],
-  ["noto-serif-tc", "700"], ["ibm-plex-mono", "400"],
+  ["noto-serif-tc", "400"], ["noto-serif-tc", "700"], ["ibm-plex-mono", "400"],
 ];
+
+// 優先依網站用字重新分片（scripts/fonts.py，需要 Python 的 fontTools 與 brotli）；不能執行時退回直接複製 @fontsource 的切片
+import { spawnSync } from "node:child_process";
+const py = spawnSync("python3", [join(root, "scripts", "fonts.py"), out], { stdio: "inherit" });
+if (py.status === 0) process.exit(0);
+console.warn("字型重新分片失敗，改用 @fontsource 原本的切片");
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "files"), { recursive: true });

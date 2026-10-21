@@ -2,25 +2,16 @@
 // 分類群是依題目與關鍵字自動推定（pipeline/abec/taxa.py），標不出來的歸「未標註」，淡化成背景星塵。
 import type { Chapter, Ctx, LabelAnchor, Tip } from "../engine";
 import { chartGeometry, chartPointSize } from "./growth";
+import { TAXON_DARK } from "../../taxa";
 
 // 夜林上的分類群配色（sRGB 0–1，著色器不做色彩空間轉換）
 const hex = (h: string): [number, number, number] => {
   const n = parseInt(h.slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
-export const TAXON_COLORS: [number, number, number][] = [
-  hex("#F2C14E"), // 鳥類
-  hex("#E8743B"), // 哺乳類
-  hex("#A6D55B"), // 爬行類
-  hex("#5FD3B5"), // 兩棲類
-  hex("#62A8EE"), // 魚類
-  hex("#EC7FAE"), // 昆蟲
-  hex("#B892F5"), // 其他無脊椎動物
-  hex("#4FB06D"), // 植物
-  hex("#C9CFCB"), // 微生物與其他
-];
+export const TAXON_COLORS: [number, number, number][] = TAXON_DARK.map(hex);  // 全站固定的分類群資料色（lib/taxa.ts）
 const NONE = hex("#4a6b60");
-export const taxonColorHex = ["#F2C14E", "#E8743B", "#A6D55B", "#5FD3B5", "#62A8EE", "#EC7FAE", "#B892F5", "#4FB06D", "#C9CFCB"];
+export const taxonColorHex = TAXON_DARK;
 
 function colors(ctx: Ctx) {
   const out = new Float32Array(ctx.N * 3);

@@ -12,6 +12,10 @@
   --tag-bg: #f6e3d9;
   --accent-bg: #e4ecd9;
   --accent-ink: #3a5f27;    /* 淺綠底上的綠字（對比 ≥ 4.5） */
+  /* 資料色：cmp-a／cmp-b 用於「兩類比較」（藍／橙，色弱可分），seq 為連續量的基色；類別色見 lib/taxa 與 lib/explorer */
+  --cmp-a: #2f6b9a;
+  --cmp-b: #c47a1c;
+  --seq: #2f6b9a;
   --muted-bg: #ebe7dd;
   --label: #9e4523;          /* 標本標籤框：赭紅（加深以符合文字對比 4.5:1） */
 
@@ -24,7 +28,10 @@
 
   --serif: "Noto Serif TC", "Source Han Serif TC", serif;
   --sans: "Noto Sans TC", "Source Han Sans TC", "PingFang TC", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* 等寬：IBM Plex Mono 去掉 0 中間的點（scripts/fonts.py）；中文落到黑體 */
+  --mono: "ABEC Mono", "IBM Plex Mono", ui-monospace, "Noto Sans TC", "PingFang TC", monospace;
+  /* 拉丁文斜體（學名、英文書名）：用有真斜體的系統襯線字，中文維持正體 */
+  --italic: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", var(--serif);
   --radius: 6px;
   --measure: 720px;
   color-scheme: light;
@@ -36,14 +43,20 @@
     --surface: #1b2a24;
     --text: #e8f1ec;
     --text-2: #a9bdb2;
-    --accent: #7cf5b4;
-    --tag: #f0997b;
+    --accent: #e8a084;
+    --tag: #e8a084;
     --line: #2a3b34;
     --tag-bg: #3a2620;
-    --accent-bg: #1f3a30;
-    --accent-ink: #7cf5b4;
+    --accent-bg: #3a2a24;
+    --accent-ink: #f0b49c;
     --muted-bg: #22312b;
-    --label: #c2a14d;        /* 夜櫃：淡金框 */
+  --cmp-a: #8cb8e6;
+  --cmp-b: #f0b45a;
+  --seq: #8cb8e6;
+    --cmp-a: #8cb8e6;
+    --cmp-b: #f0b45a;
+    --seq: #8cb8e6;
+    --label: #d9a58c;        /* 夜櫃：與強調色同一色相的淡赭框 */
     color-scheme: dark;
   }
 }
@@ -52,14 +65,14 @@
   --surface: #1b2a24;
   --text: #e8f1ec;
   --text-2: #a9bdb2;
-  --accent: #7cf5b4;
-  --tag: #f0997b;
+  --accent: #e8a084;
+  --tag: #e8a084;
   --line: #2a3b34;
   --tag-bg: #3a2620;
-  --accent-bg: #1f3a30;
-  --accent-ink: #7cf5b4;
+  --accent-bg: #3a2a24;
+  --accent-ink: #f0b49c;
   --muted-bg: #22312b;
-  --label: #c2a14d;
+  --label: #d9a58c;
   color-scheme: dark;
 }
 
@@ -73,6 +86,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
+  font-synthesis: none;  /* 不讓瀏覽器合成假粗體、假斜體 */
   font-size: 16px;
   line-height: 1.8;
   text-rendering: optimizeLegibility;
@@ -222,3 +236,22 @@ input[type="search"]:focus, select:focus { border-color: var(--accent); outline:
 }
 
 .search-h1 { font-size: 1.5rem; margin: 0 0 12px; }
+
+/* 手機上的統計圖：維持可讀的最小寬度（SVG 文字隨 viewBox 縮放），改為橫向捲動並提示 */
+@media (max-width: 720px) {
+  .insights figure.chart, figure.net { overflow-x: auto; overscroll-behavior-x: contain; }
+  .insights figure.chart > svg { min-width: 660px; }
+  figure.net > svg { min-width: 760px; }
+  .insights figure.chart::before, figure.net::before {
+    content: "← 左右滑動看完整圖表 →"; display: block; position: sticky; left: 0;
+    font-size: .72rem; color: var(--text-2); margin-bottom: 4px;
+  }
+}
+
+i, em, cite, .sci { font-family: var(--italic); }
+
+/* 標題：行長平衡；單篇題目在詞與詞之間斷行（lib/typeset.ts 插入 <wbr>） */
+h1, h2, h3 { text-wrap: balance; }
+h1.title { word-break: keep-all; overflow-wrap: anywhere; }
+/* 英文段落：拉丁字型優先，引號與標點才不會變成全形 */
+[lang="en"] { font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--sans); }
