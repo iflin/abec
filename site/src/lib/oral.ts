@@ -4,15 +4,17 @@ import li from "../data/oral-li.md?raw";
 
 export type Oral = {
   slug: string; name: string; affil: string; date: string; media: string; raw: string;
+  /** 頁首旁的年代影像：這些年份的手冊封面（public/covers/） */
+  covers?: number[];
   /** 放大引句：取「引句」小節的第幾句（0 起算） */
   pick: number[];
   related?: { href: string; label: string };
 };
 export const ORALS: Oral[] = [
   { slug: "lin-yaw-sung", name: "林曜松", affil: "國立臺灣大學動物學系", date: "2018-05-01", media: "錄音約 69 分鐘", raw: lin,
-    pick: [3, 8, 5], related: { href: "conferences/1986/", label: "1986 年野生動物保育研討會，林教授是當年的籌備者之一" } },
+    pick: [3, 8, 5], covers: [1986, 1993, 1995], related: { href: "conferences/1986/", label: "1986 年野生動物保育研討會，林教授是當年的籌備者之一" } },
   { slug: "li-ling-ling", name: "李玲玲", affil: "國立臺灣大學生態學與演化生物學研究所", date: "2018-08", media: "影片片段約 13 分鐘", raw: li,
-    pick: [0, 2, 4], related: { href: "history/lin-yaw-sung/", label: "林曜松教授口述歷史（李教授的老師）" } },
+    pick: [0, 2, 4], covers: [1998, 2008, 2018], related: { href: "history/lin-yaw-sung/", label: "林曜松教授口述歷史（李教授的老師）" } },
 ];
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

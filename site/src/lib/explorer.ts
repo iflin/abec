@@ -206,7 +206,11 @@ export function initExplorer(root: HTMLElement) {
     status.textContent = `已選取 ${n.name}，${nbs.length} 位合作者`;
   };
 
-  let drag: { x: number; y: number; ox: number; oy: number; moved: boolean } | null = null;
+  let drag: { x: number; y: number; ox: number; oy: number; moved: boolean; pan: boolean } | null = null;
+  let touch = false;
+  const wheelHint = $<HTMLElement>("#nx-wheel");
+  // Esc 關閉側欄
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { select(-1); canvas.focus(); } });
   const pointers = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; scale: number; cx: number; cy: number; ox: number; oy: number } | null = null;
   const local = (e: PointerEvent | WheelEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -214,11 +218,13 @@ export function initExplorer(root: HTMLElement) {
     canvas.setPointerCapture(e.pointerId);
     const [x, y] = local(e);
     pointers.set(e.pointerId, { x, y });
+    // 觸控：單指交給瀏覽器捲動頁面（只用來點選），雙指才縮放、移動關係圖
+    touch = e.pointerType === "touch";
     if (pointers.size === 2) {
       const [p, q] = [...pointers.values()];
       pinch = { d: Math.hypot(p.x - q.x, p.y - q.y), scale, cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2, ox, oy };
       drag = null;
-    } else drag = { x, y, ox, oy, moved: false };
+    } else drag = { x, y, ox, oy, moved: false, pan: !touch };
   });
   canvas.addEventListener("pointermove", (e) => {
     const [x, y] = local(e);
@@ -226,11 +232,13 @@ export function initExplorer(root: HTMLElement) {
     if (pinch && pointers.size === 2) {
       const [p, q] = [...pointers.values()];
       const k = Math.hypot(p.x - q.x, p.y - q.y) / pinch.d;
-      scale = pinch.scale * k; ox = pinch.cx - (pinch.cx - pinch.ox) * k; oy = pinch.cy - (pinch.cy - pinch.oy) * k;
+      const cx = (p.x + q.x) / 2, cy = (p.y + q.y) / 2;
+      scale = pinch.scale * k; ox = cx - (pinch.cx - pinch.ox) * k; oy = cy - (pinch.cy - pinch.oy) * k;
       dirty = true; return;
     }
     if (drag) {
-      if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > 3) drag.moved = true;
+      if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > (drag.pan ? 3 : 10)) drag.moved = true;
+      if (!drag.pan) return;
       ox = drag.ox + x - drag.x; oy = drag.oy + y - drag.y; dirty = true; tip.hidden = true; return;
     }
     const i = pick(x, y);
@@ -246,8 +254,16 @@ export function initExplorer(root: HTMLElement) {
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("pointerleave", () => { hover = -1; tip.hidden = true; dirty = true; });
+  // 滾輪：一般捲動留給頁面；按住 Ctrl／⌘（觸控板雙指縮放也會帶 ctrlKey）才縮放關係圖
+  let hintTimer = 0;
   canvas.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && !e.metaKey) {
+      wheelHint.hidden = false;
+      clearTimeout(hintTimer); hintTimer = window.setTimeout(() => { wheelHint.hidden = true; }, 1400);
+      return;
+    }
     e.preventDefault();
+    wheelHint.hidden = true;
     const [x, y] = local(e);
     const k = Math.exp(-e.deltaY * 0.0015);
     const ns = Math.max(baseScale / 3, Math.min(baseScale * 40, scale * k));
@@ -305,7 +321,12 @@ export function initExplorer(root: HTMLElement) {
     root.classList.add("ready");
     const hash = decodeURIComponent(location.hash.slice(1));
     const i = nodes.findIndex((n) => n.id === hash);
-    if (i >= 0) select(i, true);
+    if (i >= 0) {
+      // 從研究者頁連過來的人可能低於預設篩選門檻：放寬到全部顯示
+      if (!visible(nodes[i])) { minN.value = "2"; minW.value = "1"; updateCount(); }
+      select(i, true);
+      canvas.parentElement!.scrollIntoView({ block: "center" });
+    }
     loop();
   }).catch(() => { status.textContent = "資料載入失敗，請重新整理頁面。"; });
 }

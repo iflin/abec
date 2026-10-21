@@ -106,7 +106,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         )}
         {p.authors.some((a) => a.presenter || a.corresponding) && (
           <p class="legend-note muted" data-pagefind-ignore><small>
-            {p.authors.some((a) => a.presenter) && <><span class="presenter">底線</span>為報告者</>}
+            {p.authors.some((a) => a.presenter) && <><span class="presenter">標色</span>為報告者</>}
             {p.authors.some((a) => a.presenter) && p.authors.some((a) => a.corresponding) && "；"}
             {p.authors.some((a) => a.corresponding) && "＊為通訊作者"}
           </small></p>
@@ -219,7 +219,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .authors { font-size: 1.05rem; margin: 20px 0 4px; }
   .person-link { text-decoration: none; border-bottom: 1px dotted var(--text-2); }
   .person-link:hover { border-bottom-style: solid; color: var(--accent); }
-  .presenter { text-decoration: underline; text-decoration-color: var(--tag); text-underline-offset: 4px; }
+  /* 報告者用螢光筆式的底色標記（底線容易被誤認為連結） */
+  .presenter { background: linear-gradient(transparent 58%, var(--tag-bg) 58%); padding: 0 1px; }
   .affil, .affils { font-size: .92rem; }
   .insts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: .85rem; margin: 6px 0 0; }
   .insts .sci { color: var(--text-2); font-size: .8rem; }

@@ -11,7 +11,7 @@ const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data
     <header class="head">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
       <h1>合作關係圖</h1>
-      <p class="muted measure">每個點是一位發表 2 篇以上的研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗。拖曳移動、滾輪或雙指縮放，點一下看他的合作圈。</p>
+      <p class="muted measure">每個點是一位研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗。預設只顯示發表 5 篇以上、合作 2 篇以上的關係，可在下方篩選改成 2 篇。拖曳移動，按住 Ctrl／⌘ 再捲動（手機用雙指）縮放，點一下看他的合作圈。</p>
     </header>
 
     <section class="nx" id="nx" data-src={withBase("people/network.json")} data-base={withBase("")} {...taxaAttrs}>
@@ -35,13 +35,14 @@ const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data
         </label>
       </form>
       <div class="stage">
-        <canvas role="img" aria-label="研究者合作關係圖（可用上方的搜尋框找人，結果顯示在右側面板）"></canvas>
+        <canvas tabindex="-1" role="img" aria-label="研究者合作關係圖（可用上方的搜尋框找人，結果顯示在右側面板）"></canvas>
         <div class="zoom">
           <button id="nx-in" type="button" aria-label="放大">＋</button>
           <button id="nx-out" type="button" aria-label="縮小">－</button>
           <button id="nx-fit" type="button" aria-label="回到全圖">⤢</button>
         </div>
         <div id="nx-tip" class="tip" hidden></div>
+        <p id="nx-wheel" class="wheel-hint" hidden>按住 Ctrl 或 ⌘ 再捲動，可以縮放關係圖</p>
         <aside id="nx-panel" class="panel tagcard" hidden aria-live="polite"></aside>
         <p class="loading muted">載入關係圖⋯</p>
       </div>
@@ -72,7 +73,8 @@ const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data
   .search input { width: 14em; }
   .range { display: flex; gap: 4px; align-items: center; }
   .stage { position: relative; height: min(76vh, 760px); min-height: 420px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); overflow: hidden; }
-  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; outline: none; }
+  .wheel-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; border-radius: 6px; background: color-mix(in oklab, var(--text) 82%, transparent); color: var(--bg); font-size: .9rem; pointer-events: none; }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
   .nx.ready .loading { display: none; }
   .zoom { position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px; }
@@ -95,5 +97,11 @@ const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data
   .legend :global(i) { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   .legend :global(.ramp) { display: inline-block; width: 80px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--label), var(--text-2), var(--accent)); }
   .small { font-size: .8rem; margin-top: 16px; }
-  @media (max-width: 640px) { .search input { width: 100%; } .controls label.search { width: 100%; } }
+  @media (max-width: 640px) {
+    .search input { width: 100%; } .controls label.search { width: 100%; }
+    /* 手機：側欄改為底部抽屜，不蓋住整張圖 */
+    .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52%; border-radius: 12px 12px 0 0; border-bottom: 0; }
+    .zoom button { width: 44px; height: 44px; }
+    .panel :global(.close) { width: 44px; height: 44px; top: 2px; right: 2px; }
+  }
 </style>

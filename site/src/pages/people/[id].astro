@@ -32,6 +32,7 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
         {presenterCount > 0 && <div><dt>擔任報告者</dt><dd class="mono">{presenterCount} 篇</dd></div>}
         {p.affiliations.length > 0 && <div class="wide"><dt>常見單位</dt><dd>{p.affiliations.map((a, i) => { const inst = instByText(a); return <>{i > 0 && "、"}{inst ? <a href={withBase(`institutions/${inst.id}/`)}>{a}</a> : a}</>; })}</dd></div>}
       </dl>
+      <p class="net-link"><a href={withBase(`people/network/#${p.id}`)}>在合作關係圖中查看 →</a></p>
       <svg class="years" viewBox={`0 0 ${years.length * 6} 40`} preserveAspectRatio="none" role="img" aria-label="各屆發表篇數">
         {perYear.map((n, i) => <rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0}><title>{`${years[i]}：${n} 篇`}</title></rect>)}
       </svg>
@@ -94,6 +95,7 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
 </Base>
 
 <style>
+  .net-link { margin: 10px 0 0; font-size: .9rem; }
   .person { padding-top: 40px; }
   .card-label { border: 1px solid var(--label); border-radius: 3px; background: var(--surface); padding: 22px 24px 14px; max-width: 860px; position: relative; }
   .card-label::before { content: ""; position: absolute; top: 10px; left: 10px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--label); }

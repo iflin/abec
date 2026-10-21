@@ -174,9 +174,12 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 /* 標籤 */
 .tag { display: inline-block; font-size: .78rem; line-height: 1.6; padding: 0 8px; border-radius: 99px; white-space: nowrap; }
 .tag.type { background: var(--accent-bg); color: var(--text); }
-.tag.q-manual { border: 1px solid var(--line); color: var(--text-2); }
-.tag.q-original { background: var(--accent-bg); color: var(--text); }
-.tag.q-ocr { background: var(--tag-bg); color: var(--tag); }
+/* 資料品質標示：外框＋前置小方塊，與「口頭報告」等實心的形式標籤區分 */
+.tag.q-manual, .tag.q-original, .tag.q-ocr { border: 1px solid currentColor; background: transparent; border-radius: 3px; }
+.tag.q-manual::before, .tag.q-original::before, .tag.q-ocr::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .4em; background: currentColor; vertical-align: .08em; }
+.tag.q-manual { color: var(--text-2); }
+.tag.q-original { color: var(--accent-ink); }
+.tag.q-ocr { color: var(--tag); }
 .tag.flag { background: var(--tag-bg); color: var(--tag); }
 
 /* 列表 */

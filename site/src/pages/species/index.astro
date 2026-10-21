@@ -27,10 +27,9 @@ const tMax = top[0].ids.length;
       <ol class="top">
         {top.map((s) => (
           <li>
-            <a href={withBase(`species/${s.id}/`)}><strong>{s.name}</strong><i>{s.sci}</i></a>
+            <span class="who"><a href={withBase(`species/${s.id}/`)}><strong>{s.name}</strong><i>{s.sci}</i></a><span class="bd"><SpeciesBadges s={s} /></span></span>
             <span class="bar"><span style={`width:${(s.ids.length / tMax) * 100}%`}></span></span>
-            <span class="mono n">{s.ids.length}</span>
-            <span class="bd"><SpeciesBadges s={s} /></span>
+            <span class="mono n">{s.ids.length} 篇</span>
           </li>
         ))}
       </ol>
@@ -90,9 +89,12 @@ const tMax = top[0].ids.length;
   .head { padding: 40px 0 16px; }
   .eyebrow a { color: inherit; text-decoration: none; }
   .top { list-style: none; padding: 0; margin: 12px 0 32px; max-width: 760px; }
-  .top li { display: grid; grid-template-columns: minmax(0, 15em) 1fr 3em auto; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  /* 三欄固定寬度，長條的軌道在每一列等長（徽章放在名稱旁，不影響軌道） */
+  .top li { display: grid; grid-template-columns: 17em 1fr 4em; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
   .top a { text-decoration: none; display: flex; flex-direction: column; }
   .top a i { font-size: .78rem; color: var(--text-2); }
+  .top .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+  @media (max-width: 560px) { .top li { grid-template-columns: minmax(0, 1fr) 4em; } .top .bar { grid-column: 1 / -1; grid-row: 2; } }
   .top .bar { height: 8px; background: var(--muted-bg); border-radius: 2px; overflow: hidden; }
   .top .bar span { display: block; height: 100%; background: var(--accent); }
   .n { font-size: .78rem; color: var(--text-2); text-align: right; }

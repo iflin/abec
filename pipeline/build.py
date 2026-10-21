@@ -273,6 +273,11 @@ def main():
     print(f"作者姓名修正：{corrections.apply_authors(recs, config.REPO / 'corrections' / 'authors.tsv')} 處")
     persons, merge_review, pstat = people.run(recs)
     insts, istat = institutions.run(recs)
+    # 舊表格把編號讀成浮點數（「79.0」）：還原成整數
+    for r in recs:
+        c = r.get("code")
+        if isinstance(c, str) and c.endswith(".0") and c[:-2].isdigit():
+            r["code"] = c[:-2]
     gdata, gstat = groups.run(recs, out)
     print(f"與會人數：{groups.attendance(confs, out)} 屆有紀錄")
     print(f"得獎：{groups.awards(recs, out)} 篇")

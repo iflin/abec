@@ -2,6 +2,7 @@
 // 口述歷史頁：內容見 src/data/oral-*.md，清單與解析見 lib/oral.ts。
 import Base from "../../layouts/Base.astro";
 import { withBase } from "../../lib/data";
+import { coverOf, COVER_KIND } from "../../lib/conf";
 import { ORALS, parseOral, inline, stripMarks, type Oral } from "../../lib/oral";
 
 export function getStaticPaths() {
@@ -9,6 +10,7 @@ export function getStaticPaths() {
 }
 const { o } = Astro.props as { o: Oral };
 const { title, intro, note, body, quotes } = parseOral(o.raw);
+const covers = (o.covers ?? []).map((y) => ({ y, c: coverOf(y) })).filter((x) => x.c);
 const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(stripMarks) : [];
 ---
 <Base title={`口述歷史：${o.name}教授`} active="about" description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
@@ -23,6 +25,20 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
         <div><dt>來源</dt><dd>{o.media}</dd></div>
       </dl>
     </header>
+
+    {covers.length > 0 && (
+      <figure class="era">
+        <div class="era-row">
+          {covers.map(({ y, c }) => (
+            <a href={withBase(`conferences/${y}/`)}>
+              <img src={withBase(`covers/${y}.webp`)} width={c!.w} height={c!.h} alt={`${y} 年研討會${COVER_KIND[c!.kind] ?? "封面"}`} />
+              <span class="mono">{y}</span>
+            </a>
+          ))}
+        </div>
+        <figcaption class="muted">訪談提到的年代：當年的研討會手冊{covers.some(({ c }) => c!.kind !== "cover" && c!.kind !== "pdf-page") ? "與主視覺" : "封面"}。點圖進入那一屆。</figcaption>
+      </figure>
+    )}
 
     {pick.length > 0 && (
       <figure class="pull">
@@ -57,6 +73,12 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
 </Base>
 
 <style>
+  .era { margin: 24px 0 8px; }
+  .era-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; }
+  .era-row a { flex: none; display: grid; gap: 4px; text-decoration: none; color: var(--text-2); font-size: .78rem; }
+  .era-row img { height: 180px; width: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .era figcaption { font-size: .8rem; margin-top: 6px; }
+  :global([data-theme="dark"]) .era-row img { filter: brightness(.88); }
   .oral { padding-top: 40px; }
   .head { padding: 22px 26px 16px; max-width: 860px; }
   h1 { margin-bottom: 8px; }
