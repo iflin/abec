@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { presentations } from "./data";
+import { forceLayout } from "./layout";
 
 export type Person = {
   id: string;
@@ -52,48 +53,7 @@ export function network(): Network {
     }
   });
 
-  // 力導向佈局（Fruchterman–Reingold），固定亂數種子，每次建置結果相同
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const n = nodes.length;
-  const x = new Float64Array(n).map(() => rand() * 2 - 1);
-  const y = new Float64Array(n).map(() => rand() * 2 - 1);
-  const k = Math.sqrt(4 / n);
-  let temp = 0.2;
-  for (let it = 0; it < 500; it++) {
-    const dx = new Float64Array(n), dy = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const ddx = x[i] - x[j], ddy = y[i] - y[j];
-        const d2 = ddx * ddx + ddy * ddy + 1e-6;
-        const f = (k * k) / d2;
-        dx[i] += ddx * f; dy[i] += ddy * f; dx[j] -= ddx * f; dy[j] -= ddy * f;
-      }
-    }
-    for (const [i, j, w] of edges) {
-      const ddx = x[i] - x[j], ddy = y[i] - y[j];
-      const d = Math.sqrt(ddx * ddx + ddy * ddy) + 1e-6;
-      const f = (d * Math.log2(1 + w)) / k;
-      dx[i] -= (ddx / d) * f; dy[i] -= (ddy / d) * f; dx[j] += (ddx / d) * f; dy[j] += (ddy / d) * f;
-    }
-    for (let i = 0; i < n; i++) {
-      // 向中心的弱引力，避免孤立節點飄走
-      dx[i] -= x[i] * 0.6; dy[i] -= y[i] * 0.6;
-      const d = Math.sqrt(dx[i] * dx[i] + dy[i] * dy[i]) + 1e-9;
-      x[i] += (dx[i] / d) * Math.min(d, temp);
-      y[i] += (dy[i] / d) * Math.min(d, temp);
-    }
-    temp *= 0.992;
-  }
-  // 中心區通常很擁擠：以 r^0.65 的徑向轉換把中心展開、外圈收近
-  for (let i = 0; i < n; i++) {
-    const r = Math.hypot(x[i], y[i]) + 1e-9, r2 = Math.pow(r, 0.65);
-    x[i] *= r2 / r; y[i] *= r2 / r;
-  }
-  // 正規化到 [-1, 1]
-  const mx = Math.max(...x.map(Math.abs)), my = Math.max(...y.map(Math.abs));
-  const s = 1 / Math.max(mx, my);
-
+  const { x, y } = forceLayout(nodes.length, edges);
   const paperNode = new Map<string, number>();
   for (const p of presentations()) {
     let best = -1, bestCount = 0;
@@ -104,7 +64,7 @@ export function network(): Network {
     paperNode.set(p.id, best);
   }
   _net = {
-    nodes: nodes.map((p, i) => ({ id: p.id, name: p.name, count: p.count, x: +(x[i] * s).toFixed(4), y: +(y[i] * s).toFixed(4) })),
+    nodes: nodes.map((p, i) => ({ id: p.id, name: p.name, count: p.count, x: x[i], y: y[i] })),
     edges,
     paperNode,
   };

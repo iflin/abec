@@ -30,11 +30,23 @@ for (const c of confs) if (c.city) cities.set(c.city, (cities.get(c.city) ?? 0) 
 const topCity = [...cities.entries()].sort((a, b) => b[1] - a[1])[0];
 const sites = new Set(confs.map((c) => c.site));
 const terrainMeta = JSON.parse(fs.readFileSync(path.resolve("public/story/terrain.json"), "utf-8"));
+// 北中南東（國發會區域劃分）的舉辦次數：沿用早年資料整理團隊文稿的觀察，數字依新資料重算
+const REGION: Record<string, string> = {
+  臺北市: "北部", 新北市: "北部", 基隆市: "北部", 桃園市: "北部", 新竹市: "北部", 新竹縣: "北部", 宜蘭縣: "北部",
+  苗栗縣: "中部", 臺中市: "中部", 彰化縣: "中部", 南投縣: "中部", 雲林縣: "中部",
+  嘉義市: "南部", 嘉義縣: "南部", 臺南市: "南部", 高雄市: "南部", 屏東縣: "南部", 澎湖縣: "南部",
+  花蓮縣: "東部", 臺東縣: "東部",
+};
+const regions = ["北部", "中部", "南部", "東部"].map((r) => [r, confs.filter((c) => c.city && REGION[c.city] === r).length] as const);
 const venues = terrainMeta.venues as { year: number; site: string; u: number; v: number }[];
 // 第 3 章：研究者統計
 const persons = allPeople();
 const net = network();
 const many = persons.filter((p) => p.count >= 5).length;
+const pc = (n: number) => Math.round((n / persons.length) * 100);
+const onlyOne = pc(persons.filter((p) => p.count === 1).length);
+const fivePlus = pc(many);
+const solo = Math.round((persons.filter((p) => p.coauthors.length === 0).length / persons.length) * 1000) / 10;
 const topPeople = persons.slice(0, 10);
 const searchable = persons.filter((p) => p.count >= PAGE_MIN);
 // 第 4 章：分類群統計
@@ -128,8 +140,9 @@ const pageBase = withBase("p/");
       <div class="wrap panel chapter">
         <p class="kicker mono">第二章・走遍臺灣</p>
         <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
-        <p>1986 年的第一屆在墾丁青年活動中心舉辦。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
+        <p>故事從 1986 年墾丁青年活動中心的野生動物保育研討會說起。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
         <p class="small">每一道光柱是一屆研討會，高度是那一屆的發表篇數。<span class="gl-only">滑過光柱看是哪一屆，點一下進入那一屆。</span>2021 年的舉辦地點待確認。</p>
+        <p class="small">依區域分：{regions.map(([r, n]) => `${r} ${n} 屆`).join("、")}。</p>
         <figure class="static-map" aria-label="歷屆舉辦地點地圖">
           <div class="map-box">
             <img src={withBase("story/terrain-fallback.webp")} alt="" width="720" height="1353" loading="lazy" />
@@ -147,6 +160,7 @@ const pageBase = withBase("p/");
         <p class="kicker mono">第三章・誰在研究</p>
         <h2>{persons.length.toLocaleString()} 位作者，<br />織成一張網</h2>
         <p>四十年來，共有約 {persons.length.toLocaleString()} 位作者在研討會發表，其中 {many} 位發表 5 篇以上。畫面上的每一團光是一位發表 10 篇以上的研究者（共 {net.nodes.length} 位），連線代表兩人至少共同發表過兩篇。</p>
+        <p class="small">只發表過一篇的作者占 {onlyOne}%，發表 5 篇以上的約 {fivePlus}%；從來沒有和其他人共同發表過的「獨行俠」占 {solo}%。<a href={withBase("people/network/")}>打開互動合作關係圖 →</a></p>
         <p class="small"><span class="gl-only">滑過光團看是誰，點一下進入研究者頁。</span>作者姓名經過初步合併，同一人仍可能被拆成兩位，歡迎回報。</p>
         <form class="people-search" action={withBase("people/")} method="get" role="search">
           <label class="sr-only" for="ps-q">找研究者</label>
@@ -219,13 +233,20 @@ const pageBase = withBase("p/");
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <span>搜尋題目、作者、單位、物種⋯</span><kbd>⌘K</kbd>
         </button>
-        <p class="links"><a href={withBase("search/")}>瀏覽全部發表</a>・<a href={withBase("conferences/")}>歷屆研討會</a></p>
+        <p class="links"><a href={withBase("search/")}>瀏覽全部發表</a>・<a href={withBase("conferences/")}>歷屆研討會</a>・<a href={withBase("insights/")}>數字裡的動行</a></p>
+        <blockquote class="epigraph">
+          <p>超越一代人的時間，動物行為暨生態研討會，這場臺灣生物圈共同的舞曲，仍一年一年進行著。</p>
+          <footer class="mono">— 早年資料整理團隊為舊網站寫的文稿</footer>
+        </blockquote>
       </div>
     </article>
   </div>
 </section>
 
 <style>
+  .epigraph { margin: 28px auto 0; max-width: 34em; text-align: center; }
+  .epigraph p { font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--story-text); margin: 0 0 6px; }
+  .epigraph footer { font-size: .72rem; color: var(--story-muted); letter-spacing: .06em; }
   .story { position: relative; background: var(--story-bg); color: var(--story-text); }
   .stage { display: none; }
   .step { padding: 72px 0; }

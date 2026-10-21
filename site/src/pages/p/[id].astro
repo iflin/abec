@@ -1,5 +1,6 @@
 ---
 import { ogPaper } from "../../lib/og";
+import { paperInstitutions, instHasPage } from "../../lib/institutions";
 import Base from "../../layouts/Base.astro";
 import Contact from "../../components/Contact.astro";
 import SpecimenLabel from "../../components/SpecimenLabel.astro";
@@ -42,6 +43,7 @@ const paras = (t?: string | null) => (t ? t.split(/\n+/).map((x) => x.trim()).fi
 const absZh = paras(p.abstract);
 const absEn = paras(p.abstract_en);
 const affils = p.affiliations?.length ? p.affiliations : null;
+const insts = paperInstitutions(p).filter((x) => x.type !== "國外");
 const showSup = !!affils && affils.length > 1 && p.authors.some((a) => a.affil?.length);
 const images = pageImages(p);
 const src = p.source_original;
@@ -70,6 +72,9 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         {affils
           ? <ol class="affils muted" class:list={[{ single: affils.length === 1 }]}>{affils.map((x) => <li>{x}</li>)}</ol>
           : p.affiliation && <p class="affil muted">{p.affiliation}</p>}
+        {insts.some((x) => instHasPage(x.id)) && (
+          <p class="insts"><span class="lbl">研究單位</span>{insts.filter((x) => instHasPage(x.id)).map((x) => <a href={withBase(`institutions/${x.id}/`)}>{x.name}</a>)}</p>
+        )}
         {p.authors.some((a) => a.presenter || a.corresponding) && (
           <p class="legend-note muted" data-pagefind-ignore><small>
             {p.authors.some((a) => a.presenter) && <><span class="presenter">底線</span>為報告者</>}
@@ -187,6 +192,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .person-link:hover { border-bottom-style: solid; color: var(--accent); }
   .presenter { text-decoration: underline; text-decoration-color: var(--tag); text-underline-offset: 4px; }
   .affil, .affils { font-size: .92rem; }
+  .insts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: .85rem; margin: 6px 0 0; }
+  .insts .lbl { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--label); }
   .affils { padding-left: 1.4em; margin: 6px 0 0; }
   .affils.single { list-style: none; padding-left: 0; }
   .authors sup { font-size: .68em; color: var(--text-2); margin-left: 1px; }

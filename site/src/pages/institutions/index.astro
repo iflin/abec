@@ -1,0 +1,156 @@
+---
+// 研究單位總覽：機構合作網絡、依類型分組的機構卡片。
+import Base from "../../layouts/Base.astro";
+import { presentations, withBase } from "../../lib/data";
+import { institutions, INST_TYPES, INST_PAGE_MIN, instNetwork, shortName } from "../../lib/institutions";
+
+const all = institutions();
+const ps = presentations();
+const years = [...new Set(ps.map((p) => p.year))].sort((a, b) => a - b);
+const covered = ps.filter((p) => ((p as { institutions?: string[] }).institutions ?? []).length > 0).length;
+const groups = INST_TYPES.map((t) => ({ t, list: all.filter((x) => x.type === t) })).filter((g) => g.list.length);
+const byYear = (papers: string[]) => years.map((y) => papers.filter((id) => id.startsWith(String(y))).length);
+const maxY = Math.max(...all.slice(0, 30).flatMap((x) => byYear(x.papers)));
+
+const net = instNetwork();
+const W = 760, H = 560, pad = 70;
+const rN = (c: number) => 4 + Math.sqrt(c) * 0.95;
+// 圓圈內用的常見簡稱
+const ABBR: Record<string, string> = {
+  臺灣大學: "臺大", 臺灣師範大學: "臺師大", 東海大學: "東海", 中興大學: "中興", 中央研究院: "中研院", 屏東科技大學: "屏科大",
+  中山大學: "中山", 嘉義大學: "嘉大", 臺灣海洋大學: "海大", 成功大學: "成大", 東華大學: "東華", 中國文化大學: "文化",
+  生物多樣性研究所: "生多所", 高雄醫學大學: "高醫", 國立海洋生物博物館: "海生館", 臺北市立動物園: "北市動物園",
+};
+// 先換算成畫面座標，再把重疊的圓圈互相推開（留出放標籤的間距），最後夾回畫布內
+const P = net.nodes.map((d) => ({ x: W / 2 + d.x * (W / 2 - pad), y: H / 2 + d.y * (H / 2 - 40), r: rN(d.count) }));
+for (let it = 0; it < 300; it++) {
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+    const need = a.r + b.r + 14;
+    if (d < need) { const m = (need - d) / 2 / d; a.x -= dx * m; a.y -= dy * m; b.x += dx * m; b.y += dy * m; }
+  }
+  for (const p of P) { p.x = Math.min(W - 20, Math.max(20, p.x)); p.y = Math.min(H - 20, Math.max(24, p.y)); }
+}
+const at = new Map(net.nodes.map((d, i) => [d, P[i]]));
+
+const wMax = Math.max(...net.edges.map((e) => e[2]));
+// 標籤：依篇數由多到少放置，與已放的標籤或圓圈重疊就略過（滑過圓圈仍可看到名稱）
+const placed: [number, number, number, number][] = [];
+const labelPos = new Map<string, { x: number; y: number; anchor: string; inside?: boolean; text?: string }>();
+const overlaps = (box: number[]) =>
+  box[0] < 0 || box[2] > W || box[1] < 0 || box[3] > H ||
+  placed.some((b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3])) ||
+  net.nodes.some((o) => {
+    const cx = at.get(o)!.x, cy = at.get(o)!.y, r = rN(o.count) + 2;
+    return cx + r > box[0] && cx - r < box[2] && cy + r > box[1] && cy - r < box[3];
+  });
+for (const d of [...net.nodes].sort((a, b) => b.count - a.count)) {
+  const name = shortName(d.name), w = name.length * 11.5, h = 14, r = rN(d.count), cx = at.get(d)!.x, cy = at.get(d)!.y;
+  // 圓圈夠大就把名稱寫在圓圈裡
+  const ab = ABBR[name] ?? name;
+  if (r * 2 >= ab.length * 10.5 + 4) { labelPos.set(d.id, { x: cx, y: cy + 4, anchor: "middle", inside: true, text: ab }); continue; }
+  // 依序嘗試：上、下、右、左
+  const cands = [
+    { box: [cx - w / 2, cy - r - 4 - h, cx + w / 2, cy - r - 4], x: cx, y: cy - r - 7, anchor: "middle" },
+    { box: [cx - w / 2, cy + r + 3, cx + w / 2, cy + r + 3 + h], x: cx, y: cy + r + 14, anchor: "middle" },
+    { box: [cx + r + 4, cy - h / 2, cx + r + 4 + w, cy + h / 2], x: cx + r + 4, y: cy + 4, anchor: "start" },
+    { box: [cx - r - 4 - w, cy - h / 2, cx - r - 4, cy + h / 2], x: cx - r - 4, y: cy + 4, anchor: "end" },
+  ];
+  const ok = cands.find((c) => !overlaps(c.box));
+  if (!ok) continue;
+  placed.push(ok.box as [number, number, number, number]);
+  labelPos.set(d.id, ok);
+}
+const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政府機關: "g", 博物館與動物園: "m", 民間團體: "ng", 企業: "c", 中小學: "s", 其他: "o" };
+---
+<Base title="研究單位" active="institutions" description="臺灣動物行為暨生態研討會歷屆發表的研究單位：大學、研究機構、政府機關、博物館、民間團體，以及機構之間的合作網絡。">
+  <div class="wrap">
+    <header class="head measure">
+      <p class="eyebrow">INSTITUTIONS</p>
+      <h1>研究單位</h1>
+      <p class="muted">把每篇發表的作者單位對應到機構（系所併入所屬學校，改名或改制的單位併為一個），共 {all.length} 個機構、{covered.toLocaleString()} 篇有對應。發表 {INST_PAGE_MIN} 篇以上的機構有自己的頁面。</p>
+    </header>
+
+    <section aria-labelledby="h-net">
+      <h2 id="h-net" class="hand">誰和誰一起做研究</h2>
+      <p class="muted measure">發表最多的 {net.nodes.length} 個機構。圓圈大小代表發表篇數，線越粗代表共同發表越多（4 篇以上才畫線）。</p>
+      <figure class="net">
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="機構合作網絡">
+          {net.edges.map(([i, j, w]) => (
+            <line class="e" x1={at.get(net.nodes[i])!.x} y1={at.get(net.nodes[i])!.y} x2={at.get(net.nodes[j])!.x} y2={at.get(net.nodes[j])!.y}
+              stroke-width={0.6 + (w / wMax) * 6} opacity={0.25 + (w / wMax) * 0.5}><title>{`${net.nodes[i].name} × ${net.nodes[j].name}：${w} 篇`}</title></line>
+          ))}
+          {net.nodes.map((d) => (
+            <a href={withBase(`institutions/${d.id}/`)} aria-label={`${d.name}，${d.count} 篇`}>
+              <circle class={`nd ${TYPE_CLASS[d.type] ?? "o"}`} cx={at.get(d)!.x} cy={at.get(d)!.y} r={rN(d.count)}><title>{`${d.name}（${d.type}）：${d.count} 篇`}</title></circle>
+              {labelPos.has(d.id) && <text class:list={["lb", { in: labelPos.get(d.id)!.inside }]} x={labelPos.get(d.id)!.x} y={labelPos.get(d.id)!.y} text-anchor={labelPos.get(d.id)!.anchor}>{labelPos.get(d.id)!.text ?? shortName(d.name)}</text>}
+            </a>
+          ))}
+        </svg>
+        <figcaption class="legend muted">
+          {Object.entries(TYPE_CLASS).filter(([t]) => net.nodes.some((d) => d.type === t)).map(([t, c]) => <span><i class={`dot ${c}`}></i>{t}</span>)}
+        </figcaption>
+      </figure>
+    </section>
+
+    {groups.map((g) => (
+      <section class="grp" aria-labelledby={`h-${g.t}`}>
+        <h2 id={`h-${g.t}`} class="hand">{g.t}<span class="mono ct">{g.list.length}</span></h2>
+        <ul class="cards">
+          {g.list.filter((x) => x.count >= INST_PAGE_MIN).map((x) => (
+            <li>
+              <a class="card" href={withBase(`institutions/${x.id}/`)}>
+                <span class="nm">{x.name}</span>
+                <span class="mono meta">{x.count} 篇・{x.first === x.last ? x.first : `${x.first}–${x.last}`}</span>
+                <svg class="spark" viewBox={`0 0 ${years.length * 4} 24`} preserveAspectRatio="none" aria-hidden="true">
+                  {byYear(x.papers).map((n, i) => <rect x={i * 4} y={24 - Math.min(1, n / maxY) * 24} width="3" height={Math.min(1, n / maxY) * 24} />)}
+                </svg>
+                {x.depts.length > 0 && <span class="dp muted">{x.depts.slice(0, 2).map((d) => d[0]).join("、")}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+        {g.list.some((x) => x.count < INST_PAGE_MIN) && (
+          <details class="minor">
+            <summary>另有 {g.list.filter((x) => x.count < INST_PAGE_MIN).length} 個發表 1–2 篇的單位</summary>
+            <p class="muted">{g.list.filter((x) => x.count < INST_PAGE_MIN).map((x) => x.name).join("、")}</p>
+          </details>
+        )}
+      </section>
+    ))}
+    <p class="muted small">機構對應由程式依單位名稱推定，可能有誤；1990 年代的議程常只列報告人的單位。</p>
+  </div>
+</Base>
+
+<style>
+  .head { padding: 40px 0 16px; }
+  .net { margin: 12px 0 8px; }
+  .net svg { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+  .e { stroke: var(--text-2); }
+  .nd { stroke: var(--surface); stroke-width: 1.5; }
+  .u, .dot.u { fill: var(--accent); background: var(--accent); }
+  .r, .dot.r { fill: var(--label); background: var(--label); }
+  .g, .dot.g { fill: #4d7a96; background: #4d7a96; }
+  .m, .dot.m { fill: #b08a2e; background: #b08a2e; }
+  .ng, .dot.ng { fill: #7b5ea7; background: #7b5ea7; }
+  .c, .dot.c { fill: #8a8a8a; background: #8a8a8a; }
+  .s, .dot.s, .o, .dot.o { fill: #a9a9a9; background: #a9a9a9; }
+  .net a:hover circle, .net a:focus circle { stroke: var(--text); stroke-width: 2.5; }
+  .lb.in { fill: #fff; stroke: none; font-size: 10.5px; font-weight: 600; }
+  .lb { font: 11px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; margin-top: 8px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .grp { margin-top: 36px; }
+  .ct { font-size: .8rem; color: var(--text-2); margin-left: 8px; }
+  .cards { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .card { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); text-decoration: none; height: 100%; }
+  .card:hover { border-color: var(--label); }
+  .nm { font-family: var(--serif); font-weight: 700; line-height: 1.35; }
+  .meta { font-size: .78rem; color: var(--text-2); }
+  .spark { width: 100%; height: 24px; }
+  .spark rect { fill: var(--accent); opacity: .8; }
+  .dp { font-size: .78rem; }
+  .minor { margin-top: 10px; font-size: .88rem; }
+  .minor summary { cursor: pointer; color: var(--text-2); }
+  .small { font-size: .8rem; margin-top: 32px; }
+</style>

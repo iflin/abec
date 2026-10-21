@@ -1,0 +1,99 @@
+---
+// 口述歷史：林曜松教授訪問（2018-05-01）。內容為自動轉寫後人工整理的稿（src/data/oral-lin.md），
+// 這裡把簡單的 Markdown（## 標題、> 說明、段落、編號清單）轉成 HTML，時間碼另外標示。
+import Base from "../../layouts/Base.astro";
+import { withBase } from "../../lib/data";
+import raw from "../../data/oral-lin.md?raw";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const inline = (s: string) => esc(s)
+  .replace(/〔(\d{1,2}:\d{2}(?:–\d{1,2}:\d{2})?)〕/g, '<span class="tc">$1</span>')
+  .replace(/〔\?〕/g, '<abbr class="q" title="人名或地名待確認">?</abbr>')
+  .replace(/〔聽不清〕/g, '<span class="unclear">〔聽不清〕</span>');
+
+const blocks = raw.trim().split(/\n{2,}/);
+const title = blocks.shift()!.replace(/^#\s*/, "");
+const intro = blocks.shift()!;
+const note = blocks[0].startsWith(">") ? blocks.shift()!.replace(/^>\s*/gm, "") : "";
+type Sec = { h: string; items: string[]; list: boolean };
+const secs: Sec[] = [];
+for (const b of blocks) {
+  if (b.startsWith("## ")) { secs.push({ h: b.slice(3).trim(), items: [], list: false }); continue; }
+  const cur = secs[secs.length - 1];
+  if (/^\d+\.\s/.test(b)) { cur.list = true; cur.items.push(...b.split("\n").map((l) => l.replace(/^\d+\.\s*/, ""))); }
+  else cur.items.push(b.replace(/\n/g, ""));
+}
+const quotes = secs.find((s) => s.h === "引句");
+const body = secs.filter((s) => s !== quotes);
+// 放大引句：去掉時間碼
+const pick = quotes ? [quotes.items[3], quotes.items[8], quotes.items[5]].filter(Boolean).map((q) => q.replace(/〔[\d:–]+〕/g, "").trim()) : [];
+---
+<Base title="口述歷史：林曜松教授" active="about" description="林曜松教授談動物行為暨生態研討會的源頭、早年的野生動物研究與保育（2018 年訪問整理稿）。">
+  <article class="wrap oral">
+    <header class="tagcard head">
+      <p class="eyebrow">ORAL HISTORY・口述歷史</p>
+      <h1>{title.replace(/口述歷史$/, "")}<span class="sub">口述歷史</span></h1>
+      <p class="lead">{intro}</p>
+      <dl>
+        <div><dt>受訪</dt><dd>林曜松（國立臺灣大學動物學系）</dd></div>
+        <div><dt>日期</dt><dd class="mono">2018-05-01</dd></div>
+        <div><dt>錄音</dt><dd class="mono">約 69 分鐘</dd></div>
+      </dl>
+    </header>
+
+    {pick.length > 0 && (
+      <figure class="pull">
+        {pick.map((q) => <blockquote set:html={inline(q)} />)}
+      </figure>
+    )}
+
+    <nav class="toc" aria-label="段落">
+      <ol>{body.map((s, i) => <li><a href={`#s${i}`}>{s.h.replace(/^[一二三四五六七八九十]+、/, "")}</a></li>)}</ol>
+    </nav>
+
+    <div class="text measure">
+      {body.map((s, i) => (
+        <section id={`s${i}`}>
+          <h2 class="hand">{s.h}</h2>
+          {s.items.map((p) => <p set:html={inline(p)} />)}
+        </section>
+      ))}
+      {quotes && (
+        <section>
+          <h2 class="hand">引句</h2>
+          <ul class="ql">{quotes.items.map((q) => <li set:html={inline(q)} />)}</ul>
+        </section>
+      )}
+      <aside class="editor muted">
+        <p set:html={inline(note)} />
+        <p>本稿由錄音自動轉寫（whisper）後整理，<strong>人名、地名與年代尚待核對</strong>，標 <abbr class="q">?</abbr> 處尤其需要確認。涉及第三方而未經查證的內容已暫時略去。發現錯誤或有補充，歡迎從<a href={withBase("about/")}>關於資料</a>頁聯絡我們。</p>
+        <p>延伸閱讀：<a href={withBase("conferences/1986/")}>1986 年野生動物保育研討會</a>，林教授是當年的籌備者之一。</p>
+      </aside>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .oral { padding-top: 40px; }
+  .head { padding: 22px 26px 16px; max-width: 860px; }
+  h1 { margin-bottom: 8px; }
+  h1 .sub { font-size: .55em; margin-left: 12px; color: var(--text-2); font-weight: 400; }
+  .lead { font-size: 1rem; line-height: 1.8; }
+  dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0 0; }
+  dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--label); }
+  dd { margin: 0; }
+  .pull { margin: 32px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 980px; }
+  .pull blockquote { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.25rem; line-height: 1.5; border-left: 3px solid var(--label); padding: 6px 0 6px 16px; }
+  .toc ol { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; list-style: none; counter-reset: t; margin: 0 0 12px; font-size: .9rem; }
+  .toc li { counter-increment: t; }
+  .toc li::before { content: counter(t) "．"; color: var(--label); font-family: var(--mono); font-size: .8rem; }
+  .text section { margin-top: 28px; }
+  .text p { line-height: 1.95; }
+  .text :global(.tc) { font-family: var(--mono); font-size: .7rem; color: var(--text-2); margin-left: 4px; white-space: nowrap; }
+  .text :global(.tc)::before { content: "▸ "; color: var(--label); }
+  :global(abbr.q) { text-decoration: none; font-size: .7em; vertical-align: super; color: var(--label); cursor: help; }
+  .text :global(.unclear) { color: var(--text-2); font-size: .9em; }
+  .ql { padding-left: 1.2em; }
+  .ql li { padding: 4px 0; font-family: var(--serif); }
+  .editor { margin-top: 40px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: .85rem; }
+</style>

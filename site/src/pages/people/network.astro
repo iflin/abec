@@ -1,0 +1,99 @@
+---
+// 互動合作關係圖：可搜尋、縮放、篩選，點選研究者看他的合作圈。
+import Base from "../../layouts/Base.astro";
+import { withBase } from "../../lib/data";
+import { TAXA } from "../../lib/taxa";
+
+const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data-t${k}`, v]));
+---
+<Base title="合作關係圖" active="people" description="臺灣動物行為暨生態研討會研究者的合作關係圖：搜尋研究者、縮放與篩選，點選看他的合作圈。">
+  <div class="wrap">
+    <header class="head">
+      <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
+      <h1>合作關係圖</h1>
+      <p class="muted measure">每個點是一位發表 2 篇以上的研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗。拖曳移動、滾輪或雙指縮放，點一下看他的合作圈。</p>
+    </header>
+
+    <section class="nx" id="nx" data-src={withBase("people/network.json")} data-base={withBase("")} {...taxaAttrs}>
+      <form class="controls" role="search">
+        <label class="search">
+          <span class="lbl">找研究者</span>
+          <input id="nx-search" type="search" list="nx-names" placeholder="輸入姓名" autocomplete="off" />
+          <datalist id="nx-names"></datalist>
+        </label>
+        <label><span class="lbl">至少發表</span>
+          <select id="nx-min"><option value="2">2 篇</option><option value="3">3 篇</option><option value="5" selected>5 篇</option><option value="10">10 篇</option><option value="20">20 篇</option></select>
+        </label>
+        <label><span class="lbl">合作至少</span>
+          <select id="nx-w"><option value="1">1 篇</option><option value="2" selected>2 篇</option><option value="3">3 篇</option><option value="5">5 篇</option></select>
+        </label>
+        <label><span class="lbl">年代</span>
+          <span class="range"><select id="nx-from" aria-label="起始年"></select>–<select id="nx-to" aria-label="結束年"></select></span>
+        </label>
+        <label><span class="lbl">顏色</span>
+          <select id="nx-color"><option value="taxon">主要研究類群</option><option value="era">開始發表的年代</option></select>
+        </label>
+      </form>
+      <div class="stage">
+        <canvas role="img" aria-label="研究者合作關係圖（可用上方的搜尋框找人，結果顯示在右側面板）"></canvas>
+        <div class="zoom">
+          <button id="nx-in" type="button" aria-label="放大">＋</button>
+          <button id="nx-out" type="button" aria-label="縮小">－</button>
+          <button id="nx-fit" type="button" aria-label="回到全圖">⤢</button>
+        </div>
+        <div id="nx-tip" class="tip" hidden></div>
+        <aside id="nx-panel" class="panel tagcard" hidden aria-live="polite"></aside>
+        <p class="loading muted">載入關係圖⋯</p>
+      </div>
+      <div class="foot">
+        <span id="nx-count" class="mono"></span>
+        <span id="nx-legend" class="legend"></span>
+      </div>
+      <p id="nx-status" class="sr-only" aria-live="polite"></p>
+      <noscript><p>這張圖需要 JavaScript。也可以從<a href={withBase("people/")}>研究者列表</a>瀏覽。</p></noscript>
+    </section>
+    <p class="muted small">姓名合併由程式自動處理，同名不同人或同人不同寫法仍可能有誤。只發表 1 篇的作者未列入。</p>
+  </div>
+</Base>
+
+<script>
+  import { initExplorer } from "../../lib/explorer";
+  const el = document.getElementById("nx");
+  if (el) initExplorer(el);
+</script>
+
+<style>
+  .head { padding: 40px 0 12px; }
+  .eyebrow a { color: inherit; text-decoration: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 8px 0 12px; }
+  .controls label { display: grid; gap: 3px; }
+  .lbl { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+  .controls input, .controls select { font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text); }
+  .search input { width: 14em; }
+  .range { display: flex; gap: 4px; align-items: center; }
+  .stage { position: relative; height: min(76vh, 760px); min-height: 420px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
+  .nx.ready .loading { display: none; }
+  .zoom { position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px; }
+  .zoom button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font-size: 1rem; cursor: pointer; }
+  .zoom button:hover { border-color: var(--label); }
+  .tip { position: absolute; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 4px 8px; font-size: .8rem; white-space: nowrap; }
+  .panel { position: absolute; top: 12px; right: 12px; width: min(300px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 18px 18px 14px; }
+  .panel :global(h2) { margin: 0 24px 4px 0; font-size: 1.3rem; }
+  .panel :global(h3) { font-size: .9rem; margin: 14px 0 4px; color: var(--label); }
+  .panel :global(.muted) { margin: 0 0 8px; font-size: .85rem; }
+  .panel :global(.go) { font-size: .9rem; }
+  .panel :global(ul) { list-style: none; padding: 0; margin: 0; }
+  .panel :global(li) { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding: 3px 0; }
+  .panel :global(li button) { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: .92rem; text-align: left; }
+  .panel :global(li button:hover) { text-decoration: underline; }
+  .panel :global(.mono) { font-size: .78rem; color: var(--text-2); }
+  .panel :global(.close) { position: absolute; top: 8px; right: 10px; background: none; border: 0; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--text-2); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 8px; font-size: .8rem; color: var(--text-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+  .legend :global(i) { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .legend :global(.ramp) { display: inline-block; width: 80px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--label), var(--text-2), var(--accent)); }
+  .small { font-size: .8rem; margin-top: 16px; }
+  @media (max-width: 640px) { .search input { width: 100%; } .controls label.search { width: 100%; } }
+</style>

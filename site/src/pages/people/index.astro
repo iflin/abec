@@ -24,6 +24,7 @@ for (const p of byName) {
       <label class="sr-only" for="pf">篩選姓名</label>
       <input id="pf" type="search" placeholder="輸入姓名篩選，例如：林思民、Lin" autocomplete="off" />
       <p id="pf-status" class="muted small" aria-live="polite"></p>
+      <p class="links"><a class="btnlink" href={withBase("people/network/")}>開啟合作關係圖 →</a>　<a href={withBase("institutions/")}>依研究單位瀏覽</a></p>
     </header>
 
     <div id="people-groups">
@@ -45,6 +46,9 @@ for (const p of byName) {
 </Base>
 
 <style>
+  .links { margin-top: 10px; }
+  .btnlink { display: inline-block; padding: 6px 14px; border: 1px solid var(--label); border-radius: 999px; text-decoration: none; }
+  .btnlink:hover { background: var(--surface); }
   .head { padding: 40px 0 20px; }
   #pf { margin-top: 14px; max-width: 420px; }
   .small { font-size: .85rem; margin-top: 6px; }

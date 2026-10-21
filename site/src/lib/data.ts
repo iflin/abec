@@ -50,6 +50,8 @@ export type Conference = {
   organizer: string | null;
   coords: [number, number] | null;
   note: string | null;
+  /** 與會人數（pipeline/abec/groups.py 依原始資料清點；kind 為官方宣布人數／報名名單計數／與會名單計數／推估） */
+  attendance?: { count: number; kind: string; note: string; approx: boolean; planned: boolean; lower: boolean } | null;
 };
 
 function read<T>(file: string): T {

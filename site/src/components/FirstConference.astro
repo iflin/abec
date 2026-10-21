@@ -1,0 +1,91 @@
+---
+// 第零屆（1986）故事：依《野生動物保育研討會專集》的議程與會議紀錄整理（data/extra/1986/）。
+import fs from "node:fs";
+import path from "node:path";
+import { withBase } from "../lib/data";
+
+const dir = path.resolve(process.cwd(), "../data/extra/1986");
+const tsv = (f: string) => {
+  const [head, ...rows] = fs.readFileSync(path.join(dir, f), "utf-8").trim().split("\n").map((l) => l.split("\t"));
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+};
+const agenda = tsv("agenda.tsv");
+const papers = tsv("papers.tsv");
+const days = [...new Set(agenda.map((r) => r["日期"]))];
+const dayLabel: Record<string, string> = { "1986-12-26": "12 月 26 日（五）", "1986-12-27": "12 月 27 日（六）", "1986-12-28": "12 月 28 日（日）" };
+const QUOTES = [
+  { q: "我們現在才剛剛起步，今天才辦第一屆。", who: "林曜松", p: "會議紀錄，書頁 280" },
+  { q: "不知什麼時候才會有第二次", who: "周文豪", p: "會議紀錄，書頁 286" },
+  { q: "一次是植物的，一次是動物的，這樣比較好", who: "呂光洋", p: "會議紀錄，書頁 282" },
+  { q: "台灣有接近四百種脊椎動物，昨天演講才不到十種吧！", who: "林曜松", p: "會議紀錄，書頁 280" },
+];
+---
+<article class="first">
+  <div class="lead measure">
+    <p>1986 年 12 月 26 日到 28 日，兩百多位學者、保育工作者和學生聚在墾丁青年活動中心，參加「國家公園暨自然保留區野生動物保育研討會」。這是國內生態保育界第一場全國性的學術研討會。資料庫把它列為「第零屆」，因為它是目前能找到最早、有完整紀錄的一場。</p>
+    <p>它的主題是保育而不是動物行為：四個主題分別是鳥類、兩棲爬蟲與魚類、哺乳類、保育綜論，一共排了 16 場報告。主辦單位是中華民國自然生態保育協會、行政院農業委員會與內政部營建署，籌備工作由師大生物系呂光洋與台大動物系林曜松兩位教授花了將近半年完成。會後的報告收進隔年六月由農委會出版的《野生動物保育研討會專集》，共 17 篇。</p>
+    <p>那一年，墾丁國家公園才成立三年，《野生動物保育法》草案剛在 11 月送進立法院。會議紀錄裡，與會者討論放生、外來種、教科書內容、林相改良對棲地的影響，也有人建議大學設立野生動物學系。</p>
+  </div>
+
+  <figure class="quotes">
+    {QUOTES.map((x) => (
+      <blockquote><p>「{x.q}」</p><footer>— {x.who}<span class="muted">（{x.p}）</span></footer></blockquote>
+    ))}
+  </figure>
+  <p class="measure muted small">會議紀錄裡沒有決議要每年續辦，這場研討會是否有第二次，當時誰也不確定。之後以動物行為與生態為主題的聚會陸續出現：1990 年有「動物行為及生態研究人員討論會」，1993 年的摘要集封面已寫著「第四屆動物行為及生態學研討會」。1987–1992 年間的資料仍在徵集中，資料庫目前從 1993 年起才有較完整的議程。</p>
+
+  <aside class="lineage tagcard">
+    <h2>動行有兩個源頭？</h2>
+    <p>籌備者之一的林曜松教授在 2018 年的訪問中，把兩件事分開講：一是大約民國 69、70 年，莫顯蕎教授<abbr title="人名依錄音推定，待確認" class="q">?</abbr>提議、在臺大動物系一號館教室舉辦的小型研討會，以學生報告為主，「學生可能只有十來個」，沒有留下文字紀錄，後來東海大學也輪辦過；二是他自己從 1986 年這一場開始，大約每五年辦一次、以老師演講為主的大型野生動物研討會。</p>
+    <p>今天的動物行為暨生態研討會以學生發表為主，比較接近前者；1986 年這一場則是目前最早有完整紀錄的。兩條線怎麼交會，還需要更多史料。</p>
+    <p><a href={withBase("history/lin-yaw-sung/")}>閱讀林曜松教授口述歷史 →</a></p>
+  </aside>
+
+  <h2 class="hand">議程</h2>
+  {days.map((d) => (
+    <section class="day">
+      <h3 class="mono">{dayLabel[d] ?? d}</h3>
+      <ol class="agenda">
+        {agenda.filter((r) => r["日期"] === d).map((r) => (
+          <li class:list={[{ talk: r["類型"] === "報告" || r["類型"] === "專題報告" }]}>
+            <span class="t mono">{r["時段"]}</span>
+            <span class="what">
+              {r["類型"] === "報告" || r["類型"] === "專題報告" ? <strong>{r["題目（議程原文）"]}</strong> : r["題目（議程原文）"]}
+              {r["報告人"] && r["報告人"] !== "—" && <span class="who">　{r["報告人"]}</span>}
+              {r["場次"] && r["場次"] !== "—" && r["類型"] === "報告" && <span class="sess muted">{r["場次"].replace(/（.*?）/, "")}</span>}
+              {r["對應論文書頁"].includes("未收錄") && <span class="muted small">（專集未收錄）</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+
+  <h2 class="hand">專集收錄的論文</h2>
+  <ol class="papers">
+    {papers.map((p) => <li><strong>{p["題目"]}</strong><span class="muted">　{p["作者"]}</span></li>)}
+  </ol>
+  <p class="muted small">資料來源：《野生動物保育研討會專集——國家公園和自然保留區之野生動物》（行政院農業委員會編印，1987 年 6 月）的議程表與會議紀錄；地點與主辦單位見同批掃描的扉頁。人名依原書辨識，可能有誤，歡迎指正。</p>
+</article>
+
+<style>
+  .first { margin-bottom: 40px; }
+  .lead p { font-size: 1.05rem; line-height: 1.9; }
+  .quotes { margin: 28px 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .quotes blockquote { margin: 0; padding: 16px 18px; border-left: 3px solid var(--label); background: var(--surface); }
+  .quotes p { margin: 0 0 8px; font-family: var(--serif); font-weight: 700; font-size: 1.08rem; line-height: 1.5; }
+  .quotes footer { font-size: .85rem; }
+  .small { font-size: .85rem; }
+  .day h3 { color: var(--label); font-size: .95rem; margin: 22px 0 6px; }
+  .agenda { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
+  .agenda li { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; padding: 5px 0 5px 14px; position: relative; font-size: .93rem; color: var(--text-2); }
+  .agenda li.talk { color: var(--text); }
+  .agenda li.talk::before { content: ""; position: absolute; left: -5px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--label); }
+  .agenda .t { font-size: .78rem; padding-top: 2px; }
+  .agenda .sess { display: block; font-size: .78rem; }
+  .papers { padding-left: 1.6em; }
+  .lineage { margin: 32px 0 8px; padding: 20px 24px; max-width: 760px; }
+  .lineage h2 { font-size: 1.15rem; margin: 0 0 8px; }
+  .lineage p { line-height: 1.85; }
+  .papers li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+</style>

@@ -21,8 +21,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
-from abec import (conferences, config, corrections, crosscheck, dedupe, export, master, pages,  # noqa: E402
-                  people, privacy, reparse, taxa, topics, triage, y2026)
+from abec import (conferences, config, corrections, crosscheck, dedupe, export, groups, institutions, master,  # noqa: E402
+                  pages, people, privacy, reparse, taxa, topics, triage, y2026)
 
 FLAG_LABELS = {
     "type_from_registration_form": "發表形式只有報名意願（2018）",
@@ -260,11 +260,19 @@ def main():
     tstat = taxa.run(recs)
     pstat_topics = topics.run(recs)
     persons, merge_review, pstat = people.run(recs)
+    insts, istat = institutions.run(recs)
+    gdata, gstat = groups.run(recs, out)
+    print(f"與會人數：{groups.attendance(confs, out)} 屆有紀錄")
+    print(f"官方分組：補上 {gstat['filled']} 篇 session，{gstat['mapped']}/{gstat['papers']} 篇對應到跨年學科類別")
+    print(f"研究單位：{istat['institutions']} 個機構，{istat['papers_with_institution']} 篇有對應；未辨識單位 {istat['unknown_units']} 筆")
     print(f"分類群 {tstat['tagged']}/{len(recs)}；主題 {pstat_topics['tagged']}/{len(recs)}；"
           f"研究者 {pstat['people']} 位（中英文對應 {pstat['zh_en_links']}、一字之差合併 {pstat['one_char_merged']}）")
 
     out.mkdir(parents=True, exist_ok=True)
     (out / "people.json").write_text(json.dumps(persons, ensure_ascii=False), encoding="utf-8")
+    (out / "institutions.json").write_text(json.dumps(insts, ensure_ascii=False), encoding="utf-8")
+    (out / "groups.json").write_text(json.dumps(gdata, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_csv(out / "review" / "institutions_unknown.csv", [{"unit": u, "count": n} for u, n in istat["unknown_top"]])
     write_csv(review_dir / "people_merge.csv", merge_review)
     site_url = (cfg.get("site") or {}).get("url", "")
     n_pub = export.run(recs, out / "public", site_url)
