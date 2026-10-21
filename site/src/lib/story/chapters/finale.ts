@@ -6,9 +6,11 @@ export const finale: Chapter = {
   id: "finale",
   layout(ctx) {
     const r = ctx.rng(7);
-    // 尺寸對齊畫面中央的搜尋框（寬 min(560px, 畫面寬 − 32px)、高 60px）
+    // 尺寸與位置對齊真正的搜尋框（Story.astro 量測後放在 assets.finaleBox；沒有時假設在畫面正中央）
     const unitPx = ctx.H / ctx.visH;
-    const bw = Math.min(560, ctx.W - 32) / unitPx + 0.8, bh = 60 / unitPx + 0.8;
+    const box = ctx.assets.finaleBox as { cx: number; cy: number; w: number; h: number } | undefined;
+    const bw = (box?.w ?? Math.min(560, ctx.W - 32)) / unitPx + 0.8, bh = (box?.h ?? 60) / unitPx + 0.8;
+    const ox = box ? (box.cx - ctx.W / 2) / unitPx : 0, oy = box ? -(box.cy - ctx.H / 2) / unitPx : 0;
     const per = 2 * (bw + bh);
     const positions = new Float32Array(ctx.N * 3);
     for (let i = 0; i < ctx.N; i++) {
@@ -18,8 +20,8 @@ export const finale: Chapter = {
       else if ((d -= bw) < bh) { x = bw / 2; y = bh / 2 - d; }
       else if ((d -= bh) < bw) { x = bw / 2 - d; y = -bh / 2; }
       else { d -= bw; x = -bw / 2; y = -bh / 2 + d; }
-      positions[i * 3] = x + (r() - 0.5) * 0.35;
-      positions[i * 3 + 1] = y + (r() - 0.5) * 0.35;
+      positions[i * 3] = ox + x + (r() - 0.5) * 0.35;
+      positions[i * 3 + 1] = oy + y + (r() - 0.5) * 0.35;
       positions[i * 3 + 2] = (r() - 0.5) * 0.4;
     }
     return { positions, size: chartPointSize(ctx), jitter: 0.04 };

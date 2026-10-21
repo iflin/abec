@@ -10,6 +10,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
 ---
 <Base title="搜尋與瀏覽" active="browse">
   <div class="wrap search-page">
+    <h1 class="search-h1">搜尋與瀏覽</h1>
     <form id="sf" class="bar" role="search" onsubmit="return false">
       <label class="sr-only" for="q">搜尋關鍵字</label>
       <input id="q" name="q" type="search" placeholder="搜尋題目、作者、單位、物種⋯　例如：臺灣獼猴、蛙類鳴叫、林思民" autocomplete="off" />
@@ -23,7 +24,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
             <legend>年份</legend>
             <div class="range">
               <select id="y-from" aria-label="起始年份">{years.map((y, i) => <option value={y} selected={i === 0}>{y}</option>)}</select>
-              <span>—</span>
+              <span>–</span>
               <select id="y-to" aria-label="結束年份">{years.map((y, i) => <option value={y} selected={i === years.length - 1}>{y}</option>)}</select>
             </div>
           </fieldset>

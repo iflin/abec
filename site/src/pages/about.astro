@@ -2,8 +2,12 @@
 import Base from "../layouts/Base.astro";
 import Contact from "../components/Contact.astro";
 import { presentations, withBase, hasAbstract } from "../lib/data";
+import { people } from "../lib/people";
+import { species } from "../lib/species";
 const ps = presentations();
 const withAbs = ps.filter(hasAbstract).length;
+const persons = people();
+const spN = species().length;
 ---
 <Base title="關於資料" active="about">
   <figure class="kv">
@@ -25,6 +29,15 @@ const withAbs = ps.filter(hasAbstract).length;
       <dt><span class="tag q-manual">人工整理</span></dt><dd>沿用過去人工整理的資料，已做格式統一與明顯錯字修正，尚未與原始檔比對。</dd>
     </dl>
     <p class="muted"><small>原稿頁面圖中的 email、電話與通訊地址已遮蔽。</small></p>
+
+    <h2 id="counts">數字怎麼算</h2>
+    <p>同一個對象在不同頁面可能出現不同的數字，因為算法不同：</p>
+    <dl class="legend counts">
+      <dt>物種篇數</dt><dd>物種頁、首頁的「最常研究的物種」：題目與關鍵字對照臺灣物種名錄（TaiCOL）後的篇數，共 {spN} 種。搜尋頁的筆數是全文命中（摘要裡提到也算），通常比較多。</dd>
+      <dt>分類群篇數</dt><dd>分類群頁的篇數只算「主要研究對象」；搜尋頁的分類群篩選連同次要對象一起算。</dd>
+      <dt>研究者人數</dt><dd>{persons.length.toLocaleString()} 位是所有出現過的作者；有個人頁的是發表 2 篇以上的 {persons.filter((p) => p.count >= 2).length.toLocaleString()} 位。</dd>
+      <dt>發表篇數</dt><dd>包含口頭、壁報與專題演講；2022 年的一般論文只有題目，沒有摘要。</dd>
+    </dl>
 
     <h2>口述歷史</h2>
     <p>2018 年籌備三十週年研討會時，團隊訪問了幾位早年的參與者：<a href={withBase("history/lin-yaw-sung/")}>林曜松教授</a>談研討會最早在臺大動物系教室的小型聚會與 1986 年的野生動物保育研討會；<a href={withBase("history/li-ling-ling/")}>李玲玲教授</a>談研討會規模變大後的課題與師生傳承。整理稿的人名與年代仍待核對（<a href={withBase("history/")}>所有口述歷史</a>）。</p>
@@ -59,6 +72,7 @@ const withAbs = ps.filter(hasAbstract).length;
   .kv figcaption { font-size: .8rem; margin-top: 8px; }
   .about { padding-top: 40px; }
   h2 { margin-top: 2em; }
+  .counts dt { font-weight: 700; }
   .legend { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: baseline; }
   dd { margin: 0; color: var(--text-2); }
 </style>

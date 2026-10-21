@@ -3,6 +3,7 @@ import { ogTaxon } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import { presentations, authorNames, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../../lib/taxa";
+import { species as allSpecies, SPECIES_PAGE_MIN } from "../../lib/species";
 
 export function getStaticPaths() {
   return TAXA_ORDER.map((key) => ({ params: { key } }));
@@ -37,6 +38,8 @@ const tpMax = Math.max(1, ...topics.map((t) => t[1]));
 
 const byYear = new Map<number, Presentation[]>();
 for (const p of list) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
+const spPage = new Map(allSpecies().filter((s) => s.ids.length >= SPECIES_PAGE_MIN).map((s) => [s.name, s.id]));
+const spUrl = (q: string) => spPage.has(q) ? withBase(`species/${spPage.get(q)}/`) : searchUrl(q);
 const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&taxa=${encodeURIComponent(TAXA[key])}`);
 ---
 <Base title={TAXA[key]} active="taxa" ogImage={ogTaxon(key)} description={`${TAXA[key]}：臺灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
@@ -47,7 +50,7 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
         <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a></p>
         <h1>{TAXA[key]}</h1>
         <p class="muted">{list.length.toLocaleString()} 篇以{TAXA[key]}為主要研究對象{also ? `，另有 ${also} 篇也涉及${TAXA[key]}` : ""}。分類群由程式依題目與關鍵字推定，可能有誤。</p>
-        <p><a href={withBase(`search/?taxa=${encodeURIComponent(TAXA[key])}`)}>在搜尋頁篩選這個分類群 →</a></p>
+        <p><a href={withBase(`search/?taxa=${encodeURIComponent(TAXA[key])}`)}>在搜尋頁篩選這個分類群（含次要對象，共 {(list.length + also).toLocaleString()} 篇）→</a></p>
       </div>
     </header>
 
@@ -84,7 +87,7 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
         <h2 id="h-sp" class="hand">常研究的物種</h2>
         <p class="muted small">物種欄位只有部分年份有整理（主要是 2015 年以前）。</p>
         <ul class="species">
-          {species.map(([s, n]) => <li><a href={searchUrl(s)}>{s}</a><span class="mono">{n}</span></li>)}
+          {species.map(([s, n]) => <li><a href={spUrl(s)}>{s}</a><span class="mono">{n}</span></li>)}
         </ul>
       </section>
     )}

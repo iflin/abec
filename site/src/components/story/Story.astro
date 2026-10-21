@@ -8,6 +8,7 @@ import { presentations, conferences, withBase } from "../../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, TOPIC_ORDER, taxonSvg } from "../../lib/taxa";
 import { taxonColorHex } from "../../lib/story/chapters/taxa";
 import { people as allPeople, network, PAGE_MIN } from "../../lib/people";
+import { species } from "../../lib/species";
 
 const ps = presentations();
 const byYear = new Map<number, { oral: number; poster: number; other: number }>();
@@ -54,7 +55,7 @@ const taxaCounts = TAXA_ORDER.map((k, i) => ({
   key: k, name: TAXA[k], color: taxonColorHex[i], count: ps.filter((p) => p.taxa_primary === k).length,
 })).sort((a, b) => b.count - a.count);
 const tagged = ps.filter((p) => p.taxa_primary).length;
-const spCount = new Set(ps.flatMap((p) => p.species)).size;
+const spCount = species().length;  // 對照臺灣物種名錄（TaiCOL），與 /species/ 同一口徑
 const taxaMax = Math.max(...taxaCounts.map((t) => t.count));
 // 年代組成：1990 年代與 2010 年後的比例（文字中的數字由資料計算）
 const share = (from: number, to: number, key: string) => {
@@ -97,12 +98,12 @@ const pageBase = withBase("p/");
   <div class="steps">
     <article class="step s0" data-chapter="cloud">
       <div class="wrap panel hero-copy">
-        <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986 — 2026</p>
+        <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986–2026</p>
         <h1>每一道光，<br />都是一篇研究</h1>
         <p class="lead">四十年來，臺灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究。畫面上的每一顆光點，都是其中一篇。</p>
         <button type="button" class="hero-search" data-open-search>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span>搜尋題目、作者、物種⋯</span><kbd>⌘K</kbd>
+          <span>搜尋題目、作者、物種⋯</span><kbd class="kbd-hint">⌘K</kbd>
         </button>
         <p class="scroll-hint mono">往下捲動，看光點排成四十年</p>
       </div>
@@ -141,7 +142,7 @@ const pageBase = withBase("p/");
         <p class="kicker mono">第二章・走遍臺灣</p>
         <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
         <p>故事從 1986 年墾丁青年活動中心的野生動物保育研討會說起。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
-        <p class="small">每一道光柱是一屆研討會，高度是那一屆的發表篇數。<span class="gl-only">滑過光柱看是哪一屆，點一下進入那一屆。</span>2021 年的舉辦地點待確認。</p>
+        <p class="small">每一道光柱是一屆研討會，高度是那一屆的發表篇數。<span class="gl-only">滑過光柱看是哪一屆，點一下進入那一屆。</span>2025 年查無舉辦紀錄。</p>
         <p class="small">依區域分：{regions.map(([r, n]) => `${r} ${n} 屆`).join("、")}。</p>
         <figure class="static-map" aria-label="歷屆舉辦地點地圖">
           <div class="map-box">
@@ -178,7 +179,7 @@ const pageBase = withBase("p/");
       <div class="wrap panel chapter">
         <p class="kicker mono">第四章・研究什麼</p>
         <h2>四十年來，<br />研究了哪些生物？</h2>
-        <p>依題目與關鍵字推定，{tagged.toLocaleString()} 篇發表可以歸到明確的分類群，研究過的物種名稱超過 {spCount} 種。其餘研究對象跨越多個類群，或是方法、教育與經營管理，化成背景的星塵。</p>
+        <p>依題目與關鍵字推定，{tagged.toLocaleString()} 篇發表可以歸到明確的分類群，對照臺灣物種名錄，研究過的物種至少 {spCount} 種。其餘研究對象跨越多個類群，或是方法、教育與經營管理，化成背景的星塵。</p>
         <p class="small"><span class="gl-only">每一團光點是一個分類群，面積代表篇數。點一下光點，可以看這個分類群的所有研究。</span>分類群為程式自動推定，可能有誤。</p>
         <ul class="taxa-list" aria-label="各分類群篇數">
           {taxaCounts.map((t) => (
@@ -197,7 +198,7 @@ const pageBase = withBase("p/");
 
     <article class="step s5" data-chapter="taxa-time">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第四章・年代的組成</p>
+        <p class="kicker mono">第五章・研究對象的消長</p>
         <h2>四十年來，<br />研究對象的消長</h2>
         <p>把每一年的發表依分類群分層上色。1990 年代以兩棲、哺乳與爬行類的研究最多；2000 年後，珊瑚、甲殼類等無脊椎動物成為最大宗。昆蟲從 {early.insect}% 增加到 {late.insect}%，植物從 {early.plant}% 增加到 {late.plant}%，兩棲類則從 {early.amphibian}% 降到 {late.amphibian}%。</p>
         <p class="taxa-legend mono">{taxaCounts.map((t) => <span class="lg"><i style={`background:${t.color}`}></i>{t.name}</span>)}</p>
@@ -206,7 +207,7 @@ const pageBase = withBase("p/");
 
     <article class="step s7" data-chapter="topics">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第五章・研究主題的變遷</p>
+        <p class="kicker mono">第六章・研究主題的變遷</p>
         <h2>從觀察行為，<br />到經營與保育</h2>
         <p>動物行為與族群生態始終是研討會的主軸。保育與經營管理的比例從 2005 年以前的 {consEarly}% 增加到 2015 年以後的 {consLate}%；{newTopics.map((t) => t.name).join("、")}幾乎都在 2015 年之後才大量出現（{newTopics.map((t) => `${t.late}/${t.all}`).join("、")} 篇）。</p>
         <p class="small">每一列是一個主題，每一欄是一屆，光團面積代表篇數。主題由程式依題目與關鍵字推定。</p>
@@ -231,7 +232,7 @@ const pageBase = withBase("p/");
         </div>
         <button type="button" class="hero-search big" data-open-search>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span>搜尋題目、作者、單位、物種⋯</span><kbd>⌘K</kbd>
+          <span>搜尋題目、作者、單位、物種⋯</span><kbd class="kbd-hint">⌘K</kbd>
         </button>
         <p class="links"><a href={withBase("search/")}>瀏覽全部發表</a>・<a href={withBase("conferences/")}>歷屆研討會</a>・<a href={withBase("insights/")}>數字裡的動行</a></p>
         <blockquote class="epigraph">
@@ -255,7 +256,11 @@ const pageBase = withBase("p/");
   .step.s0 > .wrap { width: 100%; }
   .kicker { color: var(--story-glow); font-size: .72rem; letter-spacing: .12em; margin-bottom: 8px; }
   h1 { font-family: var(--sans); font-weight: 900; font-size: clamp(2.4rem, 6.4vw, 5rem); line-height: 1.1; letter-spacing: -.01em; margin: 12px 0 20px; }
-  h2 { font-family: var(--sans); font-weight: 900; font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 1.12; margin: 8px 0 18px; }
+  h2 { font-family: var(--sans); font-weight: 900; font-size: clamp(1.9rem, 3.6vw, 2.75rem); line-height: 1.16; margin: 8px 0 18px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+  h1 { word-break: keep-all; text-wrap: balance; }
+  .story.webgl .panel > h2 { max-width: 32rem !important; }
+  @media (hover: none), (max-width: 720px) { .kbd-hint { display: none; } }
+  @media (hover: none) { .story.webgl .gl-only { display: none; } }
   .lead { color: var(--story-muted); font-size: 1.08rem; max-width: 32em; }
   .chapter p, .finale p { color: var(--story-muted); max-width: 30em; }
   .small { font-size: .9rem; }
@@ -350,33 +355,24 @@ const pageBase = withBase("p/");
   .story.webgl .finale .links { align-self: start; padding-top: 22px; margin: 0; }
   .story.webgl .finale p { margin-left: auto; margin-right: auto; }
   .story.webgl .hero-search.big { border-color: transparent; background: rgba(11, 31, 26, .35); }
+  /* 平板：文字疊在粒子圖上時加一層底襯 */
+  @media (max-width: 1100px) {
+    .story.webgl .chapter.panel { background: linear-gradient(rgba(11, 31, 26, .78), rgba(11, 31, 26, .62)); backdrop-filter: blur(3px);
+      border-radius: 10px; padding-top: 16px; padding-bottom: 16px; width: auto; max-width: min(30rem, calc(100% - 32px)); margin-left: 16px; }
+  }
+  /* 手機：章節文字改為「文字卡」——先讓粒子畫面完整露出，再讓文字卡由下往上捲過畫面 */
   @media (max-width: 760px) {
-    .story.webgl .s1 .panel { top: 9vh; }
-    .story.webgl .s1 .panel > * { max-width: none; }
-    .story.webgl .s1 .panel p:not(.kicker):not(.legend) { display: none; }
-    .story.webgl .steps .s2 .panel { top: 9vh; }
+    .story.webgl .steps .chapter.panel { position: relative; top: auto; margin: 62vh 12px 0; margin-top: 62svh; max-width: none;
+      background: rgba(11, 31, 26, .9); border: 1px solid rgba(124, 245, 180, .18); }
+    .story.webgl .chapter.panel > * { max-width: none; }
+    .story.webgl .chapter h2 { font-size: 1.75rem; }
     .story.webgl .s2 .static-map { display: none; }
-    .story.webgl .s2 .panel > * { max-width: none; }
-    .story.webgl .s2 .panel p:not(.kicker) { display: none; }
-    .story.webgl .s2 h2 { font-size: 2rem; }
-    .story.webgl .steps .s3 .panel { top: 9vh; }
-    .story.webgl .s3 .panel > * { max-width: none; }
-    .story.webgl .s3 .panel p:not(.kicker) { display: none; }
-    .story.webgl .s3 h2 { font-size: 1.8rem; }
-    .story.webgl .steps .s4 .panel, .story.webgl .steps .s5 .panel, .story.webgl .steps .s7 .panel { top: 9vh; }
-    .story.webgl .s7 .panel > * { max-width: none; }
-    .story.webgl .s7 .panel p:not(.kicker) { display: none; }
-    .story.webgl .s7 h2 { font-size: 1.8rem; }
     .labels :global(span.topic) { font-size: 10px; }
-    .story.webgl .s4 .panel > *, .story.webgl .s5 .panel > * { max-width: none; }
-    .story.webgl .s4 .panel p:not(.kicker), .story.webgl .s5 .panel p:not(.kicker):not(.taxa-legend) { display: none; }
-    .story.webgl .s4 h2, .story.webgl .s5 h2 { font-size: 1.8rem; }
-    .story.webgl .s1 h2 { font-size: 2rem; }
   }
   /* 故事結束後，夜林漸層到標本紙白 */
-  .story::after { content: ""; display: block; height: 120px; background: linear-gradient(var(--story-bg), var(--bg)); }
+  /* 故事結束後的「天亮」轉場在首頁的 .dawn（放在故事區之外，粒子畫面才會跟著終章一起離開） */
 
-  .labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); font-size: 12px; color: var(--story-muted); transition: opacity .2s; }
+  .labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-family: var(--mono); font-size: 12px; color: var(--story-muted); }
   /* 標籤與提示框的子元素由 JavaScript 產生，需用 :global 才套得到樣式 */
   .labels :global(span) { position: absolute; transform: translate(-50%, 0); white-space: pre; text-align: center; line-height: 1.3; }
   .labels :global(span.side) { transform: translate(-100%, -50%); text-align: right; }
@@ -435,11 +431,20 @@ const pageBase = withBase("p/");
     // 章節模組與 HTML 段落一一對應
     const steps = CHAPTERS.map((c) => story.querySelector<HTMLElement>(`[data-chapter="${c.id}"]`)!);
     story.classList.add("webgl");
-    const eng = createEngine(canvas, data, CHAPTERS, { terrain, base: story.dataset.base! });
+    const assets: Record<string, any> = { terrain, base: story.dataset.base! };
+    const eng = createEngine(canvas, data, CHAPTERS, assets);
     const stage = canvas.parentElement!;
-    const size = () => eng.resize(stage.clientWidth, stage.clientHeight);
+    // 終章的光框要對準真正的搜尋框：量出搜尋框在固定畫面中的位置（與捲動無關，取它相對於終章面板的位移）
+    const finPanel = story.querySelector<HTMLElement>(".finale")!;
+    const finBtn = finPanel.querySelector<HTMLElement>(".hero-search")!;
+    const size = () => {
+      const p = finPanel.getBoundingClientRect(), b = finBtn.getBoundingClientRect(), st = stage.getBoundingClientRect();
+      assets.finaleBox = { cx: b.left - st.left + b.width / 2, cy: b.top - p.top + b.height / 2, w: b.width, h: b.height };
+      eng.resize(stage.clientWidth, stage.clientHeight);
+    };
     size();
-    new ResizeObserver(size).observe(stage);
+    const ro = new ResizeObserver(size);
+    ro.observe(stage); ro.observe(finPanel);
 
     // 捲動 → 章節位置：每一段進入畫面時，往下一章前進 0→1
     let target = 0, cur = 0, hover = -1;
@@ -471,16 +476,36 @@ const pageBase = withBase("p/");
         });
         labelKey = key;
       }
-      items.forEach((l, i) => { labelEls[i].style.left = `${l.x}px`; labelEls[i].style.top = `${l.y}px`; });
-      // 標籤互相重疊時，只留下先出現的（章節模組依重要性排序）
-      const placed: DOMRect[] = [];
-      for (const el of labelEls) {
+      // 標籤避讓：限制在畫面內；與已放好的標籤或章節文字重疊時，依序試著往上、下、左、右挪，都不行才隱藏
+      // （章節模組依重要性排序，先出現的優先）
+      const sr = stage.getBoundingClientRect();
+      const hb = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      const st = new DOMRect(sr.left, Math.max(sr.top, hb), sr.width, sr.bottom - Math.max(sr.top, hb));  // 扣掉黏性頁首
+      // 章節文字的實際範圍（.panel 本身撐滿整個欄寬，所以取子元素的聯集）
+      const kids = [...(steps[Math.round(cur)]?.querySelector<HTMLElement>(".chapter")?.children ?? [])]
+        .map((k) => k.getBoundingClientRect()).filter((r) => r.width > 0 && r.bottom > st.top && r.top < st.bottom);
+      const placed: DOMRect[] = kids;
+      const hit = (r: { left: number; right: number; top: number; bottom: number }) =>
+        placed.some((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top);
+      const PAD = 6, TRY = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]];
+      items.forEach((l, i) => {
+        const el = labelEls[i];
         el.style.visibility = "visible";
-        const r = el.getBoundingClientRect();
-        if (placed.some((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)) {
-          el.style.visibility = "hidden";
-        } else placed.push(r);
-      }
+        el.style.left = `${l.x}px`; el.style.top = `${l.y}px`;
+        const r0 = el.getBoundingClientRect();
+        // 先把整個標籤推回畫面內
+        const cx = Math.max(st.left + PAD - r0.left, 0) + Math.min(st.right - PAD - r0.right, 0);
+        const cy = Math.max(st.top + PAD - r0.top, 0) + Math.min(st.bottom - PAD - r0.bottom, 0);
+        for (const [dx, dy] of TRY) {
+          const ox = cx + dx * (r0.width * 0.6 + 4), oy = cy + dy * (r0.height + 4);
+          const r = { left: r0.left + ox, right: r0.right + ox, top: r0.top + oy, bottom: r0.bottom + oy };
+          if (r.left < st.left || r.right > st.right || r.top < st.top || r.bottom > st.bottom || hit(r)) continue;
+          el.style.left = `${l.x + ox}px`; el.style.top = `${l.y + oy}px`;
+          placed.push(new DOMRect(r.left, r.top, r.right - r.left, r.bottom - r.top));
+          return;
+        }
+        el.style.visibility = "hidden";
+      });
     }
 
     // 滑鼠：視差、懸停、點擊

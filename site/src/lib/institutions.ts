@@ -101,3 +101,11 @@ export function instNetwork(NODE_N = 45, EDGE_MIN = 4): InstNetwork {
 /** 機構短名（網絡圖標籤用） */
 export const shortName = (name: string) =>
   name.replace(/（.*?）/g, "").replace(/^農業部(?!（)/, "").replace(/^國立/, "");
+
+/** 單位文字（例如研究者頁的「常見單位」）→ 有個別頁面的機構：取名稱出現在文字中的最長者 */
+let _named: Institution[] | null = null;
+export function instByText(text: string): Institution | undefined {
+  _named ??= institutions().filter((x) => x.count >= INST_PAGE_MIN).sort((a, b) => b.name.length - a.name.length);
+  const t = text.replace(/台/g, "臺");
+  return _named.find((x) => x.name.length >= 3 && t.includes(x.name.replace(/（.*$/, "").replace(/台/g, "臺")));
+}

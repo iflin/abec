@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import { presentations, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
 import { people, personById, hasPage, PAGE_MIN, type Person } from "../../lib/people";
 import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
+import { instByText } from "../../lib/institutions";
 
 export function getStaticPaths() {
   return people().filter((p) => p.count >= PAGE_MIN).map((p) => ({ params: { id: p.id }, props: { p } }));
@@ -29,7 +30,7 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
         <div><dt>發表</dt><dd class="mono">{p.count} 篇</dd></div>
         <div><dt>期間</dt><dd class="mono">{p.first === p.last ? p.first : `${p.first}–${p.last}`}</dd></div>
         {presenterCount > 0 && <div><dt>擔任報告者</dt><dd class="mono">{presenterCount} 篇</dd></div>}
-        {p.affiliations.length > 0 && <div class="wide"><dt>常見單位</dt><dd>{p.affiliations.join("、")}</dd></div>}
+        {p.affiliations.length > 0 && <div class="wide"><dt>常見單位</dt><dd>{p.affiliations.map((a, i) => { const inst = instByText(a); return <>{i > 0 && "、"}{inst ? <a href={withBase(`institutions/${inst.id}/`)}>{a}</a> : a}</>; })}</dd></div>}
       </dl>
       <svg class="years" viewBox={`0 0 ${years.length * 6} 40`} preserveAspectRatio="none" role="img" aria-label="各屆發表篇數">
         {perYear.map((n, i) => <rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0}><title>{`${years[i]}：${n} 篇`}</title></rect>)}

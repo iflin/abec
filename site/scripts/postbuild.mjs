@@ -41,13 +41,15 @@ import { join } from "node:path";
 
 const distPath = fileURLToPath(dist);
 const hashes = new Set();
+const urls = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) { if (name !== "pages" && name !== "pagefind") walk(p); }
     else if (name.endsWith(".html")) {
       const html = readFileSync(p, "utf-8");
-      for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+      if (name === "index.html" && !/<meta name="robots" content="noindex/.test(html)) urls.push(p.slice(distPath.length).replace(/index\.html$/, ""));
+      for (const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)) {
         if (m[1].trim()) hashes.add(`'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`);
       }
     }
@@ -84,3 +86,16 @@ writeFileSync(join(distPath, "_headers"), `/*
   Cache-Control: public, max-age=3600
 `);
 console.log(`已產生 _headers（內嵌 script 雜湊 ${hashes.size} 個）`);
+
+// 4. 網站地圖（sitemap.xml）與 robots.txt 的 Sitemap 宣告；網址依 SITE_URL／SITE_BASE（與 astro.config.mjs 相同）
+const site = (process.env.SITE_URL ?? "https://abec.pages.dev").replace(/\/$/, "");
+const base = (process.env.SITE_BASE ?? "/").replace(/\/$/, "");
+const loc = (u) => `${site}${base}/${u}`.replace(/&/g, "&amp;");
+writeFileSync(join(distPath, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.sort().map((u) => `<url><loc>${loc(u)}</loc></url>`).join("\n")}
+</urlset>
+`);
+const robots = join(distPath, "robots.txt");
+writeFileSync(robots, readFileSync(robots, "utf-8").trimEnd() + `\n\nSitemap: ${site}${base}/sitemap.xml\n`);
+console.log(`已產生 sitemap.xml（${urls.length} 頁）`);

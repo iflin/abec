@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import { presentations, withBase } from "../../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../../lib/taxa";
 
+
 const ps = presentations();
 const years = [...new Set(ps.map((p) => p.year))].sort((a, b) => a - b);
 const cards = TAXA_ORDER.map((key) => {
@@ -14,6 +15,7 @@ const cards = TAXA_ORDER.map((key) => {
   for (const p of list) if (p.topic) tp.set(p.topic, (tp.get(p.topic) ?? 0) + 1);
   return {
     key, name: TAXA[key], count: list.length, byYear,
+    any: ps.filter((p) => (p.taxa ?? []).includes(key) || p.taxa_primary === key).length,
     species: [...sp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([s]) => s),
     topic: [...tp.entries()].sort((a, b) => b[1] - a[1])[0]?.[0],
   };
@@ -26,7 +28,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
     <header class="head measure">
       <p class="eyebrow">SPECIMEN DRAWERS</p>
       <h1>分類群</h1>
-      <p class="muted">依研究對象瀏覽歷屆發表。分類群由程式依題目與關鍵字推定（抽樣驗證準確率約九成五），另有 {untagged.toLocaleString()} 篇跨越多個類群或不屬於特定生物，未列入。</p>
+      <p class="muted">依研究對象瀏覽歷屆發表。分類群由程式依題目與關鍵字推定（抽樣驗證準確率約九成五），另有 {untagged.toLocaleString()} 篇跨越多個類群或不屬於特定生物，未列入。卡片上的篇數只算「主要研究對象」；搜尋頁的分類群篩選會連同次要對象一起算，所以數字較大。</p>
       <p><a href={withBase("species/")}>依物種瀏覽：對照臺灣物種名錄的特有種與保育類 →</a></p>
     </header>
     <ul class="drawers">
@@ -36,6 +38,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
             <span class="ic" set:html={taxonSvg(c.key, 56)} />
             <span class="nm">{c.name}</span>
             <span class="ct mono">{c.count.toLocaleString()} 篇</span>
+            <span class="any muted">主要對象；含次要對象共 {c.any.toLocaleString()} 篇</span>
             <svg class="spark" viewBox={`0 0 ${years.length * 4} 30`} preserveAspectRatio="none" aria-hidden="true">
               {c.byYear.map((n, i) => <rect x={i * 4} y={30 - (n / maxY) * 30} width="3" height={(n / maxY) * 30} />)}
             </svg>
@@ -50,6 +53,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
 
 <style>
   .head { padding: 40px 0 24px; }
+  .any { font-size: .75rem; }
   .drawers { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
   .card {
     display: grid; gap: 6px; padding: 18px 18px 16px; text-decoration: none; height: 100%;
