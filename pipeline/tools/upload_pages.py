@@ -15,6 +15,9 @@
   - 物件路徑與 data/ 底下相同（pages/<年>/<檔案代號>-p<頁>.avif），所以公開網址＝base_url＋相對路徑。
   - 只上傳新增或內容有變的檔案：以 MD5 比對本機紀錄 data/pages/uploaded.json（上傳成功才寫入）。
   - 單篇分享圖（data/og/p/<id>.jpg，由 site 的 DEPLOY=1 建置產生）同樣上傳，物件路徑 og/p/<id>.jpg。
+  - 搜尋索引（data/pagefind/，同樣由 DEPLOY=1 建置產生）上傳到 pagefind/。有內容雜湊的檔
+    （fragment/、index/、filter/、*.pf_meta）長期快取；入口檔與程式檔只快取 5 分鐘，新版上傳後很快生效。
+    R2 需設定 CORS，允許網站網域讀取（見 docs/DEPLOY.md）。
   - Content-Type 依副檔名（image/avif、image/jpeg）；Cache-Control 依設定。
   - 不刪除遠端物件（本機刪掉的頁面會列出，需要時手動處理）。
   - 上傳前檢查每張原稿頁面圖都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳。
@@ -36,7 +39,17 @@ from abec import config  # noqa: E402
 DATA = config.REPO / "data"
 PAGES = DATA / "pages"
 OG = DATA / "og" / "p"
-CONTENT_TYPE = {".avif": "image/avif", ".jpg": "image/jpeg"}
+PAGEFIND = DATA / "pagefind"
+CONTENT_TYPE = {".avif": "image/avif", ".jpg": "image/jpeg", ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8", ".json": "application/json"}
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+def _cache_control(p: Path, default: str) -> str:
+    if PAGEFIND in p.parents:
+        hashed = p.parent.name in ("fragment", "index", "filter") or p.suffix == ".pf_meta"
+        return IMMUTABLE if hashed else "public, max-age=300"
+    return default
 MANIFEST = PAGES / "uploaded.json"
 REDACTIONS = PAGES / "redactions.tsv"
 
@@ -60,7 +73,8 @@ def plan():
         if REDACTIONS.exists() else set()
     todo, skipped, unchanged = [], [], 0
     local = set()
-    files = sorted(PAGES.rglob("*.avif")) + (sorted(OG.glob("*.jpg")) if OG.exists() else [])
+    files = sorted(PAGES.rglob("*.avif")) + (sorted(OG.glob("*.jpg")) if OG.exists() else []) \
+        + (sorted(f for f in PAGEFIND.rglob("*") if f.is_file()) if PAGEFIND.exists() else [])
     for p in files:
         rel = p.relative_to(DATA).as_posix()
         local.add(rel)
@@ -118,7 +132,8 @@ def main():
     done = 0
     for rel, p, h in todo:
         s3.upload_file(str(p), bucket, rel, ExtraArgs={
-            "ContentType": CONTENT_TYPE[p.suffix], "CacheControl": cfg.get("cache_control", "public, max-age=86400")})
+            "ContentType": CONTENT_TYPE.get(p.suffix, "application/octet-stream"),
+            "CacheControl": _cache_control(p, cfg.get("cache_control", "public, max-age=86400"))})
         uploaded[rel] = h
         done += 1
         if done % 100 == 0:

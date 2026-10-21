@@ -2,7 +2,9 @@
 // 1. 公開詮釋資料（data/public/）→ dist/download/
 // 2. 本機預覽用的原稿頁面圖（data/pages/）→ dist/pages/。
 //    正式部署由 Cloudflare R2 提供，所以 DEPLOY=1 時不複製（也避免超過 Pages 的檔案數上限）。
-import { cpSync, existsSync } from "node:fs";
+// 2b. 搜尋索引（dist/pagefind/，約 7,200 個檔）：正式部署且設了 PAGES_ORIGIN 時移到 data/pagefind/，
+//    由 pipeline/tools/upload_pages.py 上傳 R2（網站從 R2 載入，見 astro.config.mjs）。
+import { cpSync, existsSync, rmSync } from "node:fs";
 
 const data = new URL("../../data/", import.meta.url);
 const dist = new URL("../dist/", import.meta.url);
@@ -19,6 +21,15 @@ const pages = new URL("pages/", data);
 if (process.env.DEPLOY !== "1" && existsSync(pages)) {
   cpSync(pages, new URL("pages/", dist), { recursive: true, filter: (p) => !/\.(tsv|json)$/.test(p) });
   console.log("已複製 data/pages/ 到 dist/pages/（本機預覽用）");
+}
+
+const R2_MODE = process.env.DEPLOY === "1" && !!process.env.PAGES_ORIGIN;
+if (R2_MODE) {
+  const src = new URL("pagefind/", dist), dest = new URL("pagefind/", data);
+  rmSync(dest, { recursive: true, force: true });
+  cpSync(src, dest, { recursive: true });
+  rmSync(src, { recursive: true, force: true });
+  console.log("已把搜尋索引移到 data/pagefind/（上傳 R2 用）");
 }
 
 // 3. 安全標頭（Cloudflare Pages 的 _headers）：掃描所有頁面的內嵌 script，計算 SHA-256 雜湊寫進 CSP，
@@ -46,11 +57,11 @@ walk(distPath);
 const pagesOrigin = process.env.PAGES_ORIGIN ? ` ${process.env.PAGES_ORIGIN}` : "";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].sort().join(" ")}`,
+  `script-src 'self' 'wasm-unsafe-eval'${R2_MODE ? pagesOrigin : ""} ${[...hashes].sort().join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data:${pagesOrigin}`,
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${R2_MODE ? pagesOrigin : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

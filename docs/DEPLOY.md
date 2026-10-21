@@ -8,6 +8,7 @@
 | 資料與人工修正紀錄 | `../abec-data`（私有 git repo；`abec/data`、`abec/corrections` 是指向它的符號連結） | **不公開**（含摘要） |
 | 網站 | Cloudflare Pages（從本機建置後上傳） | 公開 |
 | 原稿頁面圖 | Cloudflare R2（自訂網域） | 公開，但只透過各篇頁面呈現 |
+| 單篇分享圖、搜尋索引 | Cloudflare R2（同上） | 公開；放 R2 是為了不超過 Pages 的 2 萬個檔案上限 |
 | 公開下載檔 | 網站 `/download/`（CC BY 4.0，不含摘要） | 公開 |
 
 資料不放在公開 repo，所以無法用 `git clone` 一次取得含摘要的完整資料。網站必須由有 `abec-data` 的電腦建置後上傳，不使用 GitHub Actions。
@@ -37,6 +38,26 @@ git push -u origin main
 - R2 自訂網域同樣套用上面的規則，並可加 WAF 規則只允許 `Referer` 為網站網域的請求（防盜連）。
   **`/og/` 路徑要排除在這條規則外**：Facebook、LINE 等社群平台抓分享圖時不帶 Referer。
 
+### 3b. R2 的 CORS 設定（搜尋索引需要）
+
+網站從 R2 載入搜尋索引（`pagefind/`），屬於跨網域讀取，R2 bucket 要設定 CORS（Cloudflare 後台 → R2 → bucket → Settings → CORS Policy）：
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://<網站網域>"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 86400
+  }
+]
+```
+
+- 只允許網站網域，不要用 `*`。
+- 防盜連的 WAF 規則不影響搜尋：索引是由網站頁面發出的請求，帶有網站的 `Referer`。
+- 安全標頭（`_headers`）的 `script-src`、`connect-src` 會在設了 `PAGES_ORIGIN` 時自動加入 R2 網域。
+- 搜尋在 R2 模式下不使用 Web Worker（瀏覽器不允許跨網域 Worker），改在主執行緒搜尋，速度差異不大。
+
 ### 4. 原稿頁面圖（R2）
 見 [PAGES_HOSTING.md](PAGES_HOSTING.md)。上傳前抽查遮蔽紀錄 `data/pages/redactions.tsv`。
 
@@ -47,12 +68,12 @@ python3 pipeline/build.py                      # 1. 產生資料（含個資檢�
 cd ../abec-data && git add -A && git commit -m "更新資料" && cd ../abec   # 2. 資料存檔
 cd site
 export PAGES_ORIGIN=https://pages.<網域> SITE_URL=https://<網站網域>
-npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/）
-cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖與分享圖上傳 R2
+npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/、搜尋索引移到 data/pagefind/）
+cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖、分享圖、搜尋索引上傳 R2（一定要在上傳網站之前）
 npx wrangler pages deploy dist --project-name=abec --branch=main  # 5. 上傳網站
 ```
 - `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
-- `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。設了 `PAGES_ORIGIN` 時，單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。所以正式部署的順序是：`build:deploy` → `upload_pages.py --yes` → `wrangler pages deploy`。
+- `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。設了 `PAGES_ORIGIN` 時，單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。搜尋索引（Pagefind，約 7,200 個檔）同樣移到 `data/pagefind/` 上傳 R2。目前網站本身約 10,700 個檔案。所以正式部署的順序是：`build:deploy` → `upload_pages.py --yes` → `wrangler pages deploy`；如果先上傳網站、後上傳索引，中間這段時間搜尋會找不到新的索引。
 - 分享圖：`site/scripts/og.mjs`（Satori）在建置時產生，以內容雜湊快取在 `site/node_modules/.cache/og/`；第一次約 15 分鐘，之後只重畫有變動的。罕用字（如「鰏」）以 macOS 內建字型子集補字（`pipeline/tools/og_fallback_font.py`，需要 fontTools），字型檔不進 repo、不部署。
 - 地形光影與主視覺用 Blender 5.2 背景模式算繪：`pipeline/tools/build_terrain.py`（烘焙）、`pipeline/tools/render_keyvisual.py`（主視覺）。找不到 Blender 時，地形退回一般山影計算。
 - `npm run preview:headers`：用 wrangler 在本機模擬 Cloudflare Pages，含 `_headers` 安全標頭（重新建置後要重啟，否則仍使用舊的標頭）。
