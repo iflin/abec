@@ -143,3 +143,35 @@ export function surnameStats() {
   const single = ranked.filter(([, n]) => n === 1).map(([s]) => s);
   return { total, distinct: m.size, top: ranked.slice(0, 20).map(([s, n]) => ({ s, n, share: n / total, nat: NATIONAL_TOP10.indexOf(s) })), top10Share, single };
 }
+
+// ---- 研究環境與層級（data/extra/scale/scale.tsv：關鍵詞規則分類，抽查準確率約 74–77%）----
+export const ENV3 = [
+  { key: "field", label: "涉及野外", from: ["field", "both"] },
+  { key: "lab", label: "純實驗室", from: ["lab"] },
+  { key: "model", label: "模型與資料分析", from: ["model"] },
+];
+export const LEVELS = [
+  { key: "molecular", label: "分子" }, { key: "individual", label: "個體" }, { key: "population", label: "族群" },
+  { key: "community", label: "群聚" }, { key: "ecosystem", label: "生態系" },
+];
+export type ScaleYear = { year: number; n: number; abstracts: number; env: number[]; envKnown: number; level: number[]; levelKnown: number };
+export function scaleYears(): ScaleYear[] {
+  const f = path.resolve(process.cwd(), "../data/extra/scale/scale.tsv");
+  if (!fs.existsSync(f)) return [];
+  const [head, ...rows] = fs.readFileSync(f, "utf-8").trim().split("\n").map((l) => l.split("\t"));
+  const ix = (k: string) => head.indexOf(k);
+  const hasAbs = new Set(presentations().filter((p) => p.abstract).map((p) => p.id));
+  const by = new Map<number, ScaleYear>();
+  for (const r of rows) {
+    const y = Number(r[ix("year")]);
+    const e = by.get(y) ?? { year: y, n: 0, abstracts: 0, env: [0, 0, 0], envKnown: 0, level: [0, 0, 0, 0, 0], levelKnown: 0 };
+    e.n++;
+    if (hasAbs.has(r[ix("id")])) e.abstracts++;
+    const ei = ENV3.findIndex((x) => x.from.includes(r[ix("environment")]));
+    if (ei >= 0) { e.env[ei]++; e.envKnown++; }
+    const li = LEVELS.findIndex((x) => x.key === r[ix("level")]);
+    if (li >= 0) { e.level[li]++; e.levelKnown++; }
+    by.set(y, e);
+  }
+  return [...by.values()].sort((a, b) => a.year - b.year);
+}

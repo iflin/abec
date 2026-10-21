@@ -3,7 +3,7 @@
 import Base from "../../layouts/Base.astro";
 import { withBase, conferences } from "../../lib/data";
 import { attendanceText } from "../../lib/conf";
-import { dateRows, durationRows, teamRows, TEAM_BINS, keywordStats, groupYears, GROUP_CATS, surnameStats, NATIONAL_TOP10, NATIONAL_TOP10_SHARE } from "../../lib/insights";
+import { dateRows, durationRows, teamRows, TEAM_BINS, keywordStats, groupYears, GROUP_CATS, surnameStats, NATIONAL_TOP10, NATIONAL_TOP10_SHARE, scaleYears, ENV3, LEVELS } from "../../lib/insights";
 
 // 1. 舉辦時間
 const dates = dateRows();
@@ -46,6 +46,15 @@ const peakG = [...gy].sort((a, b) => b.topic_groups - a.topic_groups)[0];
 const kw = keywordStats();
 const kwMax = kw.top[0]?.n ?? 1;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+// 4b. 研究環境與層級
+const sc = scaleYears();
+const SW = 720 / Math.max(1, sc.length);
+const avgShare = (arr: typeof sc, k: number, key: "env" | "level") => {
+  const tot = arr.reduce((a, y) => a + (key === "env" ? y.envKnown : y.levelKnown), 0);
+  return tot ? arr.reduce((a, y) => a + y[key][k], 0) / tot : 0;
+};
+const scEarly = sc.filter((y) => y.year < 2009), scLate = sc.filter((y) => y.year >= 2016);
 
 // 5. 姓氏
 const sn = surnameStats();
@@ -204,6 +213,33 @@ const snMax = sn.top[0].share;
       <p class="note muted">類別依主辦單位當年的組名歸納，不是重新判斷每篇的主題。2001–2005 年常把兩三個學門併成一組，以組名第一個學科計，排在後面的學門會被低估。2021 年的組名依各組篇目推定。</p>
     </section>
 
+    {sc.length > 0 && (
+    <section class="block" aria-labelledby="h-scale">
+      <h2 id="h-scale" class="hand">走進野外，還是留在實驗室？</h2>
+      <p class="lede">依題目、關鍵字與摘要中的用語，粗分每篇研究的環境與層級。四十年來比例大致穩定：涉及野外的研究在 2009 年以前約占 {pct(avgShare(scEarly, 0, "env"))}，2016 年以後約 {pct(avgShare(scLate, 0, "env"))}；分子層級的研究從 {pct(avgShare(scEarly, 0, "level"))} 變成 {pct(avgShare(scLate, 0, "level"))}。</p>
+      {[{ key: "env" as const, h: "研究環境", cats: ENV3.map((x) => x.label), known: "envKnown" as const }, { key: "level" as const, h: "研究層級", cats: LEVELS.map((x) => x.label), known: "levelKnown" as const }].map((g) => (
+        <figure class="chart">
+          <figcaption class="ch">{g.h}</figcaption>
+          <svg viewBox="0 0 720 150" role="img" aria-label={`各屆${g.h}的比例`}>
+            {sc.map((y, i) => {
+              let acc = 0;
+              const tot = y[g.known] || 1;
+              return (
+                <g opacity={y.abstracts / y.n > 0.5 ? 1 : 0.55}>
+                  <title>{`${y.year}（${y[g.known]}/${y.n} 篇可判斷${y.abstracts / y.n > 0.5 ? "" : "，無摘要、只依題目"}）：` + g.cats.map((c, k) => `${c} ${pct(y[g.key][k] / tot)}`).join("、")}</title>
+                  {g.cats.map((_, k) => { const v = y[g.key][k] / tot; const yy = 6 + acc * 120; acc += v; return <rect x={i * SW + 1} y={yy} width={SW - 2} height={v * 120} style={`fill:var(--${g.key}${k})`} />; })}
+                  <text class="axis" x={i * SW + SW / 2} y="142" text-anchor="middle">{String(y.year).slice(2)}</text>
+                </g>
+              );
+            })}
+          </svg>
+          <p class="legend muted">{g.cats.map((c, k) => <span><i class="sw" style={`background:var(--${g.key}${k})`}></i>{c}　</span>)}</p>
+        </figure>
+      ))}
+      <p class="note muted">分類由程式依關鍵詞判斷，逐篇抽查 450 篇，在未用來調整規則的樣本上，研究環境約 74%、研究層級約 77% 正確（野外與實驗室併為「涉及野外」後約 89%）。比例只計可判斷的篇；顏色較淡的年份沒有摘要、只依題目判斷，同時用到野外與實驗室的研究較難辨識，「涉及野外」可能偏高。</p>
+    </section>
+    )}
+
     <section class="block" aria-labelledby="h-kw">
       <h2 id="h-kw" class="hand">關鍵字的興衰</h2>
       <p class="lede">{kw.papers.toLocaleString()} 篇附有作者自訂的關鍵字（{kw.years.join("、")} 年），共 {kw.distinct.toLocaleString()} 個不同的詞。點關鍵字可以搜尋相關發表。</p>
@@ -298,6 +334,8 @@ const snMax = sn.top[0].share;
   .att.cnt, .sw.att.cnt { fill: var(--accent); background: var(--accent); }
   .att.est, .sw.att.est { fill: var(--muted-bg); stroke: var(--text-2); stroke-dasharray: 3 2; background: var(--muted-bg); outline: 1px dashed var(--text-2); }
   .axis.v { font-size: 10px; }
+  .ch { font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+  .insights { --env0: #4f7a35; --env1: #4d7a96; --env2: #b08a2e; --level0: #7b5ea7; --level1: #c98a4b; --level2: #4f7a35; --level3: #7fa35a; --level4: #2f6f6a; }
   .names { list-style: none; padding: 0; margin: 14px 0; max-width: 620px; }
   .names li { display: grid; grid-template-columns: 2em 2.4em 1fr 7.5em 5.5em; gap: 8px; align-items: center; padding: 3px 0; }
   .names .rk { font-size: .75rem; color: var(--text-2); text-align: right; }

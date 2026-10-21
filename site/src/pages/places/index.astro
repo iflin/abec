@@ -1,0 +1,168 @@
+---
+// 研究地點：從題目與摘要抽出的研究地點，畫在淺色地形圖上。點地點看相關發表（清單點選時才載入）。
+import Base from "../../layouts/Base.astro";
+import { withBase } from "../../lib/data";
+import { places, offMapGroup, OFFMAP_ORDER } from "../../lib/places";
+
+const all = places();
+const mapped = all.filter((p) => p.inMap && p.level !== "county");
+const counties = all.filter((p) => p.level === "county").sort((a, b) => b.n - a.n);
+const off = all.filter((p) => !p.inMap && p.level !== "county");
+const offGroups = OFFMAP_ORDER.map((g) => {
+  const list = off.filter((p) => offMapGroup(p) === g);
+  const ids = new Set(list.flatMap((p) => p.ids));
+  return { g, list, n: ids.size };
+}).filter((x) => x.list.length);
+const paperCount = new Set(all.flatMap((p) => p.ids)).size;
+const era = (p: { ids: string[] }) => [p.ids.filter((i) => +i.slice(0, 4) <= 2009).length, p.ids.filter((i) => +i.slice(0, 4) >= 2010).length];
+const r = (n: number) => 3 + Math.sqrt(n) * 2.6;
+const top = mapped.slice(0, 40);
+---
+<Base title="研究地點" active="places" description="臺灣動物行為暨生態研討會歷屆發表的研究地點地圖：墾丁、蘭嶼、東沙、南仁山……四十年來研究者走過的野外。">
+  <div class="wrap">
+    <header class="head measure">
+      <p class="eyebrow">FIELD SITES</p>
+      <h1>研究地點</h1>
+      <p class="muted">從題目與摘要中抽出研究地點，共 {paperCount.toLocaleString()} 篇、{all.length} 個地點。圓圈越大，在那裡做的研究越多；點一下看有哪些發表。</p>
+    </header>
+
+    <div class="layout" id="pm" data-src={withBase("places/data.json")} data-base={withBase("")}>
+      <div class="mapcol">
+        <div class="era" role="group" aria-label="年代">
+          <button type="button" data-era="all" aria-pressed="true">全部</button>
+          <button type="button" data-era="0" aria-pressed="false">2009 年以前</button>
+          <button type="button" data-era="1" aria-pressed="false">2010 年以後</button>
+        </div>
+        <figure class="map">
+          <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" />
+          <svg viewBox="0 0 720 1353" role="group" aria-label="研究地點">
+            {mapped.slice().reverse().map((p) => {
+              const [e0, e1] = era(p);
+              return (
+                <a href={`#${encodeURIComponent(p.name)}`} data-name={p.name} data-n={p.n} data-e0={e0} data-e1={e1} aria-label={`${p.name}，${p.n} 篇`}>
+                  <circle cx={p.u * 720} cy={p.v * 1353} r={r(p.n)} class={p.level}><title>{`${p.name}：${p.n} 篇（${p.years[0]}–${p.years[1]}）${p.approx ? "；位置為約略" : ""}`}</title></circle>
+                </a>
+              );
+            })}
+            {mapped.filter((p) => p.n >= 40).map((p) => <text class="lb" x={p.u * 720 + r(p.n) + 6} y={p.v * 1353 + 7}>{p.name}</text>)}
+            <g class="inset" transform="translate(16 16)">
+              <rect width="210" height={34 + offGroups.length * 34} rx="4" />
+              <text class="ih" x="12" y="24">地圖範圍外</text>
+              {offGroups.map((g, i) => {
+                const [e0, e1] = [g.list.reduce((a, p) => a + era(p)[0], 0), g.list.reduce((a, p) => a + era(p)[1], 0)];
+                return (
+                  <a href={`#${encodeURIComponent(g.list[0].name)}`} data-name={g.list.map((p) => p.name).join("|")} data-n={g.n} data-e0={e0} data-e1={e1} aria-label={`${g.g}，${g.n} 篇`}>
+                    <circle cx="26" cy={50 + i * 34} r={Math.min(14, r(g.n) * 0.6)} class="site" />
+                    <text class="it" x="48" y={56 + i * 34}>{g.g}<tspan class="itn"> {g.n} 篇</tspan></text>
+                  </a>
+                );
+              })}
+            </g>
+          </svg>
+        </figure>
+        <p class="muted small">另有 {new Set(counties.flatMap((p) => p.ids)).size.toLocaleString()} 篇只寫到縣市（例如{counties.slice(0, 3).map((p) => `${p.name} ${p.n} 篇`).join("、")}），未畫在地圖上。</p>
+      </div>
+
+      <aside class="panel tagcard" id="pm-panel" aria-live="polite">
+        <div class="empty">
+          <h2 class="hand">最常出現的地點</h2>
+          <ol class="rank">
+            {top.map((p) => <li><a href={`#${encodeURIComponent(p.name)}`} data-name={p.name}>{p.name}</a><span class="mono">{p.n}</span></li>)}
+          </ol>
+        </div>
+        <div class="sel" hidden>
+          <button type="button" class="back">← 回到排行</button>
+          <h2 class="nm"></h2>
+          <p class="meta muted"></p>
+          <ol class="papers"></ol>
+          <p class="more"><a class="q">在資料庫搜尋這個地點 →</a></p>
+        </div>
+      </aside>
+    </div>
+    <p class="muted small note">地點由程式抽取（中文命名實體辨識加地名規則），再對照行政區界與人工整理的研究地點名冊定位；抽查 100 筆約 97 筆正確，但約六成的發表沒有抽到地點。標示「約略」的大範圍地點（河川、半島）只用一個代表點。</p>
+  </div>
+</Base>
+
+<script>
+  const root = document.getElementById("pm")!;
+  const panel = document.getElementById("pm-panel")!;
+  const empty = panel.querySelector<HTMLElement>(".empty")!;
+  const sel = panel.querySelector<HTMLElement>(".sel")!;
+  let data: Record<string, [string, number, string][]> | null = null;
+  const load = async () => (data ??= await fetch(root.dataset.src!).then((r) => r.json()));
+  let era = "all";
+  let current: string[] | null = null;
+  const show = async (names: string[]) => {
+    current = names;
+    const d = await load();
+    const rows = names.flatMap((n) => d[n] ?? []).filter((r) => era === "all" || (era === "0" ? r[1] <= 2009 : r[1] >= 2010));
+    const uniq = [...new Map(rows.map((r) => [r[0], r])).values()].sort((a, b) => b[1] - a[1]);
+    sel.querySelector(".nm")!.textContent = names.length > 1 ? `${names[0]} 等 ${names.length} 處` : names[0];
+    sel.querySelector(".meta")!.textContent = uniq.length ? `${uniq.length} 篇・${uniq.at(-1)![1]}–${uniq[0][1]}` : "這個年代沒有發表";
+    const ol = sel.querySelector("ol")!;
+    ol.innerHTML = "";
+    for (const [id, y, t] of uniq.slice(0, 60)) {
+      const li = document.createElement("li");
+      const a = document.createElement("a"); a.href = `${root.dataset.base}p/${id}/`; a.textContent = t;
+      const s = document.createElement("span"); s.className = "mono"; s.textContent = String(y);
+      li.append(s, a); ol.append(li);
+    }
+    sel.querySelector<HTMLAnchorElement>(".q")!.href = `${root.dataset.base}search/?q=${encodeURIComponent(names[0])}`;
+    empty.hidden = true; sel.hidden = false;
+    root.querySelectorAll("svg a").forEach((a) => a.classList.toggle("on", (a as HTMLElement).dataset.name === names.join("|")));
+  };
+  root.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest<HTMLElement>("a[data-name]");
+    if (!a) return;
+    e.preventDefault();
+    show(a.dataset.name!.split("|"));
+    history.replaceState(null, "", `#${encodeURIComponent(a.dataset.name!.split("|")[0])}`);
+  });
+  sel.querySelector(".back")!.addEventListener("click", () => { current = null; sel.hidden = true; empty.hidden = false; root.querySelectorAll("svg a.on").forEach((a) => a.classList.remove("on")); });
+  // 年代切換：依各地點在該年代的篇數重設圓圈大小
+  root.querySelectorAll<HTMLButtonElement>(".era button").forEach((b) => b.addEventListener("click", () => {
+    era = b.dataset.era!;
+    root.querySelectorAll(".era button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    root.querySelectorAll<SVGAElement>("svg a[data-n]").forEach((a) => {
+      const n = era === "all" ? +a.dataset.n! : +a.dataset[`e${era}`]!;
+      const c = a.querySelector("circle")!;
+      const inset = a.closest(".inset");
+      c.setAttribute("r", String(n ? (inset ? Math.min(14, (3 + Math.sqrt(n) * 2.6) * 0.6) : 3 + Math.sqrt(n) * 2.6) : 0));
+    });
+    if (!sel.hidden && current) show(current);
+  }));
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) { const a = root.querySelector<HTMLElement>(`a[data-name="${CSS.escape(h)}"], a[data-name^="${CSS.escape(h)}|"]`); if (a) show(a.dataset.name!.split("|")); }
+</script>
+
+<style>
+  .head { padding: 40px 0 16px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 32px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .era { display: flex; gap: 6px; margin-bottom: 10px; }
+  .era button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .era button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: #fff; }
+  .map { position: relative; margin: 0; }
+  .map img { display: block; width: 100%; height: auto; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map circle { fill: var(--label); fill-opacity: .55; stroke: var(--label); stroke-width: 1.5; transition: r .3s; }
+  .map circle.town, .map circle.village { fill: var(--accent); stroke: var(--accent); }
+  .map a:hover circle, .map a:focus circle, .map a.on circle { fill-opacity: .9; stroke: var(--text); stroke-width: 3; }
+  .lb { font: 22px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; pointer-events: none; }
+  .inset rect { fill: var(--surface); stroke: var(--line); }
+  .ih { font: 600 20px var(--sans); fill: var(--text-2); }
+  .it { font: 22px var(--sans); fill: var(--text); }
+  .itn { font-size: 17px; fill: var(--text-2); }
+  .panel { padding: 20px 22px; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow: auto; }
+  .rank { padding-left: 1.6em; margin: 8px 0 0; columns: 2 200px; }
+  .rank li { padding: 3px 0; break-inside: avoid; }
+  .rank li a { text-decoration: none; }
+  .rank .mono { font-size: .75rem; color: var(--text-2); margin-left: 8px; }
+  .back { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: .85rem; }
+  .nm { margin: 8px 0 2px; }
+  .papers { list-style: none; padding: 0; margin: 12px 0; }
+  .papers :global(li) { display: grid; grid-template-columns: 3em 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+  .papers :global(.mono) { font-size: .75rem; color: var(--label); padding-top: 2px; }
+  .small { font-size: .82rem; }
+  .note { margin-top: 24px; }
+</style>

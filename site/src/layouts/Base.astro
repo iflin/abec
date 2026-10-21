@@ -7,7 +7,7 @@ import { OG_DEFAULT } from "../lib/og";
 interface Props {
   title?: string;
   description?: string;
-  active?: "browse" | "conferences" | "about" | "home" | "download" | "taxa" | "people" | "insights" | "institutions";
+  active?: "browse" | "conferences" | "about" | "home" | "download" | "taxa" | "people" | "insights" | "institutions" | "places";
   bodyClass?: string;
   /** 分享圖路徑（相對網站根目錄，見 lib/og.ts）；未指定時用預設的主視覺圖 */
   ogImage?: string;
@@ -25,6 +25,7 @@ const nav = [
   { href: "taxa/", label: "分類群", key: "taxa", optional: true },
   { href: "people/", label: "研究者", key: "people", optional: true },
   { href: "institutions/", label: "單位", key: "institutions", optional: true },
+  { href: "places/", label: "地點", key: "places", optional: true },
   { href: "insights/", label: "數字", key: "insights", optional: true },
   { href: "about/", label: "關於資料", key: "about", optional: true },
   { href: "download/", label: "下載", key: "download", optional: true },
