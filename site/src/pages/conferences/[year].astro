@@ -24,10 +24,13 @@ const att = attendanceText(c.attendance);
 const og = officialGroups(c.year);
 const themes = themesOf(c.year);
 const title = c.year === 1986 ? "國家公園暨自然保留區野生動物保育研討會" : (c.name ?? `${c.year} 動物行為暨生態研討會`);
+// 大屆次（篇數多）的頁內工具列：形式目錄、分組篩選、文字篩選、黏性上下屆
+const sessions = [...new Set(list.map((p) => p.session).filter(Boolean))] as string[];
+const big = list.length > 60;
 const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates.at(-1)}` : c.dates[0]) : "日期待確認";
 ---
 <Base title={title.startsWith(String(c.year)) ? title : `${c.year} ${title}`} active="conferences" ogImage={ogConference(c.year)}>
-  <div class="wrap conf">
+  <div class="wrap conf" id="top">
     <div class="top" class:list={[{ "has-cover": !!cover }]}>
     <header class="specimen-label tagcard">
       <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : c.held === false ? "未舉辦" : "屆次待確認"}・{c.year}</p>
@@ -72,14 +75,35 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
       <p class="muted">這一屆目前沒有發表資料。{c.held === false ? "查無這一年的舉辦紀錄。若您知道這一年的情況，歡迎告訴我們。" : "如果您有這一屆的議程或摘要集，歡迎提供。"}</p>
     )}
 
+    {big && (
+      <div class="conf-bar" id="conf-bar">
+        <nav class="toc" aria-label="本屆目錄">
+          {groups.map((g) => <a href={`#g-${g.t}`}>{TYPE_LABEL[g.t]}<span class="mono">{g.items.length}</span></a>)}
+        </nav>
+        <div class="flt">
+          {sessions.length > 1 && (
+            <label><span class="sr-only">分組</span>
+              <select id="cf-s"><option value="">全部分組（{sessions.length}）</option>{sessions.map((x) => <option value={x}>{x}</option>)}</select>
+            </label>
+          )}
+          <label><span class="sr-only">在本屆中篩選</span><input id="cf-q" type="search" placeholder="在本屆中找題目、作者" autocomplete="off" /></label>
+          <span id="cf-n" class="muted mono" aria-live="polite"></span>
+        </div>
+        <nav class="mini-pager" aria-label="上一屆、下一屆">
+          {prev && <a href={withBase(`conferences/${prev.year}/`)} aria-label={`上一屆 ${prev.year}`}>← {prev.year}</a>}
+          {next && <a href={withBase(`conferences/${next.year}/`)} aria-label={`下一屆 ${next.year}`}>{next.year} →</a>}
+        </nav>
+      </div>
+    )}
+
     {groups.map((g) => (
-      <section aria-labelledby={`g-${g.t}`}>
+      <section aria-labelledby={`g-${g.t}`} data-sec>
         <h2 id={`g-${g.t}`} class="hand">{TYPE_LABEL[g.t]}<span class="count mono">{g.items.length}</span></h2>
         <ul class="result-list">
           {g.items.map((p) => {
             const q = quality(p);
             return (
-              <li class="result has-icon">
+              <li class="result has-icon" data-s={p.session ?? ""} data-q={`${p.title} ${authorNames(p)} ${p.code ?? ""}`.toLowerCase()}>
                 <span class="r-icon" set:html={taxonSvg(p.taxa_primary, 26)} />
                 <div>
                 <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
@@ -97,6 +121,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
       </section>
     ))}
 
+    {big && <a href="#top" class="to-top" id="to-top" aria-label="回到頁首" hidden>↑</a>}
     <nav class="pager" aria-label="上一屆、下一屆">
       {prev ? <a href={withBase(`conferences/${prev.year}/`)}>← {prev.year}</a> : <span />}
       <a href={withBase("conferences/")}>所有屆次</a>
@@ -135,5 +160,47 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
   section { margin-bottom: 40px; }
   h2 { display: flex; align-items: baseline; gap: 10px; }
   .count { font-size: .9rem; color: var(--text-2); font-weight: 400; }
+  .conf-bar { position: sticky; top: 57px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 -16px 28px; padding: 8px 16px;
+    background: color-mix(in oklab, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .conf-bar .toc { display: flex; gap: 6px; flex-wrap: wrap; }
+  .conf-bar .toc a { text-decoration: none; font-size: .88rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); }
+  .conf-bar .toc .mono { font-size: .72rem; color: var(--text-2); margin-left: 6px; }
+  .conf-bar .flt { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 240px; }
+  .conf-bar select, .conf-bar input { font: inherit; font-size: .88rem; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text); max-width: 16em; }
+  .conf-bar input { flex: 1; min-width: 8em; }
+  #cf-n { font-size: .78rem; white-space: nowrap; }
+  .mini-pager { display: flex; gap: 12px; font-family: var(--mono); font-size: .85rem; }
+  .mini-pager a { text-decoration: none; }
+  .conf section h2 { scroll-margin-top: 130px; }
+  @media (max-width: 720px) { .conf-bar { position: static; } }
+  .to-top { position: fixed; right: 18px; bottom: 18px; z-index: 6; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
   .pager { display: flex; justify-content: space-between; margin-top: 48px; font-family: var(--mono); }
 </style>
+
+<script>
+  // 大屆次頁：依分組與文字篩選（隱藏不符合的篇與空的段落）；捲動後顯示回頁首按鈕
+  const bar = document.getElementById("conf-bar");
+  if (bar) {
+    const sel = document.getElementById("cf-s") as HTMLSelectElement | null;
+    const q = document.getElementById("cf-q") as HTMLInputElement;
+    const n = document.getElementById("cf-n")!;
+    const items = [...document.querySelectorAll<HTMLLIElement>("li[data-q]")];
+    const apply = () => {
+      const s = sel?.value ?? "", k = q.value.trim().toLowerCase();
+      let shown = 0;
+      for (const li of items) {
+        const ok = (!s || li.dataset.s === s) && (!k || li.dataset.q!.includes(k));
+        li.hidden = !ok; if (ok) shown++;
+      }
+      document.querySelectorAll<HTMLElement>("section[data-sec]").forEach((sec) => {
+        sec.hidden = !sec.querySelector("li[data-q]:not([hidden])");
+      });
+      n.textContent = s || k ? `${shown} / ${items.length} 篇` : "";
+    };
+    sel?.addEventListener("change", apply);
+    q.addEventListener("input", apply);
+    const top = document.getElementById("to-top")!;
+    addEventListener("scroll", () => { top.hidden = scrollY < 900; }, { passive: true });
+  }
+</script>

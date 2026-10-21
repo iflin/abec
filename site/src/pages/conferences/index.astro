@@ -11,6 +11,10 @@ for (const p of presentations()) counts.set(p.year, (counts.get(p.year) ?? 0) + 
 const cs = conferences();
 const byYear = new Map(cs.map((c) => [c.year, c]));
 const max = Math.max(...counts.values());
+// 歷屆數字摘要（完整圖表在 /insights/）
+const peak = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+const attPeak = cs.filter((c) => c.attendance).sort((a, b) => b.attendance!.count - a.attendance!.count)[0];
+const heldN = cs.filter((c) => c.held !== false).length;
 const first = 1986, last = Math.max(...cs.map((c) => c.year));
 const allYears = Array.from({ length: last - first + 1 }, (_, i) => first + i);
 // 連續缺漏的年份合併成一張「徵集中」卡
@@ -76,8 +80,19 @@ const covers = allCovers();
       </div>
     </section>
 
+    <a class="tagcard digest" href={withBase("insights/")}>
+      <span class="k">歷屆數字</span>
+      <span class="dg"><b class="mono">{heldN}</b> 屆有紀錄</span>
+      <span class="dg">發表最多：<b class="mono">{peak[0]}</b> 年 {peak[1]} 篇</span>
+      {attPeak && <span class="dg">與會最多：<b class="mono">{attPeak.year}</b> 年 {attendanceText(attPeak.attendance)}</span>}
+      <span class="go">與會人數、分組變遷、開幕日與農曆新年⋯ 看「數字裡的動行」→</span>
+    </a>
+
     <h2 class="hand">時間軸</h2>
-    <ol class="timeline" aria-label="歷屆時間軸">
+    <div class="tl-wrap" id="tl-wrap">
+    <button type="button" class="tl-btn prev" aria-label="往前（較早的屆次）" hidden>‹</button>
+    <button type="button" class="tl-btn next" aria-label="往後（較新的屆次）" hidden>›</button>
+    <ol class="timeline" id="timeline" aria-label="歷屆時間軸">
       {slots.map((slot) => {
         if (!slot.missing && byYear.get(slot.from)?.held === false) return (
           <li class="missing nh"><span class="k">未舉辦</span><span class="y mono">{slot.from}</span><span class="site">查無舉辦紀錄</span></li>
@@ -100,6 +115,7 @@ const covers = allCovers();
         );
       })}
     </ol>
+    </div>
 
     <section class="wall" aria-labelledby="h-wall">
       <h2 id="h-wall" class="hand">封面牆</h2>
@@ -135,6 +151,19 @@ const covers = allCovers();
   .it { font: 22px var(--sans); fill: var(--text); }
   .map figcaption { font-size: .78rem; margin-top: 6px; }
   .small { font-size: .85rem; }
+  .digest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; padding: 16px 20px; margin: 28px 0 8px; text-decoration: none; }
+  .digest .k { flex-basis: 100%; }
+  .digest .dg { font-size: .95rem; }
+  .digest b { font-size: 1.15rem; }
+  .digest .go { flex-basis: 100%; font-size: .88rem; color: var(--accent-ink); }
+  /* 時間軸：左右箭頭與邊緣漸層提示可以橫向捲動 */
+  .tl-wrap { position: relative; }
+  .tl-wrap::before, .tl-wrap::after { content: ""; position: absolute; top: 18px; bottom: 22px; width: 40px; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .2s; }
+  .tl-wrap::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+  .tl-wrap::after { right: 0; background: linear-gradient(-90deg, var(--bg), transparent); }
+  .tl-wrap.can-prev::before, .tl-wrap.can-next::after { opacity: 1; }
+  .tl-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .tl-btn.prev { left: -6px; } .tl-btn.next { right: -6px; }
   .timeline {
     list-style: none; margin: 18px 0 0; padding: 14px 4px 22px; display: flex; gap: 12px; overflow-x: auto;
     scroll-snap-type: x proximity; scrollbar-width: thin;
@@ -165,3 +194,25 @@ const covers = allCovers();
     .map { max-width: 240px; justify-self: center; order: 2; }
   }
 </style>
+
+<script>
+  // 時間軸：預設捲到最新一屆；依捲動位置顯示左右箭頭與邊緣漸層
+  const wrap = document.getElementById("tl-wrap");
+  const tl = document.getElementById("timeline");
+  if (wrap && tl) {
+    const prev = wrap.querySelector<HTMLButtonElement>(".tl-btn.prev")!;
+    const next = wrap.querySelector<HTMLButtonElement>(".tl-btn.next")!;
+    const sync = () => {
+      const canPrev = tl.scrollLeft > 4, canNext = tl.scrollLeft + tl.clientWidth < tl.scrollWidth - 4;
+      prev.hidden = !canPrev; next.hidden = !canNext;
+      wrap.classList.toggle("can-prev", canPrev); wrap.classList.toggle("can-next", canNext);
+    };
+    tl.scrollLeft = tl.scrollWidth;
+    sync();
+    tl.addEventListener("scroll", sync, { passive: true });
+    new ResizeObserver(sync).observe(tl);
+    const step = () => Math.max(160, tl.clientWidth * 0.8);
+    prev.addEventListener("click", () => tl.scrollBy({ left: -step(), behavior: "smooth" }));
+    next.addEventListener("click", () => tl.scrollBy({ left: step(), behavior: "smooth" }));
+  }
+</script>
