@@ -44,6 +44,7 @@ export function loadPagefind(): Promise<PF | null> {
 const CJK_RUN = /[\u3400-\u4dbf\u4e00-\u9fff]+/g;
 const gramToken = (g: string) => "g" + [...g].map((c) => c.codePointAt(0)!.toString(16)).join("");
 export function toQuery(q: string): string {
+  q = fold(q);
   const latin = q.replace(CJK_RUN, " ").trim();
   const grams: string[] = [];
   for (const run of q.match(CJK_RUN) ?? []) {
@@ -55,6 +56,7 @@ export function toQuery(q: string): string {
 }
 
 import { taxonSvg } from "./taxa";
+import { fold } from "./variants";
 
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -75,4 +77,33 @@ export function resultHTML(d: PFData, opts: { excerpt?: boolean } = {}): string 
       ${ex}
     </div>
   </li>`;
+}
+
+// ---- 實體捷徑：查詢符合研究者、物種、研究單位的名稱時，在結果上方給直接前往的連結 ----
+type Ent = [string, string, number];
+let ents: Promise<Record<"people" | "species" | "institutions", Ent[]> | null> | null = null;
+const ENT_LABEL = { people: "研究者", species: "物種", institutions: "研究單位" } as const;
+export async function entityShortcuts(q: string): Promise<string> {
+  const k = fold(q.trim()).toLowerCase();
+  if ([...k].length < 2) return "";
+  ents ??= fetch(`${import.meta.env.BASE_URL}search-entities.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const data = await ents;
+  if (!data) return "";
+  const out: string[] = [];
+  for (const type of ["people", "species", "institutions"] as const) {
+    const hits = data[type].map(([names, href, n]) => {
+      let score = 0;
+      for (const raw of names.split("｜")) {
+        const nm = fold(raw).toLowerCase();
+        if (!nm) continue;
+        const s = nm === k ? 4 : nm.startsWith(k) ? 3 : [...nm].length >= 2 && k.includes(nm) ? 2 : nm.includes(k) ? 1 : 0;
+        score = Math.max(score, s);
+      }
+      return { name: names.split("｜")[0], href, n, score };
+    }).filter((h) => h.score > 0).sort((a, b) => b.score - a.score || b.n - a.n).slice(0, 3);
+    for (const h of hits) {
+      out.push(`<a class="ent" href="${esc(import.meta.env.BASE_URL + h.href)}"><span class="ent-k">${ENT_LABEL[type]}</span>${esc(h.name)}<span class="ent-n">${h.n} 篇</span></a>`);
+    }
+  }
+  return out.join("");
 }

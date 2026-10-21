@@ -8,6 +8,7 @@ import { withBase } from "../lib/data";
     <button class="icon-btn" value="close" aria-label="關閉">Esc</button>
   </form>
   <p id="sp-status" class="sp-status muted" aria-live="polite">輸入關鍵字開始搜尋</p>
+  <nav id="sp-entities" class="entities" aria-label="直接前往" hidden></nav>
   <ul id="sp-results" class="result-list"></ul>
   <a id="sp-more" class="sp-more" href={withBase("search/")}>在搜尋頁查看全部結果與篩選 →</a>
   <p class="sp-hint muted mono">↑ ↓ 選擇・Enter 開啟・Esc 關閉</p>
@@ -24,6 +25,7 @@ import { withBase } from "../lib/data";
   .sp-head input { border: 0; box-shadow: none; background: transparent; height: 36px; padding: 0; font-size: 1.05rem; }
   .sp-head input:focus { box-shadow: none; }
   .sp-status { padding: 10px 16px 0; margin: 0; font-size: .88rem; }
+  #sp-entities { padding: 10px 16px 0; }
   #sp-results { padding: 0 16px; }
   #sp-results :global(.result) { padding: 10px 8px; margin: 0 -8px; border-radius: 6px; }
   #sp-results :global(.active) { background: var(--muted-bg); outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -33,7 +35,7 @@ import { withBase } from "../lib/data";
 </style>
 
 <script>
-  import { loadPagefind, resultHTML, toQuery } from "../lib/pagefind";
+  import { loadPagefind, resultHTML, toQuery, entityShortcuts } from "../lib/pagefind";
 
   const dlg = document.getElementById("search-palette") as HTMLDialogElement;
   const input = document.getElementById("sp-input") as HTMLInputElement;
@@ -72,7 +74,9 @@ import { withBase } from "../lib/data";
     const q = input.value.trim();
     more.href = q ? `${searchPage}?q=${encodeURIComponent(q)}` : searchPage;
     const my = ++seq;
-    if (!q) { list.innerHTML = ""; status.textContent = "輸入關鍵字開始搜尋"; return; }
+    const ent = document.getElementById("sp-entities")!;
+    if (!q) { list.innerHTML = ""; ent.hidden = true; status.textContent = "輸入關鍵字開始搜尋"; return; }
+    entityShortcuts(q).then((html) => { if (my !== seq) return; ent.innerHTML = html; ent.hidden = !html; });
     if (!ready) status.textContent = "載入搜尋索引⋯"; else status.textContent = "搜尋中⋯";
     const pf = await loadPagefind();
     if (!pf) { status.textContent = "搜尋索引尚未建立（需先執行 npm run build）"; return; }

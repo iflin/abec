@@ -255,3 +255,10 @@ h1, h2, h3 { text-wrap: balance; }
 h1.title { word-break: keep-all; overflow-wrap: anywhere; }
 /* 英文段落：拉丁字型優先，引號與標點才不會變成全形 */
 [lang="en"] { font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--sans); }
+
+/* 搜尋結果上方的實體捷徑（研究者／物種／研究單位） */
+.entities { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.entities .ent { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-decoration: none; color: var(--text); font-size: .92rem; }
+.entities .ent:hover { border-color: var(--label); }
+.entities .ent-k { font-size: .7rem; letter-spacing: .06em; color: var(--label); }
+.entities .ent-n { font-size: .75rem; color: var(--text-2); }

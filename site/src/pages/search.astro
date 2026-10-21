@@ -70,6 +70,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
       </aside>
 
       <section class="results" aria-live="polite">
+        <nav id="entities" class="entities" aria-label="直接前往" hidden></nav>
         <p id="status" class="muted status">全部發表：共 {presentations().length.toLocaleString()} 筆</p>
         <ul id="list" class="result-list">
           {initial.map((p) => {
@@ -120,7 +121,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
 </style>
 
 <script>
-  import { loadPagefind, resultHTML, toQuery } from "../lib/pagefind";
+  import { loadPagefind, resultHTML, toQuery, entityShortcuts } from "../lib/pagefind";
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const q = $<HTMLInputElement>("q");
@@ -231,6 +232,8 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
       list.innerHTML = "";
     }
     const n = results.length;
+    const ent = $("entities");
+    entityShortcuts(s.query ?? "").then((html) => { if (my !== seq) return; ent.innerHTML = html; ent.hidden = !html; });
     status.textContent = n
       ? `${s.query ? `「${s.query}」` : "全部發表"}：共 ${n.toLocaleString()} 筆`
       : `${s.query ? `找不到「${s.query}」` : "沒有符合條件的發表"}。試試較短的關鍵字或放寬篩選條件。`;

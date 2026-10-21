@@ -122,11 +122,12 @@ export const withBase = (p: string) => `${import.meta.env.BASE_URL}${p.replace(/
 // 中文搜尋輔助：Pagefind 對中文的斷詞在索引與查詢時不一致（「臺灣獼猴」搜「獼猴」會找不到），
 // 因此把題目、作者、物種等文字的每個中文字與相鄰兩字編成 ASCII 代碼（例如「獼猴」→ g737c7334）
 // 另外寫進索引；查詢時用相同規則轉換（見 lib/pagefind.ts 的 toQuery），避開斷詞問題。
+import { fold } from "./variants";
 const CJK_RUN = /[\u3400-\u4dbf\u4e00-\u9fff]+/g;
 export const gramToken = (g: string) => "g" + [...g].map((c) => c.codePointAt(0)!.toString(16)).join("");
 export function cjkGrams(text: string): string {
   const out = new Set<string>();
-  for (const run of text.match(CJK_RUN) ?? []) {
+  for (const run of fold(text).match(CJK_RUN) ?? []) {
     const chars = [...run];
     for (let i = 0; i < chars.length; i++) {
       out.add(gramToken(chars[i]));
