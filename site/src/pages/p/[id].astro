@@ -134,10 +134,22 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
             <h2 id="pg-h" class="hand">原稿</h2>
             <p class="muted"><small>{src ? `${src.file}${typeof src.page === "number" ? `，第 ${src.page} 頁` : ""}` : "原始摘要集"}・聯絡資訊已遮蔽・點圖可放大</small></p>
             {images.map((u, i) => (
-              <a href={u} target="_blank" rel="noopener" class="page">
+              <a href={u} class="page" data-lb={i}>
                 <img src={u} alt={`原稿第 ${i + 1} 頁：${p.title}`} loading="lazy" decoding="async" width="1240" height="1754" />
               </a>
             ))}
+            <dialog class="lightbox" id="lb" aria-label="原稿頁面">
+              <div class="lb-bar">
+                <span class="lb-n mono" id="lb-n"></span>
+                <a class="lb-raw" id="lb-raw" href={images[0]} target="_blank" rel="noopener">原始檔 ↗</a>
+                <button type="button" class="lb-x" id="lb-x" aria-label="關閉">×</button>
+              </div>
+              <img id="lb-img" alt="" />
+              {images.length > 1 && <>
+                <button type="button" class="lb-nav prev" id="lb-prev" aria-label="上一頁">‹</button>
+                <button type="button" class="lb-nav next" id="lb-next" aria-label="下一頁">›</button>
+              </>}
+            </dialog>
           </section>
         )}
 
@@ -239,9 +251,23 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .abs-en p { text-align: left; }
   .pages { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
   .pages h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
-  .page { display: block; margin-top: 14px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
+  /* 圖片載入前顯示紙張底紋（淡淡的文字行），不再是一張空白卡 */
+  .page { display: block; margin-top: 14px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: zoom-in;
+    background: #fbfaf6 repeating-linear-gradient(transparent 0 26px, #ece8dd 26px 30px) 12% 9% / 76% 80% no-repeat; }
   .page img { display: block; width: 100%; height: auto; }
-  :global([data-theme="dark"]) .page img { filter: brightness(.88); }
+  /* 暗色模式：大面積純白太刺眼，降低亮度並加柔和邊框 */
+  :global([data-theme="dark"]) .page, :global([data-theme="dark"]) .lightbox img { filter: brightness(.78) contrast(.95); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .page, :global(:root:not([data-theme="light"])) .lightbox img { filter: brightness(.78) contrast(.95); } }
+  .lightbox { width: min(980px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0 auto; padding: 0; border: 0; background: transparent; overflow: auto; }
+  .lightbox::backdrop { background: rgba(11, 20, 17, .88); }
+  .lightbox img { display: block; width: 100%; height: auto; margin: 0 auto 24px; background: #fbfaf6; border-radius: 3px; }
+  .lb-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 10px 12px; color: #e8f1ec; background: rgba(11, 20, 17, .7); }
+  .lb-n { flex: 1; font-size: .85rem; }
+  .lb-raw { color: #e8f1ec; font-size: .85rem; }
+  .lb-x { width: 44px; height: 44px; border: 0; background: none; color: #e8f1ec; font-size: 1.8rem; cursor: pointer; }
+  .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 72px; border: 0; border-radius: 6px; background: rgba(11, 20, 17, .6); color: #e8f1ec; font-size: 2.2rem; cursor: pointer; }
+  .lb-nav.prev { left: 8px; } .lb-nav.next { right: 8px; }
+  .lb-nav:disabled { opacity: .3; cursor: default; }
   .abstract { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
   .abstract h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
   .abstract p { text-align: justify; }
@@ -262,6 +288,37 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
 </style>
 
 <script>
+  // 原稿頁面圖的站內燈箱：點圖放大、左右鍵或按鈕翻頁、Esc 關閉（沒有 JavaScript 時連結直接開原始檔）
+  const lb = document.getElementById("lb") as HTMLDialogElement | null;
+  if (lb) {
+    const pages = [...document.querySelectorAll<HTMLAnchorElement>("a.page[data-lb]")];
+    const img = document.getElementById("lb-img") as HTMLImageElement;
+    const raw = document.getElementById("lb-raw") as HTMLAnchorElement;
+    const prev = document.getElementById("lb-prev") as HTMLButtonElement | null;
+    const next = document.getElementById("lb-next") as HTMLButtonElement | null;
+    let at = 0;
+    const show = (i: number) => {
+      at = Math.max(0, Math.min(pages.length - 1, i));
+      img.src = pages[at].href; img.alt = pages[at].querySelector("img")?.alt ?? "";
+      raw.href = pages[at].href;
+      document.getElementById("lb-n")!.textContent = `原稿第 ${at + 1} / ${pages.length} 頁`;
+      if (prev) prev.disabled = at === 0;
+      if (next) next.disabled = at === pages.length - 1;
+      lb.scrollTop = 0;
+    };
+    const open = (i: number) => { show(i); if (!lb.open) lb.showModal(); };
+    pages.forEach((a, i) => a.addEventListener("click", (e) => { e.preventDefault(); open(i); }));
+    document.querySelector<HTMLAnchorElement>(".pinned")?.addEventListener("click", (e) => { e.preventDefault(); open(0); });
+    prev?.addEventListener("click", () => show(at - 1));
+    next?.addEventListener("click", () => show(at + 1));
+    document.getElementById("lb-x")!.addEventListener("click", () => lb.close());
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+    lb.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); show(at - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); show(at + 1); }
+    });
+  }
+
   document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
     b.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = "已複製"; } catch { b.textContent = "無法複製"; }

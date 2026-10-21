@@ -38,7 +38,9 @@ const top = mapped.slice(0, 40);
             {mapped.slice().reverse().map((p) => (
               <a href="#" data-name={p.name} data-n={p.n}><circle cx={Math.round(p.u * 720)} cy={Math.round(p.v * 1353)} r={r(p.n).toFixed(1)} class={p.level}><title>{`${p.name}：${p.n} 篇${p.approx ? "（約略位置）" : ""}`}</title></circle></a>
             ))}
-            {mapped.filter((p) => p.n >= 40).map((p) => <text class="lb" x={p.u * 720 + r(p.n) + 6} y={p.v * 1353 + 7}>{p.name}</text>)}
+            {mapped.filter((p) => p.n >= 40).map((p) => p.u > 0.62
+              ? <text class="lb" text-anchor="end" x={p.u * 720 - r(p.n) - 6} y={p.v * 1353 + 7}>{p.name}</text>
+              : <text class="lb" x={p.u * 720 + r(p.n) + 6} y={p.v * 1353 + 7}>{p.name}</text>)}
             <g class="inset" transform="translate(16 16)">
               <rect width="210" height={34 + offGroups.length * 34} rx="4" />
               <text class="ih" x="12" y="24">地圖範圍外</text>
@@ -53,6 +55,7 @@ const top = mapped.slice(0, 40);
             </g>
           </svg>
         </figure>
+        <p class="map-legend small"><span><i class="lg site"></i>明確的研究地點（保護區、山、溪流、測站等）</span><span><i class="lg town"></i>只寫到鄉鎮或村里（畫在行政區中心）</span></p>
         <p class="muted small">另有 {new Set(counties.flatMap((p) => p.ids)).size.toLocaleString()} 篇只寫到縣市（例如{counties.slice(0, 3).map((p) => `${p.name} ${p.n} 篇`).join("、")}），未畫在地圖上。</p>
       </div>
 
@@ -141,9 +144,13 @@ const top = mapped.slice(0, 40);
   .map img { display: block; width: 100%; height: auto; }
   :global([data-theme="dark"]) .map img { filter: brightness(.5) saturate(.7); }
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .map img { filter: brightness(.5) saturate(.7); } }
-  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .map circle { fill: var(--label); fill-opacity: .55; stroke: var(--label); stroke-width: 1.5; transition: r .3s; }
-  .map circle.town, .map circle.village { fill: var(--accent); stroke: var(--accent); }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* 兩類地點用全站的「兩類比較」資料色（藍／橙，色弱可分） */
+  .map circle { fill: var(--cmp-b); fill-opacity: .55; stroke: var(--cmp-b); stroke-width: 1.5; transition: r .3s; }
+  .map circle.town, .map circle.village { fill: var(--cmp-a); stroke: var(--cmp-a); }
+  .map-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; color: var(--text-2); }
+  .map-legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .map-legend .lg.site { background: var(--cmp-b); } .map-legend .lg.town { background: var(--cmp-a); }
   .map a:hover circle, .map a:focus circle, .map a.on circle { fill-opacity: .9; stroke: var(--text); stroke-width: 3; }
   .lb { font: 22px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; pointer-events: none; }
   .inset rect { fill: var(--surface); stroke: var(--line); }

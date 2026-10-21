@@ -141,14 +141,20 @@ def main():
     col = base * (0.35 + hs[..., None] * 0.9) + np.array([124, 245, 180]) * (ct[..., None] * 0.45)
     fb = np.dstack([np.clip(col, 0, 255), land * 255]).astype(np.uint8)
     Image.fromarray(fb, "RGBA").save(OUT / "terrain-fallback.webp", quality=72, method=6)
-    # 標本紙配色的淺色地形（歷屆總覽頁用）：淡綠底、山影、細等高線
-    low, high = np.array([228, 236, 217]), np.array([176, 196, 160])
+    # 標本紙配色的淺色地形（歷屆總覽頁、地點頁用）：灰綠底（平原要和紙色分得開）、山影、細等高線、深色海岸線
+    low, high = np.array([200, 214, 186]), np.array([150, 174, 136])
     base = low + (high - low) * np.clip(z / zmax / 0.8, 0, 1)[..., None]
-    col = base * (0.82 + hs[..., None] * 0.28) - np.array([60, 50, 60]) * (ct[..., None] * 0.55)
+    col = base * (0.80 + hs[..., None] * 0.28) - np.array([60, 50, 60]) * (ct[..., None] * 0.55)
     pp = np.dstack([np.clip(col, 0, 255), land * 255]).astype(np.uint8)
-    # 頁面上最寬約 260px 顯示，存成 520px 寬（2 倍）即可
-    Image.fromarray(pp, "RGBA").resize((520, round(520 * pp.shape[0] / pp.shape[1])), Image.LANCZOS) \
-        .save(OUT / "terrain-paper.webp", quality=78, method=6)
+    # 頁面上最寬約 260px 顯示，存成 520px 寬（2 倍）即可；海岸線在縮小後才畫，線寬才會固定
+    small = np.asarray(Image.fromarray(pp, "RGBA").resize((520, round(520 * pp.shape[0] / pp.shape[1])), Image.LANCZOS)).copy()
+    m = small[..., 3] > 110
+    inner = m.copy()
+    inner[1:, :] &= m[:-1, :]; inner[:-1, :] &= m[1:, :]; inner[:, 1:] &= m[:, :-1]; inner[:, :-1] &= m[:, 1:]
+    edge = m & ~inner
+    small[edge, :3] = (92, 116, 88)
+    small[edge, 3] = 255
+    Image.fromarray(small, "RGBA").save(OUT / "terrain-paper.webp", quality=80, method=6)
 
     # 2. 網格高度
     zm, landm, _ = read(dem, MESH_W)
