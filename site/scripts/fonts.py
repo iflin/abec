@@ -28,7 +28,7 @@ SITE = Path(__file__).resolve().parent.parent
 FS = SITE / "node_modules" / "@fontsource"
 DATA = SITE.parent / "data"
 CACHE = SITE / "node_modules" / ".cache" / "fonts"
-VERSION = 2  # 改了切片規則時遞增，讓快取失效
+VERSION = 3  # 改了切片規則時遞增，讓快取失效
 
 # (CSS 字族, @fontsource 套件, 字重, font-display)
 FACES = [
@@ -38,8 +38,8 @@ FACES = [
     ("Noto Serif TC", "noto-serif-tc", 400, "swap"),
     ("Noto Serif TC", "noto-serif-tc", 700, "swap"),
 ]
-FIRST = 900   # 第 0 片的漢字數
-CHUNK = 520   # 之後每片的字數
+FIRST = 360   # 第 0 片的漢字數（越小首屏越快；其餘依需要載入）
+CHUNK = 420   # 之後每片的字數
 
 
 def corpus() -> Counter:
