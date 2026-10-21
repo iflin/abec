@@ -1,43 +1,26 @@
 ---
-// 口述歷史：林曜松教授訪問（2018-05-01）。內容為自動轉寫後人工整理的稿（src/data/oral-lin.md），
-// 這裡把簡單的 Markdown（## 標題、> 說明、段落、編號清單）轉成 HTML，時間碼另外標示。
+// 口述歷史頁：內容見 src/data/oral-*.md，清單與解析見 lib/oral.ts。
 import Base from "../../layouts/Base.astro";
 import { withBase } from "../../lib/data";
-import raw from "../../data/oral-lin.md?raw";
+import { ORALS, parseOral, inline, stripMarks, type Oral } from "../../lib/oral";
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const inline = (s: string) => esc(s)
-  .replace(/〔(\d{1,2}:\d{2}(?:–\d{1,2}:\d{2})?)〕/g, '<span class="tc">$1</span>')
-  .replace(/〔\?〕/g, '<abbr class="q" title="人名或地名待確認">?</abbr>')
-  .replace(/〔聽不清〕/g, '<span class="unclear">〔聽不清〕</span>');
-
-const blocks = raw.trim().split(/\n{2,}/);
-const title = blocks.shift()!.replace(/^#\s*/, "");
-const intro = blocks.shift()!;
-const note = blocks[0].startsWith(">") ? blocks.shift()!.replace(/^>\s*/gm, "") : "";
-type Sec = { h: string; items: string[]; list: boolean };
-const secs: Sec[] = [];
-for (const b of blocks) {
-  if (b.startsWith("## ")) { secs.push({ h: b.slice(3).trim(), items: [], list: false }); continue; }
-  const cur = secs[secs.length - 1];
-  if (/^\d+\.\s/.test(b)) { cur.list = true; cur.items.push(...b.split("\n").map((l) => l.replace(/^\d+\.\s*/, ""))); }
-  else cur.items.push(b.replace(/\n/g, ""));
+export function getStaticPaths() {
+  return ORALS.map((o) => ({ params: { slug: o.slug }, props: { o } }));
 }
-const quotes = secs.find((s) => s.h === "引句");
-const body = secs.filter((s) => s !== quotes);
-// 放大引句：去掉時間碼
-const pick = quotes ? [quotes.items[3], quotes.items[8], quotes.items[5]].filter(Boolean).map((q) => q.replace(/〔[\d:–]+〕/g, "").trim()) : [];
+const { o } = Astro.props as { o: Oral };
+const { title, intro, note, body, quotes } = parseOral(o.raw);
+const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(stripMarks) : [];
 ---
-<Base title="口述歷史：林曜松教授" active="about" description="林曜松教授談動物行為暨生態研討會的源頭、早年的野生動物研究與保育（2018 年訪問整理稿）。">
+<Base title={`口述歷史：${o.name}教授`} active="about" description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
   <article class="wrap oral">
     <header class="tagcard head">
       <p class="eyebrow">ORAL HISTORY・口述歷史</p>
       <h1>{title.replace(/口述歷史$/, "")}<span class="sub">口述歷史</span></h1>
       <p class="lead">{intro}</p>
       <dl>
-        <div><dt>受訪</dt><dd>林曜松（國立臺灣大學動物學系）</dd></div>
-        <div><dt>日期</dt><dd class="mono">2018-05-01</dd></div>
-        <div><dt>錄音</dt><dd class="mono">約 69 分鐘</dd></div>
+        <div><dt>受訪</dt><dd>{o.name}（{o.affil}）</dd></div>
+        <div><dt>日期</dt><dd class="mono">{o.date}</dd></div>
+        <div><dt>來源</dt><dd>{o.media}</dd></div>
       </dl>
     </header>
 
@@ -66,8 +49,8 @@ const pick = quotes ? [quotes.items[3], quotes.items[8], quotes.items[5]].filter
       )}
       <aside class="editor muted">
         <p set:html={inline(note)} />
-        <p>本稿由錄音自動轉寫（whisper）後整理，<strong>人名、地名與年代尚待核對</strong>，標 <abbr class="q">?</abbr> 處尤其需要確認。涉及第三方而未經查證的內容已暫時略去。發現錯誤或有補充，歡迎從<a href={withBase("about/")}>關於資料</a>頁聯絡我們。</p>
-        <p>延伸閱讀：<a href={withBase("conferences/1986/")}>1986 年野生動物保育研討會</a>，林教授是當年的籌備者之一。</p>
+        <p>本稿由錄音或影片自動轉寫（whisper）後整理，<strong>人名、地名與年代尚待核對</strong>，標 <abbr class="q">?</abbr> 處尤其需要確認。涉及第三方而未經查證的內容已暫時略去。發現錯誤或有補充，歡迎從<a href={withBase("about/")}>關於資料</a>頁聯絡我們。</p>
+        {o.related && <p>延伸閱讀：<a href={withBase(o.related.href)}>{o.related.label}</a>。<a href={withBase("history/")}>所有口述歷史</a></p>}
       </aside>
     </div>
   </article>

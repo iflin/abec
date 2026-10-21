@@ -37,3 +37,20 @@ def apply(records: list[dict], path: Path) -> list[dict]:
         r["changes"] = sorted(set(r["changes"]) | {"correction"})
         r["flags"] = [f for f in r["flags"] if f != "title_differs_from_year_file"]
     return unused
+
+
+def apply_authors(records: list[dict], path: Path) -> int:
+    """corrections/authors.tsv：作者姓名的整體替換（from → to，完全相同才替換）。回傳替換次數。"""
+    if not path.exists():
+        return 0
+    rows = [ln.split("\t") for ln in path.read_text(encoding="utf-8").splitlines()[1:] if ln.strip()]
+    fix = {r[0]: r[1] for r in rows if len(r) >= 2}
+    n = 0
+    for r in records:
+        for key in ("authors", "authors_en"):
+            for a in r.get(key) or []:
+                if a.get("name") in fix:
+                    a["name"] = fix[a["name"]]
+                    r["changes"] = sorted(set(r.get("changes") or []) | {"correction"})
+                    n += 1
+    return n

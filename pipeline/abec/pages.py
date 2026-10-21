@@ -28,7 +28,8 @@ _PLACE = re.compile(r"[市縣鄉鎮區]|Rd\.|Road|Street|St\.|Dist")
 def pdf_index(cfg) -> dict[tuple[int, str], Path]:
     """(年, 檔名) → 原始 PDF 路徑。"""
     idx = {}
-    roots = [config.path(cfg["sources"]["raw_main"]), config.path(cfg["sources"]["raw_extra"])]
+    roots = [config.path(cfg["sources"]["raw_main"]), config.path(cfg["sources"]["raw_extra"]),
+             config.path(cfg["sources"]["web"])]  # 網路資料/<年>/：2019–2024 的摘要集與大會手冊
     for root in roots:
         for d in root.iterdir():
             if d.is_dir() and d.name.isdigit():
@@ -105,7 +106,7 @@ def decoder(year: int):
 
 
 def render(pdf, page_no: int, year: int, dest: Path) -> int:
-    """轉一頁；回傳塗白的區域數。"""
+    """轉一頁；回傳塗白的區域數（沒有文字層時為 -1）。"""
     from PIL import ImageDraw
 
     page = pdf.pages[page_no - 1]
@@ -117,4 +118,5 @@ def render(pdf, page_no: int, year: int, dest: Path) -> int:
         dr.rectangle(((x0 - 2) * k, (top - 2) * k, (x1 + 2) * k, (bottom + 2) * k), fill=255)
     dest.parent.mkdir(parents=True, exist_ok=True)
     im.save(dest, "AVIF", quality=QUALITY)
-    return len(boxes)
+    # 沒有文字層的掃描頁無法自動找出個資，記 -1 以便抽查時辨認（不是「檢查過、沒有個資」）
+    return len(boxes) if page.chars else -1

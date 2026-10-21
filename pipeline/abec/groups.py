@@ -34,6 +34,12 @@ KEYWORDS: list[tuple[str, str]] = [
     (r"族群|群聚|生活史|生態|環境", "族群與群聚生態"),
 ]
 
+# 組名更正（依原始議程；主總表的寫法有誤）
+SESSION_FIX = {
+    (1998, "群聚生態組"): "族群生態組",
+    (1997, "兩棲爬行動物"): "兩棲爬行動物保育組",
+}
+
 # 不算入「學科分組數」的類別
 NON_TOPIC = {"機關／學會專場與成果發表", "專題演講", "未分學科／綜合"}
 
@@ -60,6 +66,10 @@ def _years(spec: str) -> set[int] | None:
 
 def run(records: list[dict], data_dir: Path) -> tuple[dict, dict]:
     extra = data_dir / "extra" / "groups"
+    for p in records:
+        fix = SESSION_FIX.get((p["year"], p.get("session")))
+        if fix:
+            p["session"] = fix
     fill = {r["id"]: r["session"] for r in _tsv(extra / "session_fill.tsv")}
     filled = 0
     for p in records:
@@ -171,3 +181,16 @@ def attendance(confs: list[dict], data_dir: Path) -> int:
             a["lower"] = any(k in a["note"] for k in ("下限", "不含", "缺", "實際可能略多", "實際更多"))
         c["attendance"] = a
     return len(best)
+
+
+# ---- 得獎（data/extra/awards_<年>.tsv，依原始得獎名單整理）----
+def awards(records: list[dict], data_dir: Path) -> int:
+    by_id = {r["id"]: r for r in records}
+    n = 0
+    for f in sorted((data_dir / "extra").glob("awards_*.tsv")):
+        for row in _tsv(f):
+            r = by_id.get(row["id"])
+            if r and row.get("award"):
+                r["award"] = f"{row.get('competition') or ''}{row['award']}"
+                n += 1
+    return n

@@ -32,6 +32,9 @@ for (const v of terrain.venues as { year: number; site: string; u: number; v: nu
   pts.set(k, e);
 }
 const cities = new Set(cs.map((c) => c.city).filter(Boolean));
+// 地形圖範圍外的會場（例如 2020 澎湖科技大學）另外列在角落
+const inPts = [...pts.values()].filter((p) => p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1);
+const offPts = [...pts.values()].filter((p) => !inPts.includes(p));
 const covers = allCovers();
 ---
 <Base title="歷屆研討會" active="conferences">
@@ -41,7 +44,20 @@ const covers = allCovers();
         <div class="mapbox">
         <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" fetchpriority="high" />
         <svg viewBox="0 0 720 1353" role="group" aria-label="舉辦地點">
-          {[...pts.values()].map((p) => (
+          {offPts.length > 0 && (
+            <g class="inset" transform="translate(14 14)">
+              <rect width="250" height={30 + offPts.length * 40} rx="4" />
+              <text class="ih" x="12" y="24">地圖範圍外</text>
+              {offPts.map((p, i) => (
+                <a href={withBase(`conferences/${Math.max(...p.years)}/`)}>
+                  <title>{`${p.site}：${p.years.sort().join("、")}`}</title>
+                  <circle cx="30" cy={52 + i * 40} r="11" />
+                  <text class="it" x="50" y={60 + i * 40}>{p.site}</text>
+                </a>
+              ))}
+            </g>
+          )}
+          {inPts.map((p) => (
             <a href={withBase(`conferences/${Math.max(...p.years)}/`)} aria-label={`${p.site}：${p.years.sort().join("、")}`}>
               <title>{`${p.site}：${p.years.sort().join("、")}`}</title>
               <circle cx={p.u * 720} cy={p.v * 1353} r={11 + 5 * (p.years.length - 1)} />
@@ -56,13 +72,16 @@ const covers = allCovers();
         <h1>歷屆研討會</h1>
         <p class="muted">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{pts.size} 個地點。點地圖上的點，或下方時間軸的標籤，進入那一屆。</p>
         <p class="small"><a href={withBase("history/lin-yaw-sung/")}>口述歷史：林曜松教授談研討會的源頭 →</a></p>
-        <p class="muted small">1987–1992、2019–2020、2022–2025 年的資料仍在徵集中，如果您保存有這些年份的議程或摘要集，歡迎提供。</p>
+        <p class="muted small">1987–1992 年的資料，以及 2020 年的議程與摘要集仍在徵集中；2025 年查無舉辦紀錄。如果您保存有這些年份的議程或摘要集，歡迎提供。</p>
       </div>
     </section>
 
     <h2 class="hand">時間軸</h2>
     <ol class="timeline" aria-label="歷屆時間軸">
       {slots.map((slot) => {
+        if (!slot.missing && byYear.get(slot.from)?.held === false) return (
+          <li class="missing nh"><span class="k">未舉辦</span><span class="y mono">{slot.from}</span><span class="site">查無舉辦紀錄</span></li>
+        );
         if (slot.missing) return (
           <li class="missing"><span class="k">徵集中</span><span class="y mono">{slot.from === slot.to ? slot.from : `${slot.from}–${String(slot.to).slice(2)}`}</span><span class="site">資料缺</span></li>
         );
@@ -73,9 +92,9 @@ const covers = allCovers();
             <a class="tagcard" href={withBase(`conferences/${slot.from}/`)}>
               <span class="k">{c.edition ? `第 ${c.edition} 屆` : slot.from === 1986 ? "第零屆" : "屆次待確認"}</span>
               <span class="y mono">{slot.from}</span>
-              <span class="site">{c.site ?? "地點待確認"}</span>
+              <span class="site">{c.site ?? "地點待確認"}{c.mode && c.mode !== "實體" && <span class="mode">（{c.mode}）</span>}</span>
               <span class="bar" style={`--w:${n ? Math.max(4, (n / max) * 100) : 0}%`} aria-hidden="true"></span>
-              <span class="n mono">{n ? `${n} 篇` : "僅有掃描檔"}</span>
+              <span class="n mono">{n ? `${n} 篇` : slot.from >= 2019 ? "議程徵集中" : "僅有掃描檔"}</span>
             </a>
           </li>
         );
@@ -111,6 +130,9 @@ const covers = allCovers();
   .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .map circle { fill: var(--label); stroke: var(--surface); stroke-width: 3; opacity: .9; }
   .map a:hover circle, .map a:focus circle { fill: var(--accent); }
+  .inset rect { fill: var(--surface); stroke: var(--line); }
+  .ih { font: 600 20px var(--sans); fill: var(--text-2); }
+  .it { font: 22px var(--sans); fill: var(--text); }
   .map figcaption { font-size: .78rem; margin-top: 6px; }
   .small { font-size: .85rem; }
   .timeline {
@@ -122,6 +144,8 @@ const covers = allCovers();
   .timeline .missing {
     border: 1px dashed var(--line); border-radius: 3px; color: var(--text-2);
   }
+  .timeline .nh { border-style: dotted; }
+  .mode { font-size: .72rem; color: var(--text-2); }
   .missing .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; }
   .y { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; }
   .site { font-size: .82rem; line-height: 1.4; min-height: 2.8em; }

@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 # (正規表示式, 機構名稱, 類型)。順序重要：越具體的放越前面。
 RULES: list[tuple[str, str, str]] = [
     # 研究機構
-    (r"中央研究院|中研院|中央研究所|Academia Sinica", "中央研究院", "研究機構"),
+    (r"中央研究院|中研院|中央研究所|中央研究動物|Academia ?Sinica", "中央研究院", "研究機構"),
     (r"工業技術研究院|工研院", "工業技術研究院", "研究機構"),
     (r"國家理論科學研究中心|National Center for Theoretical Sciences", "國家理論科學研究中心", "研究機構"),
     (r"臺灣生物多樣性資訊機構|TaiBIF", "臺灣生物多樣性資訊機構（TaiBIF）", "研究機構"),
@@ -32,13 +32,13 @@ RULES: list[tuple[str, str, str]] = [
     (r"林業試驗所|林試所|Forestry Research Institute", "林業試驗所", "研究機構"),
     (r"水產試驗所|水試所|Fisheries Research Institute", "水產試驗所", "研究機構"),
     (r"農業試驗所|農試所", "農業試驗所", "研究機構"),
-    (r"畜產試驗所", "畜產試驗所", "研究機構"),
+    (r"畜產試驗所|畜試所|種畜繁殖場", "畜產試驗所", "研究機構"),
     (r"家畜衛生試驗所|獸醫研究所", "獸醫研究所（原家畜衛生試驗所）", "研究機構"),
     (r"藥物毒物試驗所|農業藥物", "農業藥物試驗所", "研究機構"),
     (r"國家衛生研究院|國衛院", "國家衛生研究院", "研究機構"),
     # 博物館、動物園
     (r"海洋生物博物館|海生館|National Museum of Marine Biology", "國立海洋生物博物館", "博物館與動物園"),
-    (r"自然科學博物館|科博館|科博綰|National Museum of Natural Science", "國立自然科學博物館", "博物館與動物園"),
+    (r"自然科學博物?館|科博館|科博綰|National Museum of Natural Science", "國立自然科學博物館", "博物館與動物園"),
     (r"臺灣博物館|台灣博物館", "國立臺灣博物館", "博物館與動物園"),
     (r"臺北市立動物園|台北市立動物園|木柵動物園|Taipei Zoo", "臺北市立動物園", "博物館與動物園"),
     (r"壽山動物園|新竹市立動物園|六福村", "其他動物園", "博物館與動物園"),
@@ -76,10 +76,10 @@ RULES: list[tuple[str, str, str]] = [
     (r"^師大", "臺灣師範大學", "大學"),
     (r"^屏技|^屏科", "屏東科技大學", "大學"),
     (r"崑山科大|崑山科技大學", "崑山科技大學", "大學"),
-    (r"彰化師範大學|彰師大", "彰化師範大學", "大學"),
+    (r"彰化師範[大人]學|彰師大", "彰化師範大學", "大學"),
     (r"高雄師範大學|高師大", "高雄師範大學", "大學"),
     (r"高雄醫學大學|高醫|Kaohsiung Medical University", "高雄醫學大學", "大學"),
-    (r"National Pingtung University of Science and Technology", "屏東科技大學", "大學"),
+    (r"National ?Pingtung ?University ?of ?Science ?and ?Technology", "屏東科技大學", "大學"),
     (r"National Chiayi University", "嘉義大學", "大學"),
     (r"National Ilan University|National Yilan University", "宜蘭大學", "大學"),
     (r"National University of Tainan", "臺南大學", "大學"),
@@ -101,15 +101,16 @@ RULES: list[tuple[str, str, str]] = [
 
 EN_ONLY = re.compile(r"^[\x00-\x7f]+$")
 UNIV = re.compile(r"([一-鿿]{2,8}?(?:科技大學|醫學大學|師範大學|教育大學|大學|技術學院|醫學院|學院))")
-ORG_HINT = re.compile(r"(協會|學會|基金會|研究會|研究群|合作社|生態館|保育聯盟|聯盟|促進會|工作室|公司|顧問|股份|事務所|醫院|中心|研究室|博物館|動物園|農場|保護區)")
+ORG_HINT = re.compile(r"(鳥會|委員會|協會|學會|基金會|研究會|研究群|合作社|生態館|保育聯盟|聯盟|促進會|工作室|公司|顧問|股份|事務所|醫院|中心|研究室|博物館|動物園|農場|保護區)")
 COMPANY = re.compile(r"(公司|顧問|股份|事務所|工作室)")
-NGO = re.compile(r"(協會|學會|基金會|研究會|研究群|合作社|聯盟|促進會|Network)")
-FOREIGN = re.compile(r"(University|Institute|College|Museum|Japan|China|USA|U\.S\.A|Malaysia|Australia|Germany|France|Kingdom|Canada|日本|美國|中國大陸|馬來西亞|香港|澳洲|德國|英國|加拿大|大陸)", re.I)
+NGO = re.compile(r"(鳥會|協會|學會|基金會|研究會|研究群|合作社|聯盟|促進會|Network)")
+FOREIGN = re.compile(r"(University|Institute|College|Museum|Japan|China|USA|U\.S\.A|Malaysia|Australia|Germany|France|Kingdom|Canada|Indonesia|Kenya|Netherlands|Philippine|Korea|Africa|Thailand|Vietnam|Singapore|日本|美國|中國大陸|馬來西亞|香港|澳洲|德國|英國|加拿大|大陸)", re.I)
 TW_HINT = re.compile(r"Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hualien|Chiayi|Pingtung|Keelung|Hsinchu|Taoyuan|Yilan|Taitung|Nantou", re.I)
 DEPT = re.compile(r"([一-鿿]{1,16}(?:學系|系|研究所|所|學院|中心|學程|組|科|室))$")
 
 
 def _clean(s: str) -> str:
+    s = s.replace("硏", "研")  # 相容字
     s = re.sub(r"[（(][^（）()]*[）)]", "", s)  # 括號內英文全名、地址
     s = re.sub(r"^(?:國立|私立|臺灣省立|台灣省立|市立|行政院|\d+\s*)", "", s.strip())
     return s.strip(" ，,。;；:：")

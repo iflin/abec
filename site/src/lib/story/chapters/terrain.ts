@@ -39,9 +39,10 @@ function dims(meta: TerrainMeta) {
   return { L, W, yScale: unitPerMeter * EXAG };
 }
 
-/** 網格座標 (u: 西→東, v: 北→南) 轉成世界座標與地表高度。 */
+/** 網格座標 (u: 西→東, v: 北→南) 轉成世界座標與地表高度。網格外（例如澎湖）立在海面上的實際位置。 */
 function toWorld(a: TerrainAssets, u: number, v: number): [number, number, number] {
   const { L, W, yScale } = dims(a.meta);
+  if (u < 0 || u > 1 || v < 0 || v > 1) return [(u - 0.5) * W, 0, (v - 0.5) * L];
   const { w, h } = a.meta.mesh;
   const x = Math.min(w - 1, Math.max(0, u * (w - 1)));
   const y = Math.min(h - 1, Math.max(0, v * (h - 1)));

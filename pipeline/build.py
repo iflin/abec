@@ -239,6 +239,16 @@ def main():
     recs, xrev, xsum, unused, duprev = base_records(cfg)
     only = [int(a) for a in sys.argv[1:] if a.isdigit()]  # 例：build.py 2009 2017（只重轉這些年，除錯用）
     recs, srev, ssum = reparse.run(recs, cfg, only or None)
+    # 2011：場地總覽（舊筆電資料）提供的時段、場地；session 在這裡是時段場次，存成 slot
+    from abec.sources import sched2011
+    hit = 0
+    for code, sch in sched2011.schedule(cfg).items():
+        for r in recs:
+            if r["year"] == 2011 and r.get("code") == code:
+                reparse._schedule({"day": sch.get("day"), "time": sch.get("time"), "room": sch.get("room"),
+                                   "slot": sch.get("session")}, r)
+                hit += 1
+    print(f"2011 場地與時段：{hit} 篇")
     triage.apply(srev, {y for y, s in ssum.items() if s["level"] == "ocr"})
     n_verdicts = triage.apply_verdicts(recs)
     # 原稿頁面圖（已用 pipeline/tools/render_pages.py 轉好的才附上）
@@ -259,10 +269,13 @@ def main():
     # 分類群、主題、研究者（自動推定，見 pipeline/abec/taxa.py、topics.py、people.py）
     tstat = taxa.run(recs)
     pstat_topics = topics.run(recs)
+    # 作者姓名的人工修正（corrections/authors.tsv），在原始檔轉出之後、研究者合併之前套用
+    print(f"作者姓名修正：{corrections.apply_authors(recs, config.REPO / 'corrections' / 'authors.tsv')} 處")
     persons, merge_review, pstat = people.run(recs)
     insts, istat = institutions.run(recs)
     gdata, gstat = groups.run(recs, out)
     print(f"與會人數：{groups.attendance(confs, out)} 屆有紀錄")
+    print(f"得獎：{groups.awards(recs, out)} 篇")
     print(f"官方分組：補上 {gstat['filled']} 篇 session，{gstat['mapped']}/{gstat['papers']} 篇對應到跨年學科類別")
     print(f"研究單位：{istat['institutions']} 個機構，{istat['papers_with_institution']} 篇有對應；未辨識單位 {istat['unknown_units']} 筆")
     print(f"分類群 {tstat['tagged']}/{len(recs)}；主題 {pstat_topics['tagged']}/{len(recs)}；"

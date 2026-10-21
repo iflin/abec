@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import hashlib
 import re
 from collections import Counter, defaultdict
@@ -95,6 +97,17 @@ def run(records: list[dict]) -> tuple[list[dict], list[dict], dict]:
         if c >= 2 and e in names:
             uf.union(z, e)
             zh_en += 1
+
+    # 3b. 人工整理的英中姓名對照（corrections/name_en.tsv）
+    dic = Path(__file__).resolve().parents[2] / "corrections" / "name_en.tsv"
+    if dic.exists():
+        for ln in dic.read_text(encoding="utf-8").splitlines()[1:]:
+            cols = ln.split("\t")
+            if len(cols) >= 2:
+                e, z = en_key(cols[0]), base_key(cols[1])
+                if e in names and z in names:
+                    uf.union(z, e)
+                    zh_en += 1
 
     # 4. 只差一字的中文名
     review = []

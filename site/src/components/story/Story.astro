@@ -115,7 +115,7 @@ const pageBase = withBase("p/");
         <p>{first.year} 年的研討會只有 {first.n} 篇口頭報告。1998 年開始有海報，{firstPosterOver} 年海報數量首次超過口頭報告，之後研究社群快速成長。</p>
         <p class="legend mono"><span class="lo"></span>口頭報告　<span class="lp"></span>海報</p>
         <p class="small">學生競賽：有紀錄的 {compYears.length} 屆（{compYears.join("、")}）中，約 {compShare}% 的發表參加競賽。</p>
-        <p class="small">2019–2025 年的資料仍在徵集中。<span class="gl-only">滑過光點可以看見題目，點一下就能打開那一篇。</span></p>
+        <p class="small">2020 年的議程與摘要仍在徵集中；2025 年查無舉辦紀錄。<span class="gl-only">滑過光點可以看見題目，點一下就能打開那一篇。</span></p>
         <figure class="static-chart" aria-label={`${years[0]} 到 ${last.year} 年各屆發表篇數`}>
           <svg viewBox={`0 0 ${W} ${H + 24}`} role="img">
             {years.map((y, i) => {

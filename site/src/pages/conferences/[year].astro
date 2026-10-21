@@ -2,7 +2,7 @@
 import { ogConference } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import { taxonSvg } from "../../lib/taxa";
-import { coverOf, COVER_KIND, attendanceText, officialGroups } from "../../lib/conf";
+import { coverOf, COVER_KIND, attendanceText, officialGroups, themesOf } from "../../lib/conf";
 import FirstConference from "../../components/FirstConference.astro";
 import {
   conferences, presentations, TYPE_LABEL, TYPE_ORDER, authorNames, quality, withBase,
@@ -22,18 +22,19 @@ const next = all[i + 1];
 const cover = coverOf(c.year);
 const att = attendanceText(c.attendance);
 const og = officialGroups(c.year);
+const themes = themesOf(c.year);
 const title = c.year === 1986 ? "國家公園暨自然保留區野生動物保育研討會" : (c.name ?? `${c.year} 動物行為暨生態研討會`);
 const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates.at(-1)}` : c.dates[0]) : "日期待確認";
 ---
-<Base title={`${c.year} ${title}`} active="conferences" ogImage={ogConference(c.year)}>
+<Base title={title.startsWith(String(c.year)) ? title : `${c.year} ${title}`} active="conferences" ogImage={ogConference(c.year)}>
   <div class="wrap conf">
     <div class="top" class:list={[{ "has-cover": !!cover }]}>
     <header class="specimen-label tagcard">
-      <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : "屆次待確認"}・{c.year}</p>
+      <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : c.held === false ? "未舉辦" : "屆次待確認"}・{c.year}</p>
       <h1>{title}</h1>
       <dl>
         <div><dt>日期</dt><dd class="mono">{date}</dd></div>
-        <div><dt>地點</dt><dd>{c.site ? `${c.city ?? ""}${c.city ? "・" : ""}${c.site}` : "待確認"}</dd></div>
+        <div><dt>地點</dt><dd>{c.site ? `${c.city ?? ""}${c.city ? "・" : ""}${c.site}` : c.held === false ? "—" : "待確認"}{c.mode && c.mode !== "實體" && <span class="src muted">{c.mode}</span>}</dd></div>
         {c.organizer && <div><dt>主辦</dt><dd>{c.organizer}</dd></div>}
         <div><dt>發表</dt><dd>{list.length ? `${list.length.toLocaleString()} 篇` : c.year === 1986 ? "16 場報告" : "尚無資料"}</dd></div>
         {(att || c.year === 1986) && <div><dt>與會人數</dt><dd title={c.attendance ? `${c.attendance.kind}：${c.attendance.note}` : "序文記載"}>{att ?? "二百餘人"}<span class="src muted">{c.attendance?.kind ?? "序文記載"}</span></dd></div>}
@@ -52,6 +53,14 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
 
     {c.year === 1986 && <FirstConference />}
 
+    {themes.length > 0 && (
+      <details class="groups" open={og.length === 0}>
+        <summary><span class="hand">官方主題</span><span class="muted">　{themes.length} 項（依{themes[0].source.includes("徵稿簡章") ? "徵稿簡章" : themes[0].source.includes(".png") ? "大會網站摘要總覽" : "議題分類文件"}）</span></summary>
+        <ul>{themes.map((t) => <li>{t.code && <span class="mono code">{t.code}</span>}{t.name}{t.name_en && <span class="en muted"> {t.name_en}</span>}{(t.oral != null || t.poster != null) && <span class="mono n">口頭 {t.oral ?? 0}・壁報 {t.poster ?? 0}</span>}</li>)}</ul>
+        {themes[0].source.includes("實際場次代碼可能不同") && <p class="muted small">這是徵稿時公布的主題，實際議程的分組代碼與名稱可能不同。</p>}
+      </details>
+    )}
+
     {og.length > 0 && (
       <details class="groups">
         <summary><span class="hand">官方分組</span><span class="muted">　{og.length} 組（依當年議程）</span></summary>
@@ -60,7 +69,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
     )}
 
     {list.length === 0 && c.year !== 1986 && (
-      <p class="muted">這一屆目前沒有發表資料。如果您有這一屆的議程或摘要集，歡迎提供。</p>
+      <p class="muted">這一屆目前沒有發表資料。{c.held === false ? "查無這一年的舉辦紀錄。若您知道這一年的情況，歡迎告訴我們。" : "如果您有這一屆的議程或摘要集，歡迎提供。"}</p>
     )}
 
     {groups.map((g) => (
@@ -111,6 +120,8 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
   .groups ul { list-style: none; padding: 0; margin: 8px 0 0; columns: 2 260px; }
   .groups li { padding: 3px 0; font-size: .9rem; break-inside: avoid; }
   .groups .code { color: var(--label); font-size: .78rem; margin-right: 8px; }
+  .groups .en { font-size: .78rem; }
+  .groups .small { font-size: .8rem; margin: 6px 0 0; }
   .groups .n { color: var(--text-2); font-size: .75rem; margin-left: 8px; }
   .specimen-label {
     border: 1px solid var(--label); border-radius: 3px; padding: 22px 24px; margin-bottom: 40px;

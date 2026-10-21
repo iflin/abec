@@ -5,6 +5,8 @@
 raw_main = "../各屆動物行為研討會資料-2"
 raw_extra = "../各屆動物行為研討會資料-1"
 y2026 = "../2026CABE for AI"
+web = "../網路資料"          # 2019–2024 從網路下載的摘要集、大會手冊（data/extra/web_2019_2025.md）
+old_laptop = "../舊筆電資料"  # 舊筆電找到的補充資料（data/extra/old_laptop.md）
 
 [files]
 master = "所有文章標題-資料清單與總表-20150202.xlsx"

@@ -51,6 +51,10 @@ export type Conference = {
   coords: [number, number] | null;
   note: string | null;
   /** 與會人數（pipeline/abec/groups.py 依原始資料清點；kind 為官方宣布人數／報名名單計數／與會名單計數／推估） */
+  /** 舉辦形式：實體／線上／大部分線上 */
+  mode?: string;
+  /** false：查無舉辦（例如 2025） */
+  held?: boolean;
   attendance?: { count: number; kind: string; note: string; approx: boolean; planned: boolean; lower: boolean } | null;
 };
 

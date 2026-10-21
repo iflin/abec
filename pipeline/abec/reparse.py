@@ -385,6 +385,23 @@ def apply_ocr(src, rec) -> dict:
     return rec
 
 
+def _schedule(src, rec):
+    """議程資訊（模組有提供才覆寫）：時段、場地、日期、場次、學生競賽。
+    day 可為日（int）或 ISO 日期字串（"2008-01-28"），後者同時設定 month。"""
+    for k in ("time", "room", "slot"):
+        if src.get(k):
+            rec[k] = src[k]
+    d = src.get("day") or src.get("date")
+    if isinstance(d, str) and re.match(r"\d{4}-\d{2}-\d{2}$", d):
+        rec["month"], rec["day"] = int(d[5:7]), int(d[8:10])
+    elif isinstance(d, int):
+        rec["day"] = d
+        if src.get("month"):
+            rec["month"] = int(src["month"])
+    if src.get("competition") is not None:
+        rec["competition"] = bool(src["competition"])
+
+
 def apply(src, rec, level, star="presenter", name_fallback=False) -> dict:
     """以原始檔欄位更新紀錄（原始檔沒有的欄位沿用既有值）。"""
     rec["raw"]["master"] = {
@@ -422,6 +439,7 @@ def apply(src, rec, level, star="presenter", name_fallback=False) -> dict:
     for k in ("keywords", "keywords_en"):
         if src.get(k):
             rec[k] = src[k]
+    _schedule(src, rec)
     flags = set(rec.get("flags") or [])
     if changed_title or changed_authors:
         flags -= _STALE_FLAGS

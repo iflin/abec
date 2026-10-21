@@ -4,10 +4,11 @@ import type { Chapter, Ctx, LabelAnchor } from "../engine";
 
 const STACK_RANK = [0, 3, 1, 2]; // 依發表形式的堆疊順序
 const COLS = 5; // 每根柱子寬幾顆
-const GAP_SLOTS = 3; // 缺漏年份（2019–2025）留的空位
+const GAP_SLOTS = 3; // 缺漏年份（例如 2020、2025）留的空位
+const NOT_HELD = new Set([2025]); // 查無舉辦紀錄的年份（其餘缺漏年份標為「徵集中」）
 
 type Geo = { s: number; x0: number; y0: number; slotW: number; maxRows: number; unitPx: number };
-const cache = new WeakMap<Ctx, { key: string; geo: Geo; stack: Int32Array; slotOf: Int32Array; yearSlot: number[]; slotCount: number; gapAt: number }>();
+const cache = new WeakMap<Ctx, { key: string; geo: Geo; stack: Int32Array; slotOf: Int32Array; yearSlot: number[]; slotCount: number; gaps: number[] }>();
 
 /** 柱狀圖的幾何（其他章節也用它決定粒子大小）。 */
 export function chartGeometry(ctx: Ctx) {
@@ -22,7 +23,7 @@ export function chartGeometry(ctx: Ctx) {
     yearSlot[k] = slot++;
   });
   const slotCount = slot;
-  const gapAt = data.years.findIndex((y, k) => k > 0 && y - data.years[k - 1] > 1);
+  const gaps = data.years.map((y, k) => (k > 0 && y - data.years[k - 1] > 1 ? k : -1)).filter((k) => k > 0);
   const byYear: number[][] = data.years.map(() => []);
   for (let i = 0; i < N; i++) byYear[data.y[i]].push(i);
   const stack = new Int32Array(N), slotOf = new Int32Array(N);
@@ -44,7 +45,7 @@ export function chartGeometry(ctx: Ctx) {
     x0 = -ctx.visW * 0.3;
     y0 = ctx.visH * 0.19;
   }
-  const entry = { key, geo: { s, x0, y0, slotW, maxRows, unitPx: ctx.H / ctx.visH }, stack, slotOf, yearSlot, slotCount, gapAt };
+  const entry = { key, geo: { s, x0, y0, slotW, maxRows, unitPx: ctx.H / ctx.visH }, stack, slotOf, yearSlot, slotCount, gaps };
   cache.set(ctx, entry);
   return entry;
 }
@@ -71,7 +72,7 @@ export const growth: Chapter = {
     return { positions, size: chartPointSize(ctx), jitter: 0.04 };
   },
   labels(ctx) {
-    const { geo, yearSlot, gapAt } = chartGeometry(ctx);
+    const { geo, yearSlot, gaps } = chartGeometry(ctx);
     const { s, x0, y0, slotW, maxRows } = geo;
     const out: LabelAnchor[] = [];
     ctx.data.years.forEach((y, k) => {
@@ -81,11 +82,14 @@ export const growth: Chapter = {
         ? { text: String(y), cls: "side", at: [x0 - 0.5, y0 - c, 0] }
         : { text: String(y), at: [x0 + c, y0 - s * 2.2, 0] });
     });
-    if (gapAt > 0) {
-      const c = ((yearSlot[gapAt] - (GAP_SLOTS + 1) / 2) * slotW + (COLS - 1) / 2) * s;
+    for (const k of gaps) {
+      const from = ctx.data.years[k - 1] + 1, to = ctx.data.years[k] - 1;
+      const yrs = from === to ? String(from) : `${from}–${String(to).slice(2)}`;
+      const text = `${yrs}\n${[...Array(to - from + 1)].every((_, i) => NOT_HELD.has(from + i)) ? "未舉辦" : "徵集中"}`;
+      const c = ((yearSlot[k] - (GAP_SLOTS + 1) / 2) * slotW + (COLS - 1) / 2) * s;
       out.push(ctx.portrait
-        ? { text: "2019–25\n徵集中", cls: "gap side", at: [x0 + maxRows * s * 0.55, y0 - c, 0] }
-        : { text: "2019–25\n徵集中", cls: "gap", at: [x0 + c, y0 + maxRows * s * 0.45, 0] });
+        ? { text, cls: "gap side", at: [x0 + maxRows * s * 0.55, y0 - c, 0] }
+        : { text, cls: "gap", at: [x0 + c, y0 + maxRows * s * 0.45, 0] });
     }
     return out;
   },

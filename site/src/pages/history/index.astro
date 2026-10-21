@@ -1,0 +1,43 @@
+---
+// 口述歷史總覽
+import Base from "../../layouts/Base.astro";
+import { withBase } from "../../lib/data";
+import { ORALS, parseOral, stripMarks } from "../../lib/oral";
+
+const list = ORALS.map((o) => {
+  const p = parseOral(o.raw);
+  return { o, intro: p.intro, quote: p.quotes ? stripMarks(p.quotes.items[o.pick[0]] ?? "") : "" };
+});
+---
+<Base title="口述歷史" active="about" description="臺灣動物行為暨生態研討會的口述歷史：早年參與者談研討會的源頭與臺灣野生動物研究的發展。">
+  <div class="wrap">
+    <header class="head measure">
+      <p class="eyebrow">ORAL HISTORY</p>
+      <h1>口述歷史</h1>
+      <p class="muted">2018 年，籌備三十週年研討會的團隊訪問了幾位早年的參與者。以下是由錄音與影片轉寫、整理的稿，人名與年代仍待核對。</p>
+    </header>
+    <ul class="cards">
+      {list.map(({ o, intro, quote }) => (
+        <li>
+          <a class="tagcard card" href={withBase(`history/${o.slug}/`)}>
+            <span class="nm">{o.name}<small>教授</small></span>
+            <span class="meta mono">{o.date}・{o.media}</span>
+            {quote && <span class="q">{quote}</span>}
+            <span class="intro muted">{intro.slice(0, 90)}⋯</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .head { padding: 40px 0 20px; }
+  .cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .card { display: grid; gap: 8px; padding: 24px 24px 20px; text-decoration: none; color: var(--text); height: 100%; }
+  .nm { font-family: var(--serif); font-weight: 700; font-size: 1.6rem; }
+  .nm small { font-size: .55em; margin-left: 6px; color: var(--text-2); font-weight: 400; }
+  .meta { font-size: .75rem; color: var(--label); }
+  .q { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; border-left: 3px solid var(--label); padding-left: 12px; }
+  .intro { font-size: .88rem; line-height: 1.7; }
+</style>

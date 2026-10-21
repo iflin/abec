@@ -22,6 +22,16 @@ def raw_extra(cfg) -> Path:
     return config.path(cfg["sources"]["raw_extra"])
 
 
+def raw_web(cfg) -> Path:
+    """2019–2024 從網路下載的資料（網路資料/<年>/）"""
+    return config.path(cfg["sources"]["web"])
+
+
+def raw_old_laptop(cfg) -> Path:
+    """舊筆電找到的補充資料"""
+    return config.path(cfg["sources"]["old_laptop"])
+
+
 def y2026(cfg) -> Path:
     return config.path(cfg["sources"]["y2026"])
 
