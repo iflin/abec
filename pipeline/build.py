@@ -252,6 +252,24 @@ def main():
     print(f"2011 場地與時段：{hit} 篇")
     triage.apply(srev, {y for y, s in ssum.items() if s["level"] == "ocr"})
     n_verdicts = triage.apply_verdicts(recs)
+    # 早年摘要補齊（pipeline/tools/ocr_abstracts.py：掃描摘要集 OCR 後依題目對應），只補原本沒有摘要的篇
+    n_ocr = 0
+    by_id = {r["id"]: r for r in recs}
+    for f in sorted((out / "extra" / "abstracts").glob("*.tsv")):
+        with f.open(encoding="utf-8") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                r = by_id.get(row["id"])
+                if not r or r.get("abstract") or not row["abstract"].strip():
+                    continue
+                r["abstract"] = row["abstract"].replace("\\n", "\n")
+                r["abstract_level"] = "ocr"
+                r["source_level"] = "manual+ocr_abstract"
+                imgs = [f"pages/{r['year']}/ocr-p{int(p):03d}.avif" for p in row["pages"].split(",") if p]
+                imgs = [i for i in imgs if (out / i).exists()]
+                if imgs:
+                    r["page_images"] = imgs
+                n_ocr += 1
+    print(f"早年摘要補齊（OCR）：{n_ocr} 篇")
     # 原稿頁面圖（已用 pipeline/tools/render_pages.py 轉好的才附上）
     base = (cfg.get("pages") or {}).get("base_url", "").rstrip("/")
     for rid, lst in pages.page_refs(recs, cfg).items():
