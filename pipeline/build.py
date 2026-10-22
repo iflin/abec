@@ -253,23 +253,37 @@ def main():
     triage.apply(srev, {y for y, s in ssum.items() if s["level"] == "ocr"})
     n_verdicts = triage.apply_verdicts(recs)
     # 早年摘要補齊（pipeline/tools/ocr_abstracts.py：掃描摘要集 OCR 後依題目對應），只補原本沒有摘要的篇
-    n_ocr = 0
+    n_ocr = n_proof = 0
     by_id = {r["id"]: r for r in recs}
-    for f in sorted((out / "extra" / "abstracts").glob("*.tsv")):
+    # 對照原稿逐篇校對過的版本（<年>.proof.tsv：id、abstract）優先於 OCR 原文
+    proof, proof_pages = {}, {}   # 校對時更正的頁碼（OCR 對錯頁或多跨一頁）
+    for f in sorted((out / "extra" / "abstracts").glob("*.proof.tsv")):
+        with f.open(encoding="utf-8") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                proof[row["id"]] = row["abstract"]
+                if row.get("pages"):
+                    proof_pages[row["id"]] = row["pages"]
+    for f in sorted(p for p in (out / "extra" / "abstracts").glob("*.tsv") if not p.name.endswith(".proof.tsv")):
         with f.open(encoding="utf-8") as fh:
             for row in csv.DictReader(fh, delimiter="\t"):
                 r = by_id.get(row["id"])
                 if not r or r.get("abstract") or not row["abstract"].strip():
                     continue
-                r["abstract"] = row["abstract"].replace("\\n", "\n")
+                text = proof.get(row["id"], row["abstract"])
+                if not text.strip():
+                    continue
+                r["abstract"] = text.replace("\\n", "\n")
                 r["abstract_level"] = "ocr"
+                if row["id"] in proof:
+                    r["abstract_proofread"] = True
+                    n_proof += 1
                 r["source_level"] = "manual+ocr_abstract"
-                imgs = [f"pages/{r['year']}/ocr-p{int(p):03d}.avif" for p in row["pages"].split(",") if p]
+                imgs = [f"pages/{r['year']}/ocr-p{int(p):03d}.avif" for p in proof_pages.get(row["id"], row["pages"]).split(",") if p]
                 imgs = [i for i in imgs if (out / i).exists()]
                 if imgs:
                     r["page_images"] = imgs
                 n_ocr += 1
-    print(f"早年摘要補齊（OCR）：{n_ocr} 篇")
+    print(f"早年摘要補齊（OCR）：{n_ocr} 篇，其中 {n_proof} 篇已對照原稿校對")
     # 原稿頁面圖（已用 pipeline/tools/render_pages.py 轉好的才附上）
     base = (cfg.get("pages") or {}).get("base_url", "").rstrip("/")
     for rid, lst in pages.page_refs(recs, cfg).items():

@@ -145,6 +145,8 @@ PAGE_NO = re.compile(r"^[\s\-—–－~·.()（）0-9IVXivx]*$")
 
 # 頁面方向：翻拍照片可能轉了 90°、180°、270°。Vision 不管方向都讀得出每一行，但座標是照片的座標，
 # 行序會亂。依框的長寬判斷是否轉了 90°，再依「題目在上、內文在下」決定方向。
+ROTATION: dict[tuple[int, int], int] = {}   # (年, 頁) → 採用的方向（校對時把原稿圖轉正用）
+LAST_ROT = [0]
 TRANSFORMS = {
     0: lambda l: l,
     180: lambda l: {**l, "x": 1 - l["x"] - l["w"], "y": 1 - l["y"] - l["h"]},
@@ -177,6 +179,7 @@ def orient(ls: list[dict], titles: list[str]) -> list[dict]:
     tl = _title_line(ls, titles) if titles else None
     if tl is None:
         rot = max(cands, key=lambda r: (endings(ls, r), header_top(ls, r)))
+        LAST_ROT[0] = rot
         return [TRANSFORMS[rot](l) for l in ls]
     def goodness(rot):
         f = TRANSFORMS[rot]
@@ -184,6 +187,7 @@ def orient(ls: list[dict], titles: list[str]) -> list[dict]:
         conv = [f(l) for l in ls if len(l["t"]) > 15]
         return sum(1 for o in conv if o["y"] > t["y"]) - sum(1 for o in conv if o["y"] < t["y"])
     rot = max(cands, key=lambda r: (endings(ls, r), goodness(r), header_top(ls, r)))
+    LAST_ROT[0] = rot
     return [TRANSFORMS[rot](l) for l in ls]
 
 
@@ -224,6 +228,7 @@ def page_lines(year: int, titles: list[str] | None = None) -> list[dict]:
               and not RUNNING.match(l["t"].strip())]
         if ls and year not in UPRIGHT:
             ls = orient(ls, tnorm)
+            ROTATION[(year, page)] = LAST_ROT[0]
         # 議程表、目次、名單等表格頁不是摘要：行數很多，或開頭寫著目次／目錄／議程
         # 議程表（很多「8:30-8:45」這類時間）、目次、名單不是摘要頁
         times = sum(1 for l in ls if re.search(r"\d{1,2}\s*[:：;]\s*\d{2}", l["t"]))
@@ -413,7 +418,9 @@ def pages(year: int):
     from abec.sources import common as C
     from abec.pages import _ADDR, _PLACE
     rows = list(csv.DictReader((DATA / "extra" / "abstracts" / f"{year}.tsv").open(encoding="utf-8"), delimiter="\t"))
-    want = sorted({int(p) for r in rows if r["abstract"] for p in r["pages"].split(",") if p})
+    pf = DATA / "extra" / "abstracts" / f"{year}.proof.tsv"   # 校對時更正的頁碼優先
+    fix = {r["id"]: r["pages"] for r in csv.DictReader(pf.open(encoding="utf-8"), delimiter="\t") if r.get("pages")} if pf.exists() else {}
+    want = sorted({int(p) for r in rows if r["abstract"] for p in fix.get(r["id"], r["pages"]).split(",") if p})
     out = DATA / "pages" / str(year)
     out.mkdir(parents=True, exist_ok=True)
     log = []

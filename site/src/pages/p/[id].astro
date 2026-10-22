@@ -116,7 +116,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         <section class="abstract" aria-labelledby="abs-h">
           <h2 id="abs-h" class="hand">摘要</h2>
           {damaged && <p class="warn" data-pagefind-ignore>原始摘要集中這一篇的文字有缺損，以下內容可能不完整，請對照原稿頁面圖。</p>}
-          {q.key === "ocr" && hasAbstract(p) && <p class="warn" data-pagefind-ignore>這篇摘要由掃描辨識（OCR）而來，可能有錯字。</p>}
+          {q.key === "ocr" && hasAbstract(p) && <p class="warn" data-pagefind-ignore>{(p as any).abstract_proofread ? "這篇摘要由掃描辨識（OCR）而來，已對照原稿校對過，仍可能有少數錯字。" : "這篇摘要由掃描辨識（OCR）而來，可能有錯字。"}</p>}
           {absZh.map((para) => <p set:html={sciHTML(para)} />)}
           {p.keywords?.length ? <p class="kw"><span class="muted">關鍵字：</span>{p.keywords.join("、")}</p> : null}
           {absEn.length > 0 && (
