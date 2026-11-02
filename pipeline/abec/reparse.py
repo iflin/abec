@@ -450,7 +450,10 @@ def apply(src, rec, level, star="presenter", name_fallback=False) -> dict:
     flags |= set(src.get("flags") or [])
     rec["flags"] = sorted(flags)
     rec["source_level"] = "original"
-    rec["abstract_level"] = level if rec.get("abstract") else "none"
+    # 文字層損毀、改以 OCR 校對的篇（2020）在來源紀錄上另標等級
+    rec["abstract_level"] = (src.get("abstract_level") or level) if rec.get("abstract") else "none"
+    if src.get("abstract_proofread"):
+        rec["abstract_proofread"] = True
     rec["source_original"] = {"file": src.get("file"), "page": src.get("page")}
     rec["raw"]["source"] = {"title": src.get("title"), "title_en": src.get("title_en"),
                             "authors": _names(src.get("authors"))}

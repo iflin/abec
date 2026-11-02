@@ -32,6 +32,11 @@ def raw_old_laptop(cfg) -> Path:
     return config.path(cfg["sources"]["old_laptop"])
 
 
+def raw_supplement(cfg) -> Path:
+    """2026 年之後陸續補到的資料（檔名以年份開頭，如 2020 大會手冊）"""
+    return config.path(cfg["sources"]["supplement"])
+
+
 def y2026(cfg) -> Path:
     return config.path(cfg["sources"]["y2026"])
 

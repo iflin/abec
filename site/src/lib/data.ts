@@ -79,6 +79,8 @@ export const TYPE_ORDER: Presentation["type"][] = ["keynote", "oral", "poster", 
 // 資料品質標籤（依 pipeline 的 source_level／abstract_level）
 export type Quality = { key: "original" | "ocr" | "manual"; label: string; hint: string };
 export function quality(p: Presentation): Quality {
+  if (p.source_level === "original" && p.abstract_level === "ocr")
+    return { key: "ocr", label: "OCR 摘要", hint: "原稿文字層損毀或沒有文字層，題目、作者與摘要都由原稿辨識（OCR）而來，可能有錯字" };
   if (p.source_level === "original")
     return { key: "original", label: "原稿轉出", hint: "由原始摘要集或議程的文字直接轉出，並與人工整理比對過" };
   if (p.source_level === "manual+ocr_abstract")

@@ -23,6 +23,7 @@ OUT = config.REPO / "data" / "pages"
 
 _ADDR = re.compile(r"\d+\s*號|[路街]\S{0,6}\d+|\bNo\.\s*\d+|\bSec\.\s*\d|\bTel\b|\bFax\b|郵遞|信箱")
 _PLACE = re.compile(r"[市縣鄉鎮區]|Rd\.|Road|Street|St\.|Dist")
+_MAILISH = re.compile(r"(?i)\w\.(?:edu|com|gov|org|net)\b|\.tw\b")  # OCR 把 @ 認錯時仍要塗白
 
 
 def pdf_index(cfg) -> dict[tuple[int, str], Path]:
@@ -37,6 +38,8 @@ def pdf_index(cfg) -> dict[tuple[int, str], Path]:
                     idx.setdefault((int(d.name), p.name), p)
     for p in config.path(cfg["sources"]["y2026"]).glob("*.pdf"):
         idx[(2026, p.name)] = p
+    for p in config.path(cfg["sources"]["supplement"]).glob("[0-9][0-9][0-9][0-9]*.pdf"):
+        idx[(int(p.name[:4]), p.name)] = p
     return idx
 
 
@@ -66,6 +69,8 @@ def page_refs(recs, cfg) -> dict[str, list[tuple[Path, int, str]]]:
             p = r["source_original"]["page"]
             nxt = next((s for s in starts if s > p), None)
             last = min(nxt - 1, p + MAX_PAGES - 1) if nxt else p
+            if year == 2020:  # 手冊每頁一篇（開閉幕演講兩頁），各組摘要後面接的是議程頁
+                last = p + 1 if r["type"] == "keynote" else p
             out[r["id"]] = [(path, q, image_rel(year, name, q)) for q in range(p, max(p, last) + 1)]
     return out
 
@@ -95,6 +100,20 @@ def pii_boxes(page, decode) -> list[tuple]:
     return boxes
 
 
+def ocr_pii_boxes(year: int, page_no: int, page) -> list[tuple] | None:
+    """文字層損毀的頁（2020）：email 找不到文字，改用 OCR 行框定位（data/extra/ocr<年>/p-NNN.vision.tsv）。"""
+    f = OUT.parent / "extra" / f"ocr{year}" / f"p-{page_no:03d}.vision.tsv"
+    if not f.exists():
+        return None
+    boxes = []
+    for ln in f.read_text(encoding="utf-8").splitlines():
+        x, y, w, h, _, t = ln.split("\t", 5)
+        if "@" in t or C.EMAIL.search(t) or C.PHONE.search(t) or C.is_pii_line(t) or _MAILISH.search(t):
+            x, y, w, h = float(x), float(y), float(w), float(h)
+            boxes.append((x * page.width, y * page.height, (x + w) * page.width, (y + h) * page.height))
+    return boxes
+
+
 def decoder(year: int):
     if year == 2009:
         from .sources import y2009
@@ -110,7 +129,9 @@ def render(pdf, page_no: int, year: int, dest: Path) -> int:
     from PIL import ImageDraw
 
     page = pdf.pages[page_no - 1]
-    boxes = pii_boxes(page, decoder(year))
+    # 文字層損毀的頁只信 OCR：亂碼裡碰巧有「@」會把作者行、內文誤塗白
+    ocr_boxes = ocr_pii_boxes(year, page_no, page)
+    boxes = ocr_boxes if ocr_boxes is not None else pii_boxes(page, decoder(year))
     im = page.to_image(resolution=DPI).original.convert("L")
     k = DPI / 72
     dr = ImageDraw.Draw(im)
@@ -119,4 +140,4 @@ def render(pdf, page_no: int, year: int, dest: Path) -> int:
     dest.parent.mkdir(parents=True, exist_ok=True)
     im.save(dest, "AVIF", quality=QUALITY)
     # 沒有文字層的掃描頁無法自動找出個資，記 -1 以便抽查時辨認（不是「檢查過、沒有個資」）
-    return len(boxes) if page.chars else -1
+    return len(boxes) if page.chars or ocr_boxes is not None else -1

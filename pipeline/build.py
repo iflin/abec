@@ -48,6 +48,9 @@ FLAG_LABELS = {
     "ocr_suspect_chars": "OCR 摘要有疑似錯字（見 ocr_suspects.csv）",
     "abstract_damaged_in_source": "原稿摘要本身印壞（看原稿也無法辨識），未收摘要",
     "abstract_missing_in_source": "摘要集缺此篇（或為他篇的重複頁），只有議程資料",
+    "abstract_truncated_in_source": "原稿摘要在頁尾截斷",
+    "code_misprinted_in_source": "原稿印錯編號，以議程為準",
+    "affiliation_list_incomplete_in_source": "作者標到的單位編號在原稿單位清單中沒有列出",
 }
 FIELD_LABELS = {"title": "題目", "title_en": "英文題目", "authors": "作者", "presenter": "報告者",
                 "affiliation": "單位", "type": "發表形式", "code": "編號"}
@@ -211,7 +214,8 @@ def report(recs, confs, xsum, xrev, duprev, unused, ssum=None, srev=None) -> str
           "- 2021 年的場次 PDF 只印組別代碼（O-A、P-B…），沒有組別名稱與會議日期，需向主辦單位徵集。",
           "- 2026 年 7 篇摘要在摘要集原稿上就印壞了（兩個版本相同，看原稿也無法辨識），未收摘要；"
           "PJ18 的摘要不在摘要集中（該頁是 PJ17 的重複頁）。",
-          "- 2019、2020、2022–2025 年尚無資料。",
+          "- 2020 年手冊有 38 頁文字層損毀，改以 OCR 校對（`data/extra/ocr2020/proof.json`）；OM19 只有議程，沒有摘要頁。",
+          "- 2025 年查無舉辦紀錄。",
           "- 1993–2008、2010、2014、2015 尚未以原始檔重新轉出（P8 處理掃描圖；2010、2015 沒有原始檔）。",
           "- 摘要是否公開仍待主辦單位確認；摘要已放在 `data/presentations.json`，但不要 push。",
           "- 人名尚未合併（同一人的不同寫法、中英文名），在 P6 處理。", ""]

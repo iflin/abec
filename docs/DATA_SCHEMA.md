@@ -8,6 +8,7 @@
 |---|---|
 | `source_level` | `original`：以數位原生原始檔（摘要集 PDF／Word、議程）重新轉出；`manual+ocr_abstract`：題目、作者、單位、形式沿用主總表，摘要與關鍵字取自 OCR 文字（目前只有 1995）；`manual`：沿用主總表等人工整理資料 |
 | `abstract_level` | 摘要來源：`digital`（數位原生文字層）、`ocr`（OCR 文字）、`none`（無摘要） |
+| `abstract_proofread` | OCR 文字已逐篇對照原稿校對（早年摘要；2020 文字層損毀的 38 頁見 `data/extra/ocr2020/proof.json`） |
 | `source_original` | 原始檔位置 `{file, page}`；page 為 PDF 頁碼，Word 為段落序號（`¶123`） |
 | `abstract`、`abstract_en` | 摘要（段落以換行分隔）；只有一種語言時放在 `abstract` |
 | `keywords`、`keywords_en` | 關鍵字 |

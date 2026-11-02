@@ -4,7 +4,7 @@ import type { Chapter, Ctx, LabelAnchor } from "../engine";
 
 const STACK_RANK = [0, 3, 1, 2]; // 依發表形式的堆疊順序
 const COLS = 5; // 每根柱子寬幾顆
-const GAP_SLOTS = 3; // 缺漏年份（例如 2020、2025）留的空位
+const GAP_SLOTS = 3; // 缺漏年份（例如 2025）留的空位
 const NOT_HELD = new Set([2025]); // 查無舉辦紀錄的年份（其餘缺漏年份標為「徵集中」）
 
 type Geo = { s: number; x0: number; y0: number; slotW: number; maxRows: number; unitPx: number };
