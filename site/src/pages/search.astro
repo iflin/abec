@@ -11,7 +11,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
 <Base title="搜尋與瀏覽" active="browse">
   <div class="wrap search-page">
     <h1 class="search-h1">搜尋與瀏覽</h1>
-    <form id="sf" class="bar" role="search" onsubmit="return false">
+    <form id="sf" class="bar" role="search">
       <label class="sr-only" for="q">搜尋關鍵字</label>
       <input id="q" name="q" type="search" placeholder="搜尋題目、作者、單位、物種⋯　例如：臺灣獼猴、蛙類鳴叫、林思民" autocomplete="off" />
     </form>
@@ -124,6 +124,8 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
   import { loadPagefind, resultHTML, toQuery, entityShortcuts } from "../lib/pagefind";
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  // 按 Enter 不送出表單（輸入時即時搜尋）；不用 onsubmit 屬性，因為 CSP 不允許內嵌事件處理
+  $("sf").addEventListener("submit", (e) => e.preventDefault());
   const q = $<HTMLInputElement>("q");
   const yFrom = $<HTMLSelectElement>("y-from");
   const yTo = $<HTMLSelectElement>("y-to");

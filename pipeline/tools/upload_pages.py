@@ -43,6 +43,7 @@ PAGEFIND = DATA / "pagefind"
 CONTENT_TYPE = {".avif": "image/avif", ".jpg": "image/jpeg", ".js": "text/javascript; charset=utf-8",
                 ".css": "text/css; charset=utf-8", ".json": "application/json"}
 IMMUTABLE = "public, max-age=31536000, immutable"
+WORKERS = 16  # 同時上傳的檔案數
 
 
 def _cache_control(p: Path, default: str) -> str:
@@ -129,18 +130,37 @@ def main():
                 uploaded.pop(rel)  # 遠端遺失：重新上傳
         MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
         todo, _, _, _, uploaded = plan()
-    done = 0
-    for rel, p, h in todo:
+    # 平行上傳（單一連線每秒只能傳 2 個左右的小檔）；boto3 client 可跨執行緒共用。
+    # 上傳紀錄只在主執行緒寫入，中斷後重跑會略過已記錄的檔案。
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def put(item):
+        rel, p, h = item
         s3.upload_file(str(p), bucket, rel, ExtraArgs={
             "ContentType": CONTENT_TYPE.get(p.suffix, "application/octet-stream"),
             "CacheControl": _cache_control(p, cfg.get("cache_control", "public, max-age=86400"))})
-        uploaded[rel] = h
-        done += 1
-        if done % 100 == 0:
-            MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
-            print(f"  已上傳 {done}/{len(todo)}", flush=True)
+        return rel, h
+
+    done, failed = 0, []
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = {pool.submit(put, item): item[0] for item in todo}
+        for f in as_completed(futures):
+            try:
+                rel, h = f.result()
+            except Exception as e:  # noqa: BLE001  個別失敗不中止，最後列出、下次重跑會補傳
+                failed.append((futures[f], e))
+                continue
+            uploaded[rel] = h
+            done += 1
+            if done % 500 == 0:
+                MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
+                print(f"  已上傳 {done}/{len(todo)}", flush=True)
     MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
-    print(f"完成：上傳 {done} 個檔案。記得把 base_url 填入設定並重跑 build.py。")
+    print(f"完成：上傳 {done} 個檔案。")
+    if failed:
+        for rel, e in failed[:10]:
+            print("  失敗：", rel, type(e).__name__, str(e)[:120])
+        sys.exit(f"{len(failed)} 個檔案上傳失敗，請重跑本程式補傳。")
 
 
 if __name__ == "__main__":
