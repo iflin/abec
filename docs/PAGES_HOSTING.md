@@ -7,7 +7,7 @@
 
 1. **建立 bucket**：Cloudflare 後台 → R2 → Create bucket（例如 `abec-pages`）。
 2. **開放公開讀取**（擇一）：
-   - 自訂網域（建議）：bucket → Settings → Custom Domains，例如 `pages.<網站網域>`。
+   - 自訂網域（建議）：bucket → Settings → Custom Domains，例如 `pages.cabe.tw`。
    - 或開啟 `r2.dev` 子網域（官方建議僅供測試）。
 3. **建立 API 金鑰**：R2 → Manage R2 API Tokens → Create API token，
    權限 Object Read & Write，限定這個 bucket。記下 Access Key ID、Secret Access Key 與 Account ID。
@@ -15,7 +15,7 @@
    - `pipeline/config.local.toml`：
      ```toml
      [pages]
-     base_url = "https://pages.<網站網域>"
+     base_url = "https://pages.cabe.tw"
      bucket = "abec-pages"
      endpoint = "https://<ACCOUNT_ID>.r2.cloudflarestorage.com"
      ```

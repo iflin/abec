@@ -1,8 +1,8 @@
 import { defineConfig } from "astro/config";
 
 // 正式網址與路徑前綴。部署在 Cloudflare Pages（網域根目錄）。
-// 改用自訂網域時，建置前設定環境變數 SITE_URL，並同步修改 pipeline/config.toml 的 [site] url。
-const SITE_URL = process.env.SITE_URL ?? "https://abec.pages.dev";
+// 正式網域為 cabe.tw；要改網址時，建置前設定環境變數 SITE_URL，並同步修改 pipeline/config.toml 的 [site] url。
+const SITE_URL = process.env.SITE_URL ?? "https://cabe.tw";
 const BASE = process.env.SITE_BASE ?? "/";
 // 搜尋索引（Pagefind）的位置：正式部署且設了 PAGES_ORIGIN 時放在 R2（scripts/postbuild.mjs 移出網站、
 // pipeline/tools/upload_pages.py 上傳），以節省 Cloudflare Pages 的檔案數；否則放在網站內 /pagefind/。

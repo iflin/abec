@@ -45,7 +45,7 @@ git push -u origin main
 ```json
 [
   {
-    "AllowedOrigins": ["https://<網站網域>"],
+    "AllowedOrigins": ["https://cabe.tw"],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["*"],
     "MaxAgeSeconds": 86400
@@ -61,13 +61,39 @@ git push -u origin main
 ### 4. 原稿頁面圖（R2）
 見 [PAGES_HOSTING.md](PAGES_HOSTING.md)。上傳前抽查遮蔽紀錄 `data/pages/redactions.tsv`。
 
+### 5. 從舊網址搬家（保留搜尋排名）
+
+舊站 `https://iflin.github.io/abec/`（`master` 分支）只有三頁：首頁、`network.html`、`network2.html`，另有 `bar/`、`line/`、`network/`、`gmap/` 等資料檔。目標是每個舊網址都以 301 轉到新站對應頁面，Google 會把排名移到新網域。
+**新站確認正常之後**才做下面的步驟。
+
+1. **網域統一**：Cloudflare Pages 專案 → Custom domains 加入 `cabe.tw`（主網域，不加 www）；`www.cabe.tw` 用 Cloudflare 的 Redirect Rules 301 轉到 `https://cabe.tw`，並保留路徑。
+   建置時設 `SITE_URL=https://cabe.tw`，並修改 `pipeline/config.toml` 的 `[site] url`，canonical、`sitemap.xml`、分享圖網址才會指向正式網域。
+   `SITE_URL` 不是 `*.pages.dev` 時，`postbuild.mjs` 會在 `_headers` 為 `*.pages.dev` 加 `X-Robots-Tag: noindex`，避免與正式網域重複收錄。
+   要讓 `abec.pages.dev` 直接轉到正式網域，可另外設 Cloudflare 的 Bulk Redirects（帳號層級，`*.pages.dev` 不在自己的網域上，不能用 Redirect Rules）。
+2. **舊網址轉址（GitHub 端）**：`iflin/abec` → Settings → Pages → Custom domain 填入正式網域並儲存（DNS 仍指向 Cloudflare，不必改）。
+   GitHub 會把 `iflin.github.io/abec/<路徑>` 301 轉到 `https://cabe.tw/<路徑>`；DNS 檢查會顯示失敗，不影響轉址。
+   建議同時在 GitHub 帳號 Settings → Pages → Verified domains 驗證這個網域，避免被別人的 repo 佔用。設定後確認：
+   ```bash
+   curl -sI https://iflin.github.io/abec/ | head -3            # 應為 301，location 指向正式網域
+   curl -sI https://iflin.github.io/abec/network.html | head -3
+   ```
+   **如果不是 301**：改在 `master` 分支把三個 HTML 頁換成轉址頁（`<link rel="canonical">`、`<meta http-equiv="refresh" content="0; url=…">` 與 `location.replace`），Google 會視同永久轉址。
+   不論哪一種，GitHub Pages 與 `master` 分支都要**永久保留**，不要停用或刪除。
+3. **舊路徑對照（新站端）**：`site/public/_redirects` 把舊路徑轉到新頁面（`network*.html` → `/people/network/`，資料檔 → `/download/`，`gmap/` → `/places/`）。
+   GitHub 轉址後的網址會落在新網域的同一路徑，再由這裡轉到對應頁面。
+4. **Search Console**：新網域用 DNS TXT 驗證為「網域資源」，提交 `https://cabe.tw/sitemap.xml`。
+   舊站是子路徑（`/abec/`），不能用「網址變更」工具，只靠 301；可在舊站資源用「網址檢查」確認 Google 看到轉址。Bing Webmaster Tools 可直接從 Search Console 匯入。
+5. **外部連結**：Facebook 粉專（abecHistory）、repo 的 README 與 About 欄、學會或系所網頁上的連結改成新網址。
+
+搬家後幾週內排名可能短暫波動，屬正常現象。
+
 ## 每次更新的步驟
 
 ```bash
 python3 pipeline/build.py                      # 1. 產生資料（含個資檢查，有 email／電話會中止）
 cd ../abec-data && git add -A && git commit -m "更新資料" && cd ../abec   # 2. 資料存檔
 cd site
-export PAGES_ORIGIN=https://pages.<網域> SITE_URL=https://<網站網域>
+export PAGES_ORIGIN=https://pages.cabe.tw SITE_URL=https://cabe.tw
 npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/、搜尋索引移到 data/pagefind/）
 cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖、分享圖、搜尋索引上傳 R2（一定要在上傳網站之前）
 npx wrangler pages deploy dist --project-name=abec --branch=main  # 5. 上傳網站
@@ -95,4 +121,4 @@ npx wrangler pages deploy dist --project-name=abec --branch=main  # 5. 上傳網
 
   確認不再需要後可刪除：`git branch -D p4-source-reparse`、`git tag -d backup/redesign-2026-before-strip`、`git update-ref -d refs/original/refs/heads/redesign-2026`。
 - 舊站的 Google Maps 金鑰仍在 git 歷史裡（`master`、`legacy-2018`），已在 Google Cloud 刪除，不再有效。
-- 新站上線後，把 GitHub Pages（`iflin.github.io/abec`）換成轉址頁，指向新網址。
+- 新站上線後，舊網址（`iflin.github.io/abec`）依上面「從舊網址搬家」轉到新網址。

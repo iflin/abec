@@ -1,0 +1,10 @@
+# 舊站（iflin.github.io/abec/，master 分支）的網址轉到新站對應頁面，保留搜尋排名。
+# GitHub Pages 設了自訂網域後，舊網址會先轉成「新網域＋同一路徑」，再由這裡轉到新頁面。
+/network.html   /people/network/  301
+/network2.html  /people/network/  301
+/network        /people/network/  301
+/network2       /people/network/  301
+/network/*      /download/        301
+/bar/*          /download/        301
+/line/*         /download/        301
+/gmap/*         /places/          301

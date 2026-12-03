@@ -70,6 +70,15 @@ const csp = [
   "frame-ancestors 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
+// 正式網址是自訂網域時，*.pages.dev（含各次部署的預覽網址）加 noindex，避免與正式網域重複收錄
+const SITE_URL = process.env.SITE_URL ?? "https://cabe.tw";
+const noindexPagesDev = new URL(SITE_URL).hostname.endsWith(".pages.dev") ? "" : `
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+`;
 writeFileSync(join(distPath, "_headers"), `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff
@@ -84,11 +93,11 @@ writeFileSync(join(distPath, "_headers"), `/*
 
 /download/*
   Cache-Control: public, max-age=3600
-`);
+${noindexPagesDev}`);
 console.log(`已產生 _headers（內嵌 script 雜湊 ${hashes.size} 個）`);
 
 // 4. 網站地圖（sitemap.xml）與 robots.txt 的 Sitemap 宣告；網址依 SITE_URL／SITE_BASE（與 astro.config.mjs 相同）
-const site = (process.env.SITE_URL ?? "https://abec.pages.dev").replace(/\/$/, "");
+const site = SITE_URL.replace(/\/$/, "");
 const base = (process.env.SITE_BASE ?? "/").replace(/\/$/, "");
 const loc = (u) => `${site}${base}/${u}`.replace(/&/g, "&amp;");
 writeFileSync(join(distPath, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>

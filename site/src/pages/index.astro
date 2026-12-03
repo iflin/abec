@@ -27,8 +27,15 @@ const latestConf = cs.find((c) => c.year === latestYear);
 // 走勢線座標
 const W = 240, H = 48;
 const pts = perYear.map((n, i) => `${((i / (years.length - 1)) * W).toFixed(1)},${(H - (n / maxY) * (H - 4)).toFixed(1)}`).join(" ");
+// 網站名稱的結構化資料：Google 搜尋結果顯示的網站名稱；alternateName 含舊站名稱，延續舊站的辨識度
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org", "@type": "WebSite", name: "動物行為暨生態研討會資料庫",
+  alternateName: ["動行研究資料庫", "動行研討會資料庫", "動物行為研討會資料與回顧"],
+  url: new URL(withBase(""), Astro.site).href, inLanguage: "zh-TW",
+}).replace(/</g, "\\u003c");
 ---
 <Base active="home" bodyClass="home">
+  <script slot="head" type="application/ld+json" is:inline set:html={jsonLd} />
   <Story />
 
   <section class="collection" aria-labelledby="col-h">
