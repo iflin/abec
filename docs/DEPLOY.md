@@ -24,7 +24,8 @@ git push -u origin main
 ```
 
 ### 2. Cloudflare Pages
-1. Cloudflare 後台 → Workers & Pages → Create → Pages → **Direct Upload**，專案名稱 `abec`（網址會是 `abec.pages.dev`；名稱不同時要改 `site/package.json` 的 `--project-name` 與網址設定）。
+1. Pages 專案 `cabe` 已於 2026-12-03 建立，網址是 `cabe-4ih.pages.dev`（`cabe.pages.dev` 已被他人使用，Cloudflare 自動加尾碼）。
+   重建時在 `site/` 執行 `npx wrangler pages project create cabe --production-branch=main --force`：新版 wrangler 預設把 Pages 指令轉給 Workers，`--force` 只在建立專案時需要，之後的 `wrangler pages deploy` 不用加。不要用後台 Create application 的「Upload your static files」，它會要求立刻上傳網站，跳過 R2 的步驟。名稱不同時要改 `site/package.json` 的 `--project-name` 與下面部署指令。
 2. 本機登入：`npx wrangler login`（在 `site/` 目錄）。
 3. 若使用自訂網域，在 Pages 專案 → Custom domains 加入，並修改：
    - `pipeline/config.toml` 的 `[site] url`
@@ -69,7 +70,7 @@ git push -u origin main
 1. **網域統一**：Cloudflare Pages 專案 → Custom domains 加入 `cabe.tw`（主網域，不加 www）；`www.cabe.tw` 用 Cloudflare 的 Redirect Rules 301 轉到 `https://cabe.tw`，並保留路徑。
    建置時設 `SITE_URL=https://cabe.tw`，並修改 `pipeline/config.toml` 的 `[site] url`，canonical、`sitemap.xml`、分享圖網址才會指向正式網域。
    `SITE_URL` 不是 `*.pages.dev` 時，`postbuild.mjs` 會在 `_headers` 為 `*.pages.dev` 加 `X-Robots-Tag: noindex`，避免與正式網域重複收錄。
-   要讓 `abec.pages.dev` 直接轉到正式網域，可另外設 Cloudflare 的 Bulk Redirects（帳號層級，`*.pages.dev` 不在自己的網域上，不能用 Redirect Rules）。
+   要讓 `cabe-4ih.pages.dev` 直接轉到正式網域，可另外設 Cloudflare 的 Bulk Redirects（帳號層級，`*.pages.dev` 不在自己的網域上，不能用 Redirect Rules）。
 2. **舊網址轉址（GitHub 端）**：`iflin/abec` → Settings → Pages → Custom domain 填入正式網域並儲存（DNS 仍指向 Cloudflare，不必改）。
    GitHub 會把 `iflin.github.io/abec/<路徑>` 301 轉到 `https://cabe.tw/<路徑>`；DNS 檢查會顯示失敗，不影響轉址。
    建議同時在 GitHub 帳號 Settings → Pages → Verified domains 驗證這個網域，避免被別人的 repo 佔用。設定後確認：
@@ -96,7 +97,7 @@ cd site
 export PAGES_ORIGIN=https://pages.cabe.tw SITE_URL=https://cabe.tw
 npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/、搜尋索引移到 data/pagefind/）
 cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖、分享圖、搜尋索引上傳 R2（一定要在上傳網站之前）
-npx wrangler pages deploy dist --project-name=abec --branch=main  # 5. 上傳網站
+npx wrangler pages deploy dist --project-name=cabe --branch=main  # 5. 上傳網站
 ```
 - `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
 - `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。設了 `PAGES_ORIGIN` 時，單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。搜尋索引（Pagefind，約 7,200 個檔）同樣移到 `data/pagefind/` 上傳 R2。目前網站本身約 10,700 個檔案。所以正式部署的順序是：`build:deploy` → `upload_pages.py --yes` → `wrangler pages deploy`；如果先上傳網站、後上傳索引，中間這段時間搜尋會找不到新的索引。

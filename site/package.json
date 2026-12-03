@@ -8,7 +8,7 @@
     "preview": "astro preview",
     "build:deploy": "DEPLOY=1 npm run build",
     "preview:headers": "wrangler pages dev dist --port 8788",
-    "deploy": "npm run build:deploy && wrangler pages deploy dist --project-name=abec --branch=main",
+    "deploy": "npm run build:deploy && wrangler pages deploy dist --project-name=cabe --branch=main",
     "check": "astro check",
     "prebuild": "node scripts/fonts.mjs",
     "predev": "node scripts/fonts.mjs"
