@@ -146,7 +146,6 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
             <dialog class="lightbox" id="lb" aria-label="原稿頁面">
               <div class="lb-bar">
                 <span class="lb-n mono" id="lb-n"></span>
-                <a class="lb-raw" id="lb-raw" href={images[0]} target="_blank" rel="noopener">原始檔 ↗</a>
                 <button type="button" class="lb-x" id="lb-x" aria-label="關閉">×</button>
               </div>
               <img id="lb-img" alt="" />
@@ -273,7 +272,6 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .lightbox img { display: block; width: 100%; height: auto; margin: 0 auto 24px; background: #fbfaf6; border-radius: 3px; }
   .lb-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 10px 12px; color: #e8f1ec; background: rgba(11, 20, 17, .7); }
   .lb-n { flex: 1; font-size: .85rem; }
-  .lb-raw { color: #e8f1ec; font-size: .85rem; }
   .lb-x { width: 44px; height: 44px; border: 0; background: none; color: #e8f1ec; font-size: 1.8rem; cursor: pointer; }
   .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 72px; border: 0; border-radius: 6px; background: rgba(11, 20, 17, .6); color: #e8f1ec; font-size: 2.2rem; cursor: pointer; }
   .lb-nav.prev { left: 8px; } .lb-nav.next { right: 8px; }
@@ -299,19 +297,17 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
 </style>
 
 <script>
-  // 原稿頁面圖的站內燈箱：點圖放大、左右鍵或按鈕翻頁、Esc 關閉（沒有 JavaScript 時連結直接開原始檔）
+  // 原稿頁面圖的站內燈箱：點圖放大、左右鍵或按鈕翻頁、Esc 關閉（沒有 JavaScript 時連結直接開圖檔）
   const lb = document.getElementById("lb") as HTMLDialogElement | null;
   if (lb) {
     const pages = [...document.querySelectorAll<HTMLAnchorElement>("a.page[data-lb]")];
     const img = document.getElementById("lb-img") as HTMLImageElement;
-    const raw = document.getElementById("lb-raw") as HTMLAnchorElement;
     const prev = document.getElementById("lb-prev") as HTMLButtonElement | null;
     const next = document.getElementById("lb-next") as HTMLButtonElement | null;
     let at = 0;
     const show = (i: number) => {
       at = Math.max(0, Math.min(pages.length - 1, i));
       img.src = pages[at].href; img.alt = pages[at].querySelector("img")?.alt ?? "";
-      raw.href = pages[at].href;
       document.getElementById("lb-n")!.textContent = `原稿第 ${at + 1} / ${pages.length} 頁`;
       if (prev) prev.disabled = at === 0;
       if (next) next.disabled = at === pages.length - 1;
