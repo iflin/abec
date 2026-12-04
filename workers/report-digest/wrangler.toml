@@ -1,0 +1,24 @@
+# 讀者錯誤回報的每日通知信。
+# 每天台灣時間 09:00 檢查 D1（cabe-reports）有沒有還沒通知過的新回報；有才寄一封摘要信，沒有就不寄。
+# 收件信箱存成 Worker 的加密變數 NOTIFY_TO（不寫在這裡，因為這個 repo 是公開的）：
+#   npx wrangler secret put NOTIFY_TO      （在這個資料夾執行；信箱必須是 Email Routing 已驗證的收件地址）
+name = "cabe-report-digest"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+workers_dev = false
+
+[triggers]
+crons = ["0 1 * * *"]   # UTC 01:00 = 台灣 09:00
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cabe-reports"
+database_id = "75652528-001a-4c3f-9852-4e5bd522685b"
+migrations_dir = "../../site/migrations"
+
+# Cloudflare Email Routing 寄信（只能寄給已驗證的收件地址）
+[[send_email]]
+name = "MAIL"
+
+[vars]
+FROM = "notify@cabe.tw"

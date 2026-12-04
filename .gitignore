@@ -22,3 +22,7 @@ pipeline/.glyph_sheets/
 pipeline/.env
 # 地形烘焙暫存（build_terrain.py）
 pipeline/.cache/
+
+# Cloudflare Workers 本機狀態與本機變數
+.wrangler/
+.dev.vars

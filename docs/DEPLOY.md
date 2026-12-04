@@ -133,6 +133,13 @@ cd .. && python3 pipeline/tools/upload_pages.py --yes --prune      # 6. 網站�
     python3 pipeline/tools/reports.py              # 列出未處理的回報
     python3 pipeline/tools/reports.py done 3 5     # 標為已更正（wontfix：不更正）
 
+**每日通知信**：Worker `workers/report-digest`（cabe-report-digest）每天台灣時間 09:00 檢查還沒通知過的新回報，
+有才寄一封摘要信（Cloudflare Email Routing，寄件者 notify@cabe.tw），沒有就不寄；寄出後記下 `notified` 時間，不會重複通知。
+收件信箱存在 Worker 的加密變數 `NOTIFY_TO`（不進 repo），必須是 Email Routing 已驗證的收件地址。
+修改程式後在 workers/report-digest 執行 `../../site/node_modules/.bin/wrangler deploy`；換收件信箱執行 `wrangler secret put NOTIFY_TO`。
+本機測試：`wrangler dev --test-scheduled`，再開 `http://localhost:8787/__scheduled`（信件寫成 .eml 檔，不會真的寄出；本機收件信箱寫在 `.dev.vars`）。
+cabe.tw 的 DNS 需要 Email Routing 的 MX、SPF（`v=spf1 include:_spf.mx.cloudflare.net ~all`）與 DKIM 紀錄。
+
 本機測試：`npm run preview:headers`（wrangler pages dev，使用本機 D1；先 `npx wrangler d1 migrations apply cabe-reports --local`），
 再用 `reports.py --local` 查看。
 
