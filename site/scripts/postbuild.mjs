@@ -19,7 +19,7 @@ console.log("已複製公開詮釋資料到 dist/download/");
 
 const pages = new URL("pages/", data);
 if (process.env.DEPLOY !== "1" && existsSync(pages)) {
-  cpSync(pages, new URL("pages/", dist), { recursive: true, filter: (p) => !/\.(tsv|json)$/.test(p) });
+  cpSync(pages, new URL("pages/", dist), { recursive: true, filter: (p) => !/\.(tsv|json|html)$/.test(p) });
   console.log("已複製 data/pages/ 到 dist/pages/（本機預覽用）");
 }
 

@@ -416,7 +416,7 @@ def pages(year: int):
     sys.path.insert(0, str(ROOT / "pipeline"))
     from PIL import Image, ImageDraw
     from abec.sources import common as C
-    from abec.pages import _ADDR, _PLACE
+    from abec.pages import _ADDR, _PLACE, make_thumb
     rows = list(csv.DictReader((DATA / "extra" / "abstracts" / f"{year}.tsv").open(encoding="utf-8"), delimiter="\t"))
     pf = DATA / "extra" / "abstracts" / f"{year}.proof.tsv"   # 校對時更正的頁碼優先
     fix = {r["id"]: r["pages"] for r in csv.DictReader(pf.open(encoding="utf-8"), delimiter="\t") if r.get("pages")} if pf.exists() else {}
@@ -438,6 +438,7 @@ def pages(year: int):
                 n += 1
         im.thumbnail((1240, 1240 * H // W))
         im.save(dest, "AVIF", quality=60)
+        make_thumb(dest, im)
         log.append(f"{dest.name}\t{n}")
     (out / "ocr-redactions.tsv").write_text("\n".join(log) + "\n", encoding="utf-8")
     print(f"{year}：{len(want)} 頁 → data/pages/{year}/（塗白 {sum(int(x.split(chr(9))[1]) for x in log)} 處）")

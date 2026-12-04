@@ -263,13 +263,14 @@ export const terrain: Chapter = {
     scene.add(mesh);
   },
 
-  update(presence) {
+  update(presence, _t, ctx) {
     if (!material || !mesh) return;
     if (presence > 0 && !texRequested) {
       texRequested = true;
       new TextureLoader().load(texUrl, (tex) => {
         tex.flipY = true;
         material!.uniforms.uTex.value = tex;
+        ctx.assets.wake?.(); // 動畫閒置停止時，貼圖載入後要再畫一次
       });
     }
     const o = Math.min(1, presence * 1.6);

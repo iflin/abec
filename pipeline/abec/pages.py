@@ -45,6 +45,36 @@ def publishable(data_dir: Path) -> set[str]:
     return out
 
 
+THUMB_W = 240  # 單篇頁「原稿」小卡顯示約 120px 寬，兩倍解析度
+THUMB_QUALITY = 50
+
+
+def thumb_path(src: Path) -> Path:
+    """原稿頁面圖的縮圖：同一資料夾，<檔名>.thumb.avif。"""
+    return src.with_name(src.name.removesuffix(".avif") + ".thumb.avif")
+
+
+def is_thumb(rel: str) -> bool:
+    return rel.endswith(".thumb.avif")
+
+
+def source_of(rel: str) -> str:
+    """縮圖對應的原圖相對路徑（不是縮圖就原樣傳回）；縮圖能不能公開跟著原圖。"""
+    return rel.removesuffix(".thumb.avif") + ".avif" if is_thumb(rel) else rel
+
+
+def make_thumb(src: Path, im=None) -> Path:
+    """由（已塗白的）原稿頁面圖產生縮圖；im 可傳入已開啟的圖，省一次解碼。"""
+    from PIL import Image
+
+    im = (im if im is not None else Image.open(src)).convert("L")
+    w, h = im.size
+    t = im.resize((THUMB_W, round(h * THUMB_W / w)), Image.LANCZOS)
+    dest = thumb_path(src)
+    t.save(dest, "AVIF", quality=THUMB_QUALITY)
+    return dest
+
+
 def pdf_index(cfg) -> dict[tuple[int, str], Path]:
     """(年, 檔名) → 原始 PDF 路徑。"""
     idx = {}
@@ -158,5 +188,6 @@ def render(pdf, page_no: int, year: int, dest: Path) -> int:
         dr.rectangle(((x0 - 2) * k, (top - 2) * k, (x1 + 2) * k, (bottom + 2) * k), fill=255)
     dest.parent.mkdir(parents=True, exist_ok=True)
     im.save(dest, "AVIF", quality=QUALITY)
+    make_thumb(dest, im)
     # 沒有文字層的掃描頁無法自動找出個資，記 -1 以便抽查時辨認（不是「檢查過、沒有個資」）
     return len(boxes) if page.chars or ocr_boxes is not None else -1

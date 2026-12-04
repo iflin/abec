@@ -438,6 +438,9 @@ const pageBase = withBase("p/");
     const assets: Record<string, any> = { terrain, base: story.dataset.base! };
     const eng = createEngine(canvas, data, CHAPTERS, assets);
     const stage = canvas.parentElement!;
+    // 重繪狀態（說明見下方 loop）
+    const IDLE_SLOW = 2500, IDLE_STOP = 12000, SLOW_MS = 66;
+    let visible = true, running = false, lastActive = performance.now(), lastFrame = 0, animT = 0, labelsDirty = true;
     // 終章的光框要對準真正的搜尋框：量出搜尋框在固定畫面中的位置（與捲動無關，取它相對於終章面板的位移）
     const finPanel = story.querySelector<HTMLElement>(".finale")!;
     const finBtn = finPanel.querySelector<HTMLElement>(".hero-search")!;
@@ -445,6 +448,7 @@ const pageBase = withBase("p/");
       const p = finPanel.getBoundingClientRect(), b = finBtn.getBoundingClientRect(), st = stage.getBoundingClientRect();
       assets.finaleBox = { cx: b.left - st.left + b.width / 2, cy: b.top - p.top + b.height / 2, w: b.width, h: b.height };
       eng.resize(stage.clientWidth, stage.clientHeight);
+      wake();
     };
     size();
     const ro = new ResizeObserver(size);
@@ -457,7 +461,7 @@ const pageBase = withBase("p/");
       target = steps.slice(1).reduce((sum, el) =>
         sum + Math.min(1, Math.max(0, (vh - el.getBoundingClientRect().top) / (vh * 0.9))), 0);
     }
-    addEventListener("scroll", readScroll, { passive: true });
+    addEventListener("scroll", () => { readScroll(); wake(); }, { passive: true });
     readScroll();
     cur = target;
 
@@ -526,6 +530,7 @@ const pageBase = withBase("p/");
       const r = stage.getBoundingClientRect();
       px = e.clientX - r.left; py = e.clientY - r.top; dirty = true;
       eng.pointer((px / r.width) * 2 - 1, (py / r.height) * 2 - 1);
+      wake();
     });
     story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
     story.addEventListener("click", (e) => {
@@ -555,26 +560,43 @@ const pageBase = withBase("p/");
       tip.style.top = `${py + 16 + h > stage.clientHeight ? py - h - 12 : py + 16}px`;
     }
 
-    let visible = true;
-    new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) requestAnimationFrame(loop); })
-      .observe(stage);
-    const t0 = performance.now();
-    function loop(now: number) {
-      if (!visible) return;
+    // 重繪節奏：捲動、鏡頭移動或滑鼠移動時每格都畫；畫面靜止後降到每秒約 15 格（只剩粒子緩慢飄動），
+    // 再閒置 IDLE_STOP 毫秒就完全停止，直到捲動、移動滑鼠或視窗改變大小。
+    // 動畫時間只在有畫的時候前進，所以停下再恢復時粒子不會跳位。
+    function wake() {
+      lastActive = performance.now();
+      labelsDirty = true;
+      if (!running && visible && !document.hidden) { running = true; lastFrame = 0; requestAnimationFrame(loop); }
+    }
+    assets.wake = wake;
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake(); }).observe(stage);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+    function frame(now: number) {
+      animT += lastFrame ? Math.min(now - lastFrame, 100) / 1000 : 0;
+      lastFrame = now;
       cur += (target - cur) * 0.08;
+      if (Math.abs(target - cur) < 1e-4) cur = target;
       if (dirty) { updateHover(); dirty = false; }
-      eng.render((now - t0) / 1000, cur, hover);
-      syncLabels();
+      eng.render(animT, cur, hover);
+      const busy = cur !== target || !eng.settled;
+      if (busy || labelsDirty) { syncLabels(); labelsDirty = busy; }
+      if (busy) lastActive = now;
+    }
+    function loop(now: number) {
+      if (!visible || document.hidden) { running = false; return; }
+      const idle = now - lastActive;
+      if (idle > IDLE_STOP) { running = false; return; }
+      if (idle < IDLE_SLOW || now - lastFrame >= SLOW_MS) frame(now);
       requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+    wake();
     // 測試用：網址帶 ?storydebug 時可手動推進畫格（背景分頁的 requestAnimationFrame 會暫停）
     if (location.search.includes("storydebug")) {
       (window as any).__storyStep = (frames = 60) => {
-        for (let k = 0; k < frames; k++) { visible = true; readScroll(); loop(performance.now()); visible = false; }
-        visible = true;
-        return { position: eng.position, target, hover };
+        for (let k = 0; k < frames; k++) { readScroll(); frame(performance.now()); }
+        return { position: eng.position, target, hover, running, settled: eng.settled };
       };
+      (window as any).__storyState = () => ({ running, idle: performance.now() - lastActive, cur, target, settled: eng.settled });
     }
   }
 

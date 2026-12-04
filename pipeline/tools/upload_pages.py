@@ -13,7 +13,7 @@
   需要：pip3 install boto3
 
 行為：
-  - 物件路徑與 data/ 底下相同（pages/<年>/<檔案代號>-p<頁>.avif），所以公開網址＝base_url＋相對路徑。
+  - 物件路徑與 data/ 底下相同（pages/<年>/<檔案代號>-p<頁>.avif，縮圖為 .thumb.avif），所以公開網址＝base_url＋相對路徑。
   - 只上傳新增或內容有變的檔案：以 MD5 比對本機紀錄 data/pages/uploaded.json（上傳成功才寫入）。
   - 單篇分享圖（data/og/p/<id>.jpg，由 site 的 DEPLOY=1 建置產生）同樣上傳，物件路徑 og/p/<id>.jpg。
   - 搜尋索引（data/pagefind/，同樣由 DEPLOY=1 建置產生）上傳到 pagefind/。有內容雜湊的檔
@@ -79,7 +79,7 @@ def plan():
     for p in files:
         rel = p.relative_to(DATA).as_posix()
         local.add(rel)
-        if p.suffix == ".avif" and rel not in redacted:
+        if p.suffix == ".avif" and pages.source_of(rel) not in redacted:  # 縮圖跟著原圖
             skipped.append(rel)
             continue
         h = _md5(p)

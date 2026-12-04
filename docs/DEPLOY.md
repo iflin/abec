@@ -63,6 +63,11 @@ git push -u origin main
 見 [PAGES_HOSTING.md](PAGES_HOSTING.md)。上傳前抽查遮蔽紀錄 `data/pages/redactions.tsv`。
 沒有文字層的掃描頁（塗白數 `-1`，自動遮蔽找不到聯絡資訊）不會公開，要人工看過、確認沒有 email／電話／地址後，
 把路徑一行一個寫進 `data/pages/reviewed.tsv`，重跑 `build.py` 與上傳才會出現在網站上。
+`python3 pipeline/tools/review_sheet.py` 會產生本機檢查頁 `data/pages/review.html`（逐頁勾選後可下載 reviewed.tsv；不上傳）。
+
+每張原稿圖另有寬 240 的縮圖（`<檔名>.thumb.avif`，約 7 KB），單篇頁的「原稿」小卡用它，不必下載整頁。
+`render_pages.py`、`ocr_abstracts.py` 轉圖時會一起產生；舊圖用 `python3 pipeline/tools/make_thumbs.py` 補。
+縮圖能不能公開跟著原圖。
 
 ### 5. 從舊網址搬家（保留搜尋排名）
 

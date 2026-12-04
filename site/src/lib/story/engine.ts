@@ -244,7 +244,9 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   const camPos = new Vector3(...DEFAULT_POSE.pos);
   const camTarget = new Vector3(...DEFAULT_POSE.target);
   const tmpA = new Vector3(), tmpB = new Vector3(), tmp = new Vector3();
+  const prevTarget = new Vector3();
   let mx = 0, my = 0;
+  let motion = Infinity; // 上一格鏡頭移動量（平方），接近 0 表示畫面已靜止
 
   function pair() {
     const k = Math.min(Math.floor(pos), chapters.length - 1);
@@ -270,6 +272,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     camPos.lerp(tmpA, 0.08);
     tmpA.set(...poses[k].target).lerp(tmpB.set(...poses[next].target), e);
     camTarget.lerp(tmpA, 0.08);
+    motion = camera.position.distanceToSquared(camPos) + prevTarget.distanceToSquared(camTarget);
+    prevTarget.copy(camTarget);
     camera.position.copy(camPos);
     camera.lookAt(camTarget);
     // 各章自己的物件
@@ -336,6 +340,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     pointer(nx: number, ny: number) { mx = nx; my = ny; },
     /** 章節位置（給標籤、提示框使用）。 */
     get position() { return pos; },
+    /** 鏡頭已停住（標籤位置不會再變，可以不重算）。 */
+    get settled() { return motion < 1e-8; },
     dispose() { geo.dispose(); mat.dispose(); renderer.dispose(); },
   };
 }

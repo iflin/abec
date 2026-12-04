@@ -98,6 +98,15 @@ export function pageImages(p: Presentation): string[] {
     /^https?:\/\//.test(u) ? [u] : LOCAL_PAGES && fs.existsSync(path.join(DATA_DIR, u)) ? [withBase(u)] : []);
 }
 
+/** 第一張原稿頁面圖的縮圖網址（單篇頁的「原稿」小卡用）。本機沒有縮圖檔時用原圖。 */
+export function pageThumb(p: Presentation): string | undefined {
+  const u = pageImages(p)[0];
+  const rel = u?.match(/pages\/\d{4}\/[^/]+\.avif$/)?.[0];
+  if (!u || !rel) return u;
+  const t = rel.replace(/\.avif$/, ".thumb.avif");
+  return LOCAL_PAGES && fs.existsSync(path.join(DATA_DIR, t)) ? u.replace(/\.avif$/, ".thumb.avif") : u;
+}
+
 // 每篇在該屆中的序號與該屆篇數（建置時算一次）
 let _yearIndex: Map<string, [number, number]> | null = null;
 export function yearIndex(p: Presentation): [number, number] {
