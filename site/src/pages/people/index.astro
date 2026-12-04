@@ -55,7 +55,8 @@ for (const p of byName) {
   .grp { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; }
   /* 兩千多位研究者、九千多個節點：畫面外的組先不排版（捲到時才算），手機上開頁快很多 */
   .grp { content-visibility: auto; contain-intrinsic-size: auto 140px; }
-  .initial { font-size: 1.3rem; margin: 0; color: var(--label); }
+  /* 姓氏首字有數百種、分散在很多宋體分片：用系統字，避免整頁載入近 1 MB 字型 */
+  .initial { font-family: var(--sans); font-size: 1.3rem; margin: 0; color: var(--label); }
   .names { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
   .names li { display: inline-flex; gap: 6px; align-items: baseline; }
   .names a { text-decoration: none; }
