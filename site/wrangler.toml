@@ -1,0 +1,12 @@
+# Cloudflare Pages 設定（wrangler pages deploy／pages dev 會讀這個檔）
+# 有了這個檔，Pages 專案的綁定以這裡為準（後台的設定會被覆蓋）。
+name = "cabe"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-03"
+
+# 讀者回報的錯誤（functions/api/report.js 寫入；pipeline/tools/reports.py 讀取）
+[[d1_databases]]
+binding = "DB"
+database_name = "cabe-reports"
+database_id = "75652528-001a-4c3f-9852-4e5bd522685b"
+migrations_dir = "migrations"

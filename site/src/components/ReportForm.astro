@@ -1,0 +1,180 @@
+---
+// 錯誤回報表單（單篇頁）：
+//   1. 點頁面上任何 [data-report] 連結 → 開啟表單
+//   2. 在題目、作者、單位、摘要裡反白選字 → 旁邊浮出「回報這段」→ 開啟表單，「原文」自動帶入選到的字
+// 送到 /api/report（functions/api/report.js，存進 D1）。沒有 JavaScript 時，[data-report] 連結照原本的 href（GitHub Issues）。
+import Contact from "./Contact.astro";
+interface Props { paper: string }
+const { paper } = Astro.props;
+---
+<button type="button" class="rf-pick" id="rf-pick" hidden>回報這段</button>
+<dialog class="rf" id="rf" aria-labelledby="rf-h" data-paper={paper} data-pagefind-ignore>
+  <form id="rf-form" method="dialog" novalidate>
+    <h2 id="rf-h">回報錯誤</h2>
+    <p class="rf-tip">找到錯字或資料錯誤，填寫後送出即可。不需要留下姓名或聯絡方式。</p>
+    <label>有錯的字句<textarea name="original" rows="2" maxlength="500" placeholder="例：台灣彌猴"></textarea></label>
+    <label>應為<textarea name="correction" rows="2" maxlength="500" placeholder="例：台灣獼猴"></textarea></label>
+    <label>補充說明（選填）<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+    <label class="rf-hp" aria-hidden="true">網站<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <p class="rf-msg" id="rf-msg" role="alert"></p>
+    <div class="rf-btns">
+      <button type="button" class="rf-cancel" id="rf-cancel">取消</button>
+      <button type="submit" class="rf-send" id="rf-send">送出</button>
+    </div>
+    <p class="rf-alt">也可以改用 <Contact subject={`資料勘誤：${paper}`} label="Email 回報" /></p>
+  </form>
+  <div class="rf-done" id="rf-done" hidden>
+    <h2>已收到，謝謝</h2>
+    <p>我們會對照原稿核對，確認後更正。</p>
+    <div class="rf-btns"><button type="button" class="rf-send" id="rf-close">關閉</button></div>
+  </div>
+</dialog>
+
+<style>
+  .rf { width: min(30rem, calc(100vw - 24px)); padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--text); font-family: var(--sans); }
+  .rf::backdrop { background: rgba(11, 20, 17, .45); }
+  .rf h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .rf-tip, .rf-alt, .rf-done p { font-size: .85rem; color: var(--text-2); margin: 0 0 14px; }
+  .rf-alt { margin: 14px 0 0; }
+  .rf label { display: block; font-size: .88rem; margin-bottom: 12px; }
+  .rf textarea { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; font: inherit; font-size: .95rem; line-height: 1.5;
+    color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); resize: vertical; }
+  .rf textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+  .rf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .rf-msg { min-height: 1.2em; font-size: .85rem; color: var(--tag); margin: 0 0 8px; }
+  .rf-msg:empty { display: none; }
+  .rf-btns { display: flex; justify-content: flex-end; gap: 8px; }
+  .rf-btns button { font: inherit; font-size: .9rem; padding: 6px 16px; border-radius: var(--radius); cursor: pointer; }
+  .rf-cancel { background: none; border: 1px solid var(--line); color: var(--text-2); }
+  .rf-send { background: var(--accent-ink); border: 1px solid var(--accent-ink); color: var(--surface); }
+  .rf-send:disabled { opacity: .6; cursor: wait; }
+  .rf-pick { position: absolute; z-index: 50; transform: translateX(-50%); font: inherit; font-family: var(--sans); font-size: .82rem;
+    padding: 4px 12px; border-radius: 999px; border: 1px solid var(--accent-ink); background: var(--surface); color: var(--accent-ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15); cursor: pointer; white-space: nowrap; }
+  .rf-pick:hover { background: var(--accent-bg); }
+  .rf-pick[hidden] { display: none; }
+</style>
+
+<script>
+  const dlg = document.getElementById("rf") as HTMLDialogElement;
+  const form = document.getElementById("rf-form") as HTMLFormElement;
+  const done = document.getElementById("rf-done")!;
+  const msg = document.getElementById("rf-msg")!;
+  const send = document.getElementById("rf-send") as HTMLButtonElement;
+  const pick = document.getElementById("rf-pick") as HTMLButtonElement;
+  // 按鈕以整頁座標定位，移到 body 底下（避免被有 position 的祖先元素改變座標基準）
+  document.body.append(pick);
+  const field = (n: string) => form.elements.namedItem(n) as HTMLTextAreaElement;
+
+  // 可以選字回報的區塊（這些文字來自原稿）
+  const SECTIONS: [string, string][] = [
+    [".title, .title-en", "title"],
+    [".authors, .authors-en", "authors"],
+    [".affils, .affil", "affiliation"],
+    [".abstract", "abstract"],
+  ];
+  let ctx = { section: "", context: "" };
+  let openedAt = 0;
+
+  function open(original = "", section = "", context = "") {
+    form.reset();
+    msg.textContent = "";
+    form.hidden = false;
+    done.hidden = true;
+    send.disabled = false;
+    field("original").value = original;
+    ctx = { section, context };
+    openedAt = Date.now();
+    dlg.showModal();
+    (original ? field("correction") : field("original")).focus();
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest("[data-report]");
+    if (!a) return;
+    e.preventDefault();
+    open();
+  });
+  document.getElementById("rf-cancel")!.addEventListener("click", () => dlg.close());
+  document.getElementById("rf-close")!.addEventListener("click", () => dlg.close());
+  // 點背景關閉
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  for (const n of ["original", "correction", "note"]) field(n).addEventListener("input", () => { msg.textContent = ""; });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = {
+      paper: dlg.dataset.paper,
+      original: field("original").value,
+      correction: field("correction").value,
+      note: field("note").value,
+      website: (form.elements.namedItem("website") as HTMLInputElement).value,
+      section: ctx.section,
+      context: ctx.context,
+      elapsed: Date.now() - openedAt,
+    };
+    if (!body.correction.trim() && !body.note.trim()) {
+      msg.textContent = "請填寫「應為」或「補充說明」。";
+      field("correction").focus();
+      return;
+    }
+    send.disabled = true;
+    msg.textContent = "";
+    try {
+      const r = await fetch("/api/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || String(r.status));
+      form.hidden = true;
+      done.hidden = false;
+      (document.getElementById("rf-close") as HTMLButtonElement).focus();
+    } catch (err) {
+      msg.textContent = (err as Error).message === "busy"
+        ? "目前回報較多，請稍後再試，或改用 Email 回報。"
+        : "沒有送出成功，請稍後再試，或改用 Email 回報。";
+      send.disabled = false;
+    }
+  });
+
+  // ── 選字回報 ──
+  function selectionInfo() {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const text = sel.toString().replace(/\s+/g, " ").trim();
+    if (!text || text.length > 300) return null;
+    const range = sel.getRangeAt(0);
+    const node = range.commonAncestorContainer;
+    const el = (node.nodeType === 1 ? node : node.parentElement) as Element | null;
+    if (!el || el.closest("dialog, input, textarea, [data-pagefind-ignore]")) return null;
+    const hit = SECTIONS.find(([s]) => el.closest(s));
+    if (!hit) return null;
+    // 前後文：所在段落中，選字前後各 40 字
+    const block = el.closest("p, h1, li, ol, div") ?? el;
+    const full = (block.textContent ?? "").replace(/\s+/g, " ").trim();
+    const i = full.indexOf(text);
+    const context = i < 0 ? full.slice(0, 200) : full.slice(Math.max(0, i - 40), i + text.length + 40);
+    // 按鈕對齊選取範圍的最後一行（跨多行選取時，整體外框會太寬）
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    return { text, section: hit[1], context, rect: rects.at(-1) ?? range.getBoundingClientRect() };
+  }
+
+  let timer = 0;
+  function update() {
+    const info = dlg.open ? null : selectionInfo();
+    if (!info) { pick.hidden = true; return; }
+    // 放在選取範圍下方（手機的系統選單通常在上方）
+    pick.style.left = `${Math.min(Math.max(info.rect.left + info.rect.width / 2, 60), document.documentElement.clientWidth - 60) + scrollX}px`;
+    pick.style.top = `${info.rect.bottom + scrollY + 10}px`;
+    pick.hidden = false;
+  }
+  document.addEventListener("selectionchange", () => { clearTimeout(timer); timer = window.setTimeout(update, 250); });
+  // 按下按鈕時不要清掉選取
+  pick.addEventListener("pointerdown", (e) => e.preventDefault());
+  pick.addEventListener("click", () => {
+    const info = selectionInfo();
+    pick.hidden = true;
+    if (!info) return;
+    open(info.text, info.section, info.context);
+    getSelection()?.removeAllRanges();
+  });
+</script>

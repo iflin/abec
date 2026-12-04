@@ -6,7 +6,7 @@ import { titleHTML } from "../../lib/typeset";
 import { sciHTML, speciesOf, SPECIES_PAGE_MIN } from "../../lib/species";
 import SpeciesBadges from "../../components/SpeciesBadges.astro";
 import Base from "../../layouts/Base.astro";
-import Contact from "../../components/Contact.astro";
+import ReportForm from "../../components/ReportForm.astro";
 import SpecimenLabel from "../../components/SpecimenLabel.astro";
 import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
 import { hasPage } from "../../lib/people";
@@ -116,7 +116,12 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         <section class="abstract" aria-labelledby="abs-h">
           <h2 id="abs-h" class="hand">摘要</h2>
           {damaged && <p class="warn" data-pagefind-ignore>原始摘要集中這一篇的文字有缺損，以下內容可能不完整，請對照原稿頁面圖。</p>}
-          {q.key === "ocr" && hasAbstract(p) && <p class="warn" data-pagefind-ignore>{(p as any).abstract_proofread ? "這篇摘要由掃描辨識（OCR）而來，已對照原稿校對過，仍可能有少數錯字。" : "這篇摘要由掃描辨識（OCR）而來，可能有錯字。"}</p>}
+          {q.key === "ocr" && hasAbstract(p) && (
+            <p class="ocr-note" data-pagefind-ignore>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              本篇摘要由原稿掃描以文字辨識（OCR）轉出，可能有錯字。歡迎協助除錯：<a href="https://github.com/iflin/abec/issues" data-report>回報錯誤</a>
+            </p>
+          )}
           {absZh.map((para) => <p set:html={sciHTML(para)} />)}
           {p.keywords?.length ? <p class="kw"><span class="muted">關鍵字：</span>{p.keywords.join("、")}</p> : null}
           {absEn.length > 0 && (
@@ -154,7 +159,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         )}
 
         <p class="report" data-pagefind-ignore>
-          發現錯誤？<Contact subject={`資料勘誤：${p.id}`} label="回報這一筆資料" />
+          發現錯誤？<a href="https://github.com/iflin/abec/issues" data-report>回報這一筆資料</a><span class="report-tip">（也可以在題目、作者、摘要中反白選字回報）</span>
         </p>
       </div>
 
@@ -219,6 +224,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
     <span hidden data-pagefind-sort={`year:${p.year}`}></span>
     <!-- 中文雙字索引：給搜尋引擎用，畫面與螢幕閱讀器都不顯示 -->
     <div class="grams" aria-hidden="true">{p.species.join(" ")} {p.session} {grams}</div>
+    <ReportForm paper={p.id} />
   </article>
 </Base>
 
@@ -244,6 +250,10 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .authors sup.corr { color: var(--tag); }
   .authors-en { font-size: .92rem; margin: 0; }
   .legend-note { margin: 8px 0 0; }
+  /* OCR 說明：一般提示，不是警告，用淡灰底、小字 */
+  .ocr-note { font-size: .85rem; line-height: 1.6; color: var(--text-2); background: var(--muted-bg); padding: 6px 10px; border-radius: var(--radius); text-align: left; }
+  .ocr-note svg { vertical-align: -2px; margin-right: 4px; }
+  .ocr-note :global(a) { color: var(--accent-ink); }
   .warn { font-size: .9rem; color: var(--tag); background: var(--tag-bg); padding: 8px 12px; border-radius: var(--radius); }
   .kw { font-size: .93rem; }
   .abs-en { margin-top: 28px; }
@@ -275,6 +285,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .abstract .abs-en p { text-align: left; hyphens: auto; }
   .empty { font-style: normal; }
   .report { margin-top: 32px; font-size: .9rem; color: var(--text-2); }
+  .report-tip { font-size: .82rem; }
   .side { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 18px 20px; position: sticky; top: 76px; }
   dl { margin: 0; display: grid; gap: 2px; }
   dt { font-size: .78rem; color: var(--text-2); letter-spacing: .05em; margin-top: 10px; }
