@@ -1,6 +1,6 @@
 // 第 2 章：走遍臺灣——粒子依年份降落到 3D 臺灣地形上，在各屆舉辦地點堆成光柱。
 //
-// 地形：內政部 20m DEM 降採樣的高度網格（public/story/terrain-height.bin）與山影／等高線貼圖
+// 地形：內政部 20m DEM 降採樣的高度網格（public/story/terrain-height.bin.gz）與山影／等高線貼圖
 // （terrain-tex.webp：R 山影、G 等高線、B 高度、A 陸地），由 pipeline/tools/build_terrain.py 產生。
 // 座標：地形放在 XZ 平面，北方朝 -Z；鏡頭從南方上空斜看。
 import {
@@ -83,11 +83,19 @@ const frag = /* glsl */ `
   }
 `;
 
+/** 高度網格以 gzip 存放（150 KB → 約 55 KB；.bin 不會被 Cloudflare 自動壓縮）。
+ *  若伺服器已自動解壓（沒有 gzip 檔頭 1f 8b）就直接使用。 */
+async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
+  const b = new Uint8Array(buf, 0, 2);
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
 /** 預先載入地形資料（在 Story.astro 中呼叫）。 */
 export async function loadTerrain(base: string, confBase: string): Promise<TerrainAssets> {
   const [meta, buf] = await Promise.all([
     fetch(`${base}story/terrain.json`).then((r) => r.json()),
-    fetch(`${base}story/terrain-height.bin`).then((r) => r.arrayBuffer()),
+    fetch(`${base}story/terrain-height.bin.gz`).then((r) => r.arrayBuffer()).then(gunzip),
   ]);
   return { meta, heights: new Uint16Array(buf), base, confBase };
 }

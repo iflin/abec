@@ -3,6 +3,7 @@
     python3 pipeline/tools/upload_pages.py            # 預演：列出要上傳的檔案與大小，不連線
     python3 pipeline/tools/upload_pages.py --yes      # 實際上傳（需要 boto3 與金鑰）
     python3 pipeline/tools/upload_pages.py --yes --check-remote   # 另外以 HEAD 比對遠端，補傳遺失的物件
+    python3 pipeline/tools/upload_pages.py --yes --prune  # 另外刪除遠端多餘的物件（舊版搜尋索引、已不能公開的頁）
 
 設定：
   pipeline/config.toml（或 config.local.toml）的 [pages]：bucket、endpoint、cache_control、base_url。
@@ -19,8 +20,9 @@
     （fragment/、index/、filter/、*.pf_meta）長期快取；入口檔與程式檔只快取 5 分鐘，新版上傳後很快生效。
     R2 需設定 CORS，允許網站網域讀取（見 docs/DEPLOY.md）。
   - Content-Type 依副檔名（image/avif、image/jpeg）；Cache-Control 依設定。
-  - 不刪除遠端物件（本機刪掉的頁面會列出，需要時手動處理）。
-  - 上傳前檢查每張原稿頁面圖都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳。
+  - 預設不刪除遠端物件；加 --prune 才刪除本機已不存在或已不能公開的物件（以上傳紀錄為準）。
+  - 上傳前檢查每張原稿頁面圖都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳；
+    沒有文字層（塗白數 -1）的頁要人工確認後列進 data/pages/reviewed.tsv 才上傳（abec/pages.py 的 publishable）。
     分享圖只含公開的詮釋資料（題目、作者、年份），不需要塗白紀錄。
 """
 
@@ -34,7 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from abec import config  # noqa: E402
+from abec import config, pages  # noqa: E402
 
 DATA = config.REPO / "data"
 PAGES = DATA / "pages"
@@ -52,7 +54,6 @@ def _cache_control(p: Path, default: str) -> str:
         return IMMUTABLE if hashed else "public, max-age=300"
     return default
 MANIFEST = PAGES / "uploaded.json"
-REDACTIONS = PAGES / "redactions.tsv"
 
 
 def _md5(p: Path) -> str:
@@ -70,8 +71,7 @@ def _load_env():
 
 def plan():
     uploaded = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
-    redacted = {line.split("\t")[0] for line in REDACTIONS.read_text(encoding="utf-8").splitlines()} \
-        if REDACTIONS.exists() else set()
+    redacted = pages.publishable(DATA)
     todo, skipped, unchanged = [], [], 0
     local = set()
     files = sorted(PAGES.rglob("*.avif")) + (sorted(OG.glob("*.jpg")) if OG.exists() else []) \
@@ -87,7 +87,8 @@ def plan():
             unchanged += 1
         else:
             todo.append((rel, p, h))
-    gone = sorted(set(uploaded) - local)
+    # 遠端有、但本機已刪除或已不能公開（例如改列為需人工確認）的物件
+    gone = sorted(set(uploaded) - (local - set(skipped)))
     return todo, skipped, unchanged, gone, uploaded
 
 
@@ -95,14 +96,15 @@ def main():
     cfg = config.load().get("pages") or {}
     do_it = "--yes" in sys.argv
     check_remote = "--check-remote" in sys.argv
+    prune = "--prune" in sys.argv
     todo, skipped, unchanged, gone, uploaded = plan()
     size = sum(p.stat().st_size for _, p, _ in todo)
     print(f"要上傳 {len(todo)} 個檔案（{size / 1e6:.1f} MB）；未變動 {unchanged}；"
-          f"沒有塗白紀錄而略過 {len(skipped)}；本機已刪除 {len(gone)}")
+          f"未塗白或未人工確認而略過 {len(skipped)}；遠端應移除 {len(gone)}")
     for rel in skipped[:10]:
-        print("  略過（無塗白紀錄）：", rel)
+        print("  略過（未塗白或未人工確認）：", rel)
     for rel in gone[:10]:
-        print("  本機已無、遠端仍在：", rel)
+        print("  遠端應移除（加 --prune 刪除）：", rel)
     print(f"目標：bucket={cfg.get('bucket') or '（未設定）'}、endpoint={cfg.get('endpoint') or '（未設定）'}")
     print(f"公開網址前綴：{cfg.get('base_url') or '（未設定）'}")
     if not do_it:
@@ -157,6 +159,15 @@ def main():
                 print(f"  已上傳 {done}/{len(todo)}", flush=True)
     MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
     print(f"完成：上傳 {done} 個檔案。")
+    if prune and gone:
+        # 舊版搜尋索引、已不能公開的原稿圖：從 R2 刪除（每次最多 1,000 個物件）
+        for i in range(0, len(gone), 1000):
+            batch = gone[i:i + 1000]
+            s3.delete_objects(Bucket=bucket, Delete={"Objects": [{"Key": k} for k in batch], "Quiet": True})
+            for k in batch:
+                uploaded.pop(k, None)
+        MANIFEST.write_text(json.dumps(uploaded, indent=0, sort_keys=True), encoding="utf-8")
+        print(f"已從 R2 移除 {len(gone)} 個物件。")
     if failed:
         for rel, e in failed[:10]:
             print("  失敗：", rel, type(e).__name__, str(e)[:120])

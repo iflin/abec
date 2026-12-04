@@ -61,6 +61,8 @@ git push -u origin main
 
 ### 4. 原稿頁面圖（R2）
 見 [PAGES_HOSTING.md](PAGES_HOSTING.md)。上傳前抽查遮蔽紀錄 `data/pages/redactions.tsv`。
+沒有文字層的掃描頁（塗白數 `-1`，自動遮蔽找不到聯絡資訊）不會公開，要人工看過、確認沒有 email／電話／地址後，
+把路徑一行一個寫進 `data/pages/reviewed.tsv`，重跑 `build.py` 與上傳才會出現在網站上。
 
 ### 5. 從舊網址搬家（保留搜尋排名）
 
@@ -98,6 +100,7 @@ export PAGES_ORIGIN=https://pages.cabe.tw SITE_URL=https://cabe.tw
 npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/、搜尋索引移到 data/pagefind/）
 cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖、分享圖、搜尋索引上傳 R2（一定要在上傳網站之前）
 npx wrangler pages deploy dist --project-name=cabe --branch=main  # 5. 上傳網站
+cd .. && python3 pipeline/tools/upload_pages.py --yes --prune      # 6. 網站上線後，刪除 R2 上的舊搜尋索引與已不能公開的頁
 ```
 - `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
 - `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。設了 `PAGES_ORIGIN` 時，單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。搜尋索引（Pagefind，約 7,200 個檔）同樣移到 `data/pagefind/` 上傳 R2。目前網站本身約 10,700 個檔案。所以正式部署的順序是：`build:deploy` → `upload_pages.py --yes` → `wrangler pages deploy`；如果先上傳網站、後上傳索引，中間這段時間搜尋會找不到新的索引。
@@ -111,7 +114,9 @@ npx wrangler pages deploy dist --project-name=cabe --branch=main  # 5. 上傳網
 - **個資**：`pipeline/abec/privacy.py` 在寫出資料前移除 email、電話、門牌地址，並再檢查一次。
 - **第三方服務**：字型自架（不連 Google Fonts）、沒有分析或追蹤程式、舊站（含 Facebook SDK、plotdb、Google 試算表）不再部署，程式碼保留在 `legacy-2018` 標籤。
 - **聯絡信箱**：HTML 中不出現完整 email，點擊時才組出。
-- **套件**：Astro 7、`npm audit` 為 0；Node 版本由 `mise.toml` 固定。
+- **套件**：Astro 7；Node 版本由 `mise.toml` 固定。`npm audit` 剩 satori 底下 fflate 的 moderate 警告（建置時產生分享圖用，不進網站；修正版是 satori 大改版，暫不升級）。
+- **CSP 與 R2**：`script-src`、`connect-src` 只放行 R2 的 `/pagefind/` 路徑，圖片才放行整個 R2 網域。
+- **字型**：內文用系統字，只自架宋體（標題）與等寬字；字型檔名含內容雜湊，長期快取。
 
 ## 注意
 

@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import { presentations, TYPE_LABEL, authorNames, quality, withBase } from "../lib/data";
+// 正式部署時搜尋索引在 R2（跨網域）：先建立連線，省下第一次搜尋的連線時間
+const pagefindOrigin = process.env.DEPLOY === "1" && process.env.PAGES_ORIGIN ? new URL(process.env.PAGES_ORIGIN).origin : "";
 import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../lib/taxa";
 
 const years = [...new Set(presentations().map((p) => p.year))].sort((a, b) => a - b);
@@ -9,6 +11,7 @@ const initial = [...presentations()].sort((a, b) => b.year - a.year || a.id.loca
 const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYPE_LABEL[t]);
 ---
 <Base title="搜尋與瀏覽" active="browse">
+  {pagefindOrigin && <link slot="head" rel="preconnect" href={pagefindOrigin} crossorigin />}
   <div class="wrap search-page">
     <h1 class="search-h1">搜尋與瀏覽</h1>
     <form id="sf" class="bar" role="search">
@@ -121,7 +124,10 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
 </style>
 
 <script>
-  import { loadPagefind, resultHTML, toQuery, entityShortcuts } from "../lib/pagefind";
+  import { loadPagefind, resultHTML, toQuery, entityShortcuts, prefetchEntities, whenFiltersLoaded } from "../lib/pagefind";
+  // 搜尋索引與名稱清單一開啟就並行下載，不等第一次搜尋
+  loadPagefind();
+  prefetchEntities();
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   // 按 Enter 不送出表單（輸入時即時搜尋）；不用 onsubmit 屬性，因為 CSP 不允許內嵌事件處理
@@ -239,7 +245,21 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     status.textContent = n
       ? `${s.query ? `「${s.query}」` : "全部發表"}：共 ${n.toLocaleString()} 筆`
       : `${s.query ? `找不到「${s.query}」` : "沒有符合條件的發表"}。試試較短的關鍵字或放寬篩選條件。`;
-    // 各篩選項目的筆數
+    setCounts(res.filters);
+    if (list.children.length === 0) await showMore();
+    // 篩選索引在背景載入；第一次搜尋時可能還沒好，載完後重新取得一次筆數
+    whenFiltersLoaded().then(async () => {
+      if (my !== seq || countsFinal) return;
+      countsFinal = true;
+      const again = await pf.search(s.query ? toQuery(s.query) : null, opts);
+      if (my === seq) setCounts(again.filters);
+    });
+  }
+
+  let countsFinal = false; // 篩選索引載完後的第一次搜尋已重新計算過筆數
+  // 各篩選項目的筆數
+  function setCounts(fs: Record<string, Record<string, number>> | undefined) {
+    const res = { filters: fs };
     const tf = res.filters?.type ?? {};
     document.querySelectorAll<HTMLElement>("[data-count-type]").forEach((el) => {
       el.textContent = String(tf[el.dataset.countType!] ?? 0);
@@ -256,7 +276,6 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     document.querySelectorAll<HTMLElement>("[data-count-q]").forEach((el) => {
       el.textContent = String(qf[el.dataset.countQ!] ?? 0);
     });
-    if (list.children.length === 0) await showMore();
   }
 
   let t: number | undefined;

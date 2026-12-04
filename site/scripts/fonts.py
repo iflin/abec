@@ -28,18 +28,17 @@ SITE = Path(__file__).resolve().parent.parent
 FS = SITE / "node_modules" / "@fontsource"
 DATA = SITE.parent / "data"
 CACHE = SITE / "node_modules" / ".cache" / "fonts"
-VERSION = 3  # 改了切片規則時遞增，讓快取失效
+VERSION = 4  # 改了切片規則時遞增，讓快取失效
 
 # (CSS 字族, @fontsource 套件, 字重, font-display)
+# 只自架宋體（標題用）；內文黑體改用系統字（蘋方、微軟正黑體等，見 styles/global.css 的 --sans），
+# 每頁省下約 0.5–1.5 MB。
 FACES = [
-    ("Noto Sans TC", "noto-sans-tc", 400, "optional"),
-    ("Noto Sans TC", "noto-sans-tc", 700, "swap"),
-    ("Noto Sans TC", "noto-sans-tc", 900, "swap"),
     ("Noto Serif TC", "noto-serif-tc", 400, "swap"),
     ("Noto Serif TC", "noto-serif-tc", 700, "swap"),
 ]
 FIRST = 360   # 第 0 片的漢字數（越小首屏越快；其餘依需要載入）
-CHUNK = 420   # 之後每片的字數
+CHUNK = 150   # 之後每片的字數：罕用字（人名、物種）才不會為了一個字載入一大片
 
 
 def corpus() -> Counter:
@@ -150,6 +149,14 @@ def plain_zero_mono(out: Path):
     f.save(out)
 
 
+def hashed(p: Path) -> str:
+    """檔名加上內容雜湊（可設長期快取，見 scripts/postbuild.mjs 的 _headers），回傳新檔名。"""
+    h = hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+    new = p.with_name(f"{p.stem}.{h}{p.suffix}")
+    p.rename(new)
+    return new.name
+
+
 def main():
     out = Path(sys.argv[1])
     c = corpus()
@@ -164,14 +171,16 @@ def main():
             full = cache / f"{pkg}-{w}.ttf"
             merged(pkg, w).save(full)
             for i, cps in enumerate(parts):
-                name = f"{pkg}-{w}-{i}.woff2"
-                subset(full, cps, cache / "files" / name)
+                tmp = cache / "files" / f"{pkg}-{w}-{i}.woff2"
+                subset(full, cps, tmp)
+                name = hashed(tmp)
                 css.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:{display};"
                            f"src:url(files/{name}) format('woff2');unicode-range:{unicode_range(cps)}}}")
             full.unlink()
         plain_zero_mono(cache / "files" / "abec-mono-400.woff2")
+        mono = hashed(cache / "files" / "abec-mono-400.woff2")
         css.append("@font-face{font-family:'ABEC Mono';font-style:normal;font-weight:400;font-display:swap;"
-                   "src:url(files/abec-mono-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}")
+                   f"src:url(files/{mono}) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}}")
         (cache / "fonts.css").write_text("\n".join(css) + "\n", encoding="utf-8")
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(cache, out)

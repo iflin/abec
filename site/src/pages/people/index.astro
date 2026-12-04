@@ -53,6 +53,8 @@ for (const p of byName) {
   #pf { margin-top: 14px; max-width: 420px; }
   .small { font-size: .85rem; margin-top: 6px; }
   .grp { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; }
+  /* 兩千多位研究者、九千多個節點：畫面外的組先不排版（捲到時才算），手機上開頁快很多 */
+  .grp { content-visibility: auto; contain-intrinsic-size: auto 140px; }
   .initial { font-size: 1.3rem; margin: 0; color: var(--label); }
   .names { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
   .names li { display: inline-flex; gap: 6px; align-items: baseline; }

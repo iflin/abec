@@ -6,10 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public", "fonts");
-const FACES = [
-  ["noto-sans-tc", "400"], ["noto-sans-tc", "700"], ["noto-sans-tc", "900"],
-  ["noto-serif-tc", "400"], ["noto-serif-tc", "700"], ["ibm-plex-mono", "400"],
-];
+// 內文黑體用系統字（見 styles/global.css 的 --sans），只自架宋體與等寬字
+const FACES = [["noto-serif-tc", "400"], ["noto-serif-tc", "700"], ["ibm-plex-mono", "400"]];
 
 // 優先依網站用字重新分片（scripts/fonts.py，需要 Python 的 fontTools 與 brotli）；不能執行時退回直接複製 @fontsource 的切片
 import { spawnSync } from "node:child_process";
@@ -30,10 +28,7 @@ for (const [pkg, w] of FACES) {
     copyFileSync(join(dir, "files", m[1]), join(out, "files", m[1]));
     files++;
   }
-  // 內文字型用 optional：首次造訪若 100ms 內沒載到，就沿用系統中文字型（不再中途替換、避免重排）；
-  // 標題字型（宋體、粗黑）維持 swap，載入後替換以保留設計。
-  const display = pkg === "noto-sans-tc" && w === "400" ? "optional" : "swap";
-  css += src.replace(/url\(\.\/files\//g, "url(files/").replace(/font-display:\s*swap/g, `font-display: ${display}`);
+  css += src.replace(/url\(\.\/files\//g, "url(files/");
 }
 writeFileSync(join(out, "fonts.css"), css);
 console.log(`字型：${FACES.length} 組、${files} 個 woff2 → public/fonts/`);

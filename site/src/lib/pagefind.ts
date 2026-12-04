@@ -23,6 +23,7 @@ declare const __PAGEFIND_BASE__: string;
 declare const __PAGEFIND_REMOTE__: boolean;
 
 let pf: Promise<PF | null> | null = null;
+let filtersLoaded: Promise<unknown> = Promise.resolve();
 
 export function loadPagefind(): Promise<PF | null> {
   if (pf) return pf;
@@ -33,12 +34,16 @@ export function loadPagefind(): Promise<PF | null> {
       // 索引在其他網域時，瀏覽器不允許跨網域的 Web Worker，直接在主執行緒搜尋。
       await m.options({ excerptLength: 40, basePath: __PAGEFIND_BASE__, baseUrl: import.meta.env.BASE_URL, noWorker: __PAGEFIND_REMOTE__ });
       await m.init();
-      await m.filters(); // 預先載入篩選索引，搜尋結果才會帶各篩選項目的筆數
+      // 篩選索引（各篩選項目的筆數用）在背景載入，不擋第一次搜尋；載完後由 whenFiltersLoaded 通知
+      filtersLoaded = m.filters().catch(() => {});
       return m;
     })
     .catch(() => null);
   return pf;
 }
+
+/** 篩選索引載入完成（之後的搜尋結果才有完整的各篩選項目筆數） */
+export const whenFiltersLoaded = () => filtersLoaded;
 
 // 查詢字串轉換：中文連續字拆成相鄰兩字並編碼（與索引時 data.ts 的 cjkGrams 相同），英數詞維持原樣。
 const CJK_RUN = /[\u3400-\u4dbf\u4e00-\u9fff]+/g;
@@ -83,11 +88,15 @@ export function resultHTML(d: PFData, opts: { excerpt?: boolean } = {}): string 
 type Ent = [string, string, number];
 let ents: Promise<Record<"people" | "species" | "institutions", Ent[]> | null> | null = null;
 const ENT_LABEL = { people: "研究者", species: "物種", institutions: "研究單位" } as const;
+/** 研究者、物種、單位名稱清單；搜尋頁一開啟就先下載，與搜尋索引並行 */
+export function prefetchEntities() {
+  ents ??= fetch(`${import.meta.env.BASE_URL}search-entities.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return ents;
+}
 export async function entityShortcuts(q: string): Promise<string> {
   const k = fold(q.trim()).toLowerCase();
   if ([...k].length < 2) return "";
-  ents ??= fetch(`${import.meta.env.BASE_URL}search-entities.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const data = await ents;
+  const data = await prefetchEntities();
   if (!data) return "";
   const out: string[] = [];
   for (const type of ["people", "species", "institutions"] as const) {

@@ -2,7 +2,7 @@
 
 來源：內政部不分幅全臺 20 公尺網格數值地形模型（2025 版，政府資料開放授權條款第一版）。
 輸出到 site/public/story/：
-  terrain-height.bin   網格高度（Uint16，公尺，列優先、由北到南），瀏覽器據此生成地形網格
+  terrain-height.bin.gz  網格高度（Uint16，公尺，列優先、由北到南；gzip 壓縮），瀏覽器解壓後生成地形網格
   terrain-tex.webp     地形貼圖：R 光影、G 等高線、B 高度、A 陸地遮罩
                        R 由 Blender（Cycles）烘焙：西北方太陽的投影＋天空光的環境光遮蔽；
                        找不到 Blender 時退回一般山影計算
@@ -159,7 +159,9 @@ def main():
     # 2. 網格高度
     zm, landm, _ = read(dem, MESH_W)
     mh, mw = zm.shape
-    (OUT / "terrain-height.bin").write_bytes(np.round(zm).astype("<u2").tobytes())
+    # gzip（mtime=0 讓內容不變時檔案也不變）：.bin 不會被 Cloudflare 自動壓縮，150 KB → 約 55 KB
+    import gzip
+    (OUT / "terrain-height.bin.gz").write_bytes(gzip.compress(np.round(zm).astype("<u2").tobytes(), 9, mtime=0))
 
     # 3. 舉辦地點：經緯度 → TWD97 → 網格座標（0–1，由西到東、由北到南）
     conf = json.loads((REPO / "data" / "conferences.json").read_text(encoding="utf-8"))
@@ -186,7 +188,7 @@ def main():
         "venues": venues,
     }
     (OUT / "terrain.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    for f in ("terrain-tex.webp", "terrain-fallback.webp", "terrain-paper.webp", "terrain-height.bin", "terrain.json"):
+    for f in ("terrain-tex.webp", "terrain-fallback.webp", "terrain-paper.webp", "terrain-height.bin.gz", "terrain.json"):
         print(f, (OUT / f).stat().st_size // 1024, "KB")
     print("網格", mw, "×", mh, "；最高", zmax, "m；地點", len(venues))
 

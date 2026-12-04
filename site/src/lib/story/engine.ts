@@ -149,7 +149,8 @@ export function rng(seed: number) {
 
 export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapters: Chapter[], assets: Record<string, any> = {}) {
   const N = data.id.length;
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  // 高解析度螢幕（DPR ≥ 2）本身就夠細，不開反鋸齒以減輕 GPU 負擔
+  const renderer = new WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 600);
@@ -228,7 +229,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
 
   function resize(w: number, h: number) {
     ctx.W = Math.max(1, w); ctx.H = Math.max(1, h);
-    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    // 觸控裝置（手機、平板）最多 1.5 倍解析度：畫素少一半，粒子仍清楚，也比較省電
+    const pr = Math.min(window.devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2);
     renderer.setPixelRatio(pr);
     renderer.setSize(ctx.W, ctx.H, false);
     uniforms.uPR.value = pr;

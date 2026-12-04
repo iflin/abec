@@ -295,10 +295,10 @@ def main():
         if imgs:
             next(r for r in recs if r["id"] == rid)["page_images"] = imgs
     # 正式部署（設了 base_url）：原稿圖改成 R2 完整網址（含上面的早年 OCR 頁）。
-    # 沒有塗白紀錄的頁不會上傳（見 tools/upload_pages.py），這裡也不列出，避免網頁出現壞圖。
+    # 不能公開的頁（沒有塗白紀錄，或沒有文字層且尚未人工確認，見 pages.publishable）不會上傳，
+    # 這裡也不列出，避免網頁出現壞圖。
     if base:
-        red = out / "pages" / "redactions.tsv"
-        redacted = {ln.split("\t")[0] for ln in red.read_text(encoding="utf-8").splitlines()} if red.exists() else set()
+        redacted = pages.publishable(out)
         n_hidden = 0
         for r in recs:
             if "page_images" not in r:
@@ -309,7 +309,7 @@ def main():
                 r["page_images"] = imgs
             else:
                 del r["page_images"]
-        print(f"原稿頁面圖網址前綴 {base}；沒有塗白紀錄而不列出 {n_hidden} 張")
+        print(f"原稿頁面圖網址前綴 {base}；未塗白或未人工確認而不列出 {n_hidden} 張")
     confs = conferences.load(raw / cfg["files"]["master"], raw / cfg["files"]["venues"],
                              raw / cfg["files"]["dates"], config.path(cfg["files"]["legacy_map"]))
 

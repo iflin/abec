@@ -73,7 +73,7 @@ const jsonLd = JSON.stringify({
           <span class="num sm">{cities.size}<small>縣市</small></span>
           <span class="sub">{sites.size} 所學校與研究機構</span>
         </a>
-        <a class="tagcard random" href={withBase("search/")} id="random-card" data-src={withBase("story-data.json")} data-base={withBase("p/")}>
+        <a class="tagcard random" href={withBase("search/")} id="random-card" data-src={withBase("daily-pick.json")} data-base={withBase("p/")}>
           <span class="k">今天的隨機標本</span>
           <span class="nm small" id="random-title">打開資料庫，隨機看一篇</span>
           <span class="sub" id="random-meta">每天換一篇</span>
@@ -150,12 +150,13 @@ const jsonLd = JSON.stringify({
   // 今天的隨機標本：依日期選一篇（同一天看到同一篇）
   const card = document.getElementById("random-card") as HTMLAnchorElement | null;
   if (card) {
-    fetch(card.dataset.src!).then((r) => r.json()).then((d: { id: string[]; title: string[]; years: number[]; y: number[] }) => {
-      const day = Math.floor(Date.now() / 86400000);
-      const i = (day * 2654435761) % d.id.length;
-      card.href = `${card.dataset.base}${d.id[i]}/`;
-      document.getElementById("random-title")!.textContent = d.title[i];
-      document.getElementById("random-meta")!.textContent = `${d.years[d.y[i]]}・明天換一篇`;
+    fetch(card.dataset.src!).then((r) => r.json()).then((d: { from: number; days: [string, string, number][] }) => {
+      const pick = d.days[Math.floor(Date.now() / 86400000) - d.from];
+      if (!pick) return; // 超出建置時排好的範圍：維持「打開資料庫」的預設文字
+      const [id, title, year] = pick;
+      card.href = `${card.dataset.base}${id}/`;
+      document.getElementById("random-title")!.textContent = title;
+      document.getElementById("random-meta")!.textContent = `${year}・明天換一篇`;
     }).catch(() => {});
   }
 </script>

@@ -2,7 +2,8 @@
 
 在寫出任何資料前執行：
 1. 從單位、作者、摘要等文字欄位移除 email、電話、門牌地址。
-2. 移除後再掃一次，仍有 email 或電話就中止建置（寧可失敗也不要外流）。
+2. 移除後再掃一次，仍有 email、電話或門牌地址就中止建置（寧可失敗也不要外流）。
+   錯誤訊息不印出比對到的內容，避免個資出現在終端機紀錄裡。
 """
 
 from __future__ import annotations
@@ -16,6 +17,22 @@ ADDRESS = re.compile(
     r"(?:[臺台]灣省?)?(?:\d{3,6}\s*)?[一-鿿]{1,3}[縣市][一-鿿]{1,4}?[鄉鎮市區]?"
     r"[一-鿿\d]{1,8}(?:路|街|大道)(?:[一二三四五六七八九十\d]+段)?[\d\s]*(?:巷[\d\s]*)?(?:弄[\d\s]*)?\d*\s*號(?:[\d\s]*樓)?")
 
+# 英文門牌（只用在單位欄；題目可能出現「數字＋Road」等正常用語）：
+# 「1525 Bernice Street」「250 Kuo-Kuang Road」「No. 1, Sec. 4, Roosevelt Rd.」
+_ST = r"(?:Road|Rd|Street|St|Avenue|Ave|Boulevard|Blvd|Lane|Ln|Alley|Highway|Hwy)\b\.?"
+_NAME = r"(?:[A-Z][\w'.-]*\s+){0,3}"
+EN_STREET = re.compile(
+    # 臺式寫法：No. 1, Sec. 4, Roosevelt Rd.（段可有可無）
+    r"\bNo\.?\s*\d{1,5}(?:-\d+)?,\s*(?:Sec(?:tion|\.)?\s*\d+,\s*)?" + _NAME + _ST
+    # 一般寫法：250 Kuo-Kuang Road（後面可接 , Sec. 2）
+    + r"|\b\d{1,5}(?:-\d+)?,?\s+" + _NAME + _ST + r"(?:,?\s*Sec(?:tion|\.)?\s*\d+)?")
+# 郵遞區號：城市或國名後的 3–6 碼數字（「Taichung 402」「Taiwan, 202-24」）只刪數字
+EN_ZIP = re.compile(
+    r"\b((?:Taipei|New Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Keelung|Chiayi|Taoyuan|Pingtung|Hualien|"
+    r"Taitung|Yilan|Ilan|Nantou|Changhua|Yunlin|Miaoli|Penghu|Kinmen|Taiwan|TAIWAN|R\.?O\.?C\.?)(?: City| County)?)"
+    r",?\s+\d{3}(?:-?\d{2,3})?\b")
+AFFIL_FIELDS = ("affiliation", "affiliations")
+
 TEXT_FIELDS = ("affiliation", "abstract", "abstract_en", "title", "title_en")
 LIST_FIELDS = ("affiliations", "keywords", "keywords_en")
 
@@ -28,6 +45,16 @@ def _clean(s: str) -> tuple[str, int]:
     if n:
         s = re.sub(r"[、，,;；]\s*(?=$|[、，,;；])", "", s).strip(" 、，,;；")
     return s, n
+
+
+def _clean_affil(s: str) -> tuple[str, int]:
+    s, n1 = EN_STREET.subn("", s)
+    s, n2 = EN_ZIP.subn(r"\1", s)
+    if n1:  # 刪掉門牌後留下的「, ,」或「（, 」
+        s = re.sub(r"\s*,\s*(?:,\s*)+", ", ", s)
+        s = re.sub(r"([（(])\s*,\s*", r"\1", s)
+        s = re.sub(r",\s*([）)])", r"\1", s)
+    return s, n1 + n2
 
 
 def scrub(records: list[dict]) -> dict[str, int]:
@@ -51,6 +78,13 @@ def scrub(records: list[dict]) -> dict[str, int]:
                     else:
                         out.append(x)
                 r[f] = out
+        if isinstance(r.get("affiliation"), str):
+            r["affiliation"], n = _clean_affil(r["affiliation"])
+            total += n
+        if isinstance(r.get("affiliations"), list):
+            cleaned = [_clean_affil(x) if isinstance(x, str) else (x, 0) for x in r["affiliations"]]
+            r["affiliations"] = [x for x, _ in cleaned]
+            total += sum(n for _, n in cleaned)
         for a in (r.get("authors") or []) + (r.get("authors_en") or []):
             a["name"], n = _clean(a.get("name", ""))
             total += n
@@ -72,4 +106,10 @@ def assert_clean(records: list[dict]) -> None:
         for name, pat in (("email", EMAIL), ("電話", PHONE)):
             m = pat.search(s)
             if m:
-                raise SystemExit(f"個資檢查失敗：{r['id']} 仍含{name}「{m.group(0)}」，停止建置。")
+                raise SystemExit(f"個資檢查失敗：{r['id']} 仍含{name}，停止建置。")
+        # 門牌地址：中文看所有公開文字欄位，英文只看單位欄
+        texts = [r.get(f) for f in TEXT_FIELDS] + [x for f in LIST_FIELDS for x in (r.get(f) or [])]
+        affil = [r.get("affiliation")] + list(r.get("affiliations") or [])
+        for name, pat, vals in (("中文門牌地址", ADDRESS, texts), ("英文門牌地址", EN_STREET, affil)):
+            if any(isinstance(v, str) and pat.search(v) for v in vals):
+                raise SystemExit(f"個資檢查失敗：{r['id']} 仍含{name}，停止建置。")

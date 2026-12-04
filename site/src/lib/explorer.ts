@@ -136,7 +136,7 @@ export function initExplorer(root: HTMLElement) {
     const put = (n: Node, bold: boolean) => {
       const x = sx(n), y = sy(n) - radius(n) * zoomR - 4;
       if (x < 0 || x > W || y < 10 || y > H) return;
-      ctx.font = `${bold ? 600 : 400} ${bold ? 13 : 11.5}px "Noto Sans TC", system-ui, sans-serif`;
+      ctx.font = `${bold ? 600 : 400} ${bold ? 13 : 11.5}px "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif`;
       const w = ctx.measureText(n.name).width;
       const cells: string[] = [];
       for (let gx = Math.floor((x - w / 2) / 14); gx <= Math.floor((x + w / 2) / 14); gx++) cells.push(`${gx},${Math.floor(y / 14)}`, `${gx},${Math.floor((y - 10) / 14)}`);

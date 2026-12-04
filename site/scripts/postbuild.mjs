@@ -56,14 +56,17 @@ function walk(dir) {
   }
 }
 walk(distPath);
-const pagesOrigin = process.env.PAGES_ORIGIN ? ` ${process.env.PAGES_ORIGIN}` : "";
+const pagesOrigin = process.env.PAGES_ORIGIN ? ` ${process.env.PAGES_ORIGIN.replace(/\/$/, "")}` : "";
+// 程式與 fetch 只放行 R2 的搜尋索引路徑（/pagefind/），不放行整個網域：
+// 就算 R2 寫入金鑰外洩、被上傳惡意腳本到其他路徑，也不能在網站上執行。
+const pagefindSrc = R2_MODE ? `${pagesOrigin}/pagefind/` : "";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'wasm-unsafe-eval'${R2_MODE ? pagesOrigin : ""} ${[...hashes].sort().join(" ")}`,
+  `script-src 'self' 'wasm-unsafe-eval'${pagefindSrc} ${[...hashes].sort().join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data:${pagesOrigin}`,
   "font-src 'self'",
-  `connect-src 'self'${R2_MODE ? pagesOrigin : ""}`,
+  `connect-src 'self'${pagefindSrc}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -93,6 +96,30 @@ writeFileSync(join(distPath, "_headers"), `/*
 
 /download/*
   Cache-Control: public, max-age=3600
+
+/fonts/files/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/fonts.css
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/story/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/story-data.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/search-entities.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/people/network.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/places/data.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/daily-pick.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 ${noindexPagesDev}`);
 console.log(`已產生 _headers（內嵌 script 雜湊 ${hashes.size} 個）`);
 

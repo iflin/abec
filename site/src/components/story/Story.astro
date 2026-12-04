@@ -418,9 +418,13 @@ const pageBase = withBase("p/");
     } catch { return false; }
   }
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 省流量模式、2G/3G 或記憶體很小的裝置：保留靜態版本（動態版要下載約 0.5 MB、並持續用 GPU）
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+  const lite = !!nav.connection?.saveData || /(^|-)(2g|3g)$/.test(nav.connection?.effectiveType ?? "")
+    || (nav.deviceMemory !== undefined && nav.deviceMemory <= 2);
 
   async function start() {
-    if (reduce || !webglOK()) return; // 保留靜態版本
+    if (reduce || lite || !webglOK()) return; // 保留靜態版本
     const [{ createEngine }, { CHAPTERS }, { loadTerrain }, data] = await Promise.all([
       import("../../lib/story/engine"),
       import("../../lib/story/chapters"),

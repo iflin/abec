@@ -27,9 +27,10 @@
   --story-muted: #9fc9b6;
 
   --serif: "Noto Serif TC", "Source Han Serif TC", serif;
-  --sans: "Noto Sans TC", "Source Han Sans TC", "PingFang TC", system-ui, sans-serif;
+  /* 內文用系統字（不下載網路字型）：蘋方（macOS／iOS）、微軟正黑體（Windows）、Noto／思源黑體（Android、Linux） */
+  --sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Source Han Sans TC", system-ui, sans-serif;
   /* 等寬：IBM Plex Mono 去掉 0 中間的點（scripts/fonts.py）；中文落到黑體 */
-  --mono: "ABEC Mono", "IBM Plex Mono", ui-monospace, "Noto Sans TC", "PingFang TC", monospace;
+  --mono: "ABEC Mono", "IBM Plex Mono", ui-monospace, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", monospace;
   /* 拉丁文斜體（學名、英文書名）：用有真斜體的系統襯線字，中文維持正體 */
   --italic: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", var(--serif);
   --radius: 6px;
@@ -204,7 +205,7 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 .result .r-icon .taxon-icon { width: 32px; height: 32px; }
 .result:hover .r-icon { opacity: 1; transform: translateY(-1px); transition: transform .2s; }
 .result:last-child { border-bottom: 1px solid var(--line); }
-.result .t { font-family: var(--serif); font-size: 1.08rem; line-height: 1.55; font-weight: 700; text-decoration: none; display: block; }
+.result .t { font-family: var(--sans); font-size: 1.08rem; line-height: 1.55; font-weight: 700; text-decoration: none; display: block; }
 .result .t:hover { color: var(--accent); }
 .result .meta { font-size: .88rem; color: var(--text-2); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .result .excerpt { display: block; color: var(--text-2); font-size: .86rem; line-height: 1.6; margin-top: 6px; }

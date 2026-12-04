@@ -26,6 +26,25 @@ _PLACE = re.compile(r"[市縣鄉鎮區]|Rd\.|Road|Street|St\.|Dist")
 _MAILISH = re.compile(r"(?i)\w\.(?:edu|com|gov|org|net)\b|\.tw\b")  # OCR 把 @ 認錯時仍要塗白
 
 
+def publishable(data_dir: Path) -> set[str]:
+    """可以公開的原稿頁面圖（相對 data/ 的路徑）。
+
+    必須在 pages/redactions.tsv 有塗白紀錄；沒有文字層的頁（塗白數 -1）無法自動找出聯絡資訊，
+    要人工看過、列進 pages/reviewed.tsv（每行一個路徑，# 開頭為註解）才算。
+    """
+    red = data_dir / "pages" / "redactions.tsv"
+    rev = data_dir / "pages" / "reviewed.tsv"
+    reviewed = {ln.split("\t")[0].strip() for ln in rev.read_text(encoding="utf-8").splitlines()
+                if ln.strip() and not ln.startswith("#")} if rev.exists() else set()
+    out = set()
+    if red.exists():
+        for ln in red.read_text(encoding="utf-8").splitlines():
+            rel, _, n = ln.partition("\t")
+            if rel and (n.strip() != "-1" or rel in reviewed):
+                out.add(rel)
+    return out
+
+
 def pdf_index(cfg) -> dict[tuple[int, str], Path]:
     """(年, 檔名) → 原始 PDF 路徑。"""
     idx = {}
