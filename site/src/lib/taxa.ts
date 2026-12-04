@@ -10,7 +10,7 @@ export const TAXA: Record<string, string> = {
   insect: "昆蟲",
   invertebrate: "其他無脊椎動物",
   plant: "植物",
-  other: "微生物與其他",
+  other: "微生物",
 };
 export const TAXA_ORDER = Object.keys(TAXA);
 /** 全站固定的分類群資料色（依 TAXA_ORDER）：暗色是首頁粒子故事的配色，亮色為同色系加深以維持對比 */

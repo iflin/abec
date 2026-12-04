@@ -4,7 +4,6 @@ import type { Chapter, Ctx, LabelAnchor } from "../engine";
 
 const STACK_RANK = [0, 3, 1, 2]; // 依發表形式的堆疊順序
 const COLS = 5; // 每根柱子寬幾顆
-const GAP_SLOTS = 3; // 缺漏年份（例如 2025）留的空位
 const NOT_HELD = new Set([2025]); // 查無舉辦紀錄的年份（其餘缺漏年份標為「徵集中」）
 
 type Geo = { s: number; x0: number; y0: number; slotW: number; maxRows: number; unitPx: number };
@@ -19,7 +18,7 @@ export function chartGeometry(ctx: Ctx) {
   const yearSlot: number[] = [];
   let slot = 0;
   data.years.forEach((y, k) => {
-    if (k > 0 && y - data.years[k - 1] > 1) slot += GAP_SLOTS;
+    if (k > 0) slot += y - data.years[k - 1] - 1; // 缺漏的年份（例如 2025）照實際年數留空位，一年一格
     yearSlot[k] = slot++;
   });
   const slotCount = slot;
@@ -86,10 +85,11 @@ export const growth: Chapter = {
       const from = ctx.data.years[k - 1] + 1, to = ctx.data.years[k] - 1;
       const yrs = from === to ? String(from) : `${from}–${String(to).slice(2)}`;
       const text = `${yrs}\n${[...Array(to - from + 1)].every((_, i) => NOT_HELD.has(from + i)) ? "未舉辦" : "徵集中"}`;
-      const c = ((yearSlot[k] - (GAP_SLOTS + 1) / 2) * slotW + (COLS - 1) / 2) * s;
+      // 空位的中心；標籤放在柱子頂端上方，不壓在相鄰的柱子上
+      const c = ((yearSlot[k] - (to - from + 2) / 2) * slotW + (COLS - 1) / 2) * s;
       out.push(ctx.portrait
-        ? { text, cls: "gap side", at: [x0 + maxRows * s * 0.55, y0 - c, 0] }
-        : { text, cls: "gap", at: [x0 + c, y0 + maxRows * s * 0.45, 0] });
+        ? { text, cls: "gap side", at: [x0 + maxRows * s + 0.6, y0 - c, 0] }
+        : { text, cls: "gap", at: [x0 + c, y0 + maxRows * s + s * 3, 0] });
     }
     return out;
   },

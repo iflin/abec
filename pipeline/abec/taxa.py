@@ -1,7 +1,7 @@
 """分類群標註（D1）：依題目、關鍵字（必要時摘要開頭）判斷研究對象的分類群。
 
 規則式、可重跑。一篇可以有多個分類群（例如「植物與傳粉昆蟲」）；
-taxa_primary 取題目中最早出現的那一個。比不到的不硬猜，留給「未標註」。
+taxa_primary 取題目中最早出現的那一個。比不到的不硬猜，留給「未標註」（首頁故事顯示為「其他」）。
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ GROUPS = {
     "insect": "昆蟲",
     "invertebrate": "其他無脊椎動物",
     "plant": "植物",
-    "other": "微生物與其他",
+    "other": "微生物",
 }
 
 # 例外詞先處理：這些詞含有會誤判的字，直接指定分類群（或 None 表示忽略）
@@ -40,7 +40,8 @@ EXCEPTIONS: list[tuple[str, str | None]] = [
     (r"鳥巢蕨|鳥榕", "plant"), (r"鳥類相|鳥類群聚|水鳥|猛禽|鳥類", "bird"),
     (r"寄生蟲|線蟲|吸蟲|絛蟲|渦蟲|扁蟲|蛔蟲|蟯蟲|輪蟲|蚯蚓|水蛭|沙蠶|星蟲", "invertebrate"),
     (r"共生藻", "other"), (r"植物園|動植物|動物園", None), (r"青竹絲", "reptile"), (r"竹節蟲", "insect"),
-    (r"石虎|雲豹|水獺|獺", "mammal"), (r"魚塭|漁業|漁港|漁民|漁村", "fish"),
+    (r"石虎|雲豹|水獺|獺", "mammal"),
+    (r"金龜|天牛|鍬形蟲|豆象|竈馬|灶馬", "insect"), (r"海天牛", "invertebrate"), (r"牛奶榕|山豬枷|雀榕", "plant"), (r"魚塭|漁業|漁港|漁民|漁村", "fish"),
 ]
 
 PATTERNS: list[tuple[str, str]] = [
@@ -62,7 +63,7 @@ PATTERNS: list[tuple[str, str]] = [
     (r"蜘蛛|蛛|蠍|蟎|蜱|蜈蚣|馬陸|蟹|蝦|寄居蟹|藤壺|橈足|端足|等足|甲殼|螺|貝|蛤|牡蠣|蚵|蝸牛|蛞蝓|軟體動物|珊瑚|海葵|水母|海綿|海膽|海參|海星|苔蘚蟲|無脊椎|底棲生物|浮游動物|水蚤|輪蟲|鱟", "invertebrate"),
     # 植物
     (r"植物|植群|植被|種子|花粉|開花|花朵|花蜜|果實|苔蘚|蕨|藻(?!類共生)|草本|木本|竹|蘭花|蘭科|榕|樹種|樹木|喬木|灌木|葉片|樹冠|樹皮|禾草|雜草|作物|水稻", "plant"),
-    # 微生物與其他
+    # 微生物
     (r"真菌|菌根|細菌|微生物|病毒|壺菌|病原|黴菌|酵母", "other"),
 ]
 
@@ -85,47 +86,80 @@ EN_PATTERNS: list[tuple[str, str]] = [
 ]
 
 
-def _scan(text: str) -> list[tuple[int, str]]:
-    """回傳 (出現位置, 分類群) 清單。"""
+# 第二輪補充規則（2026-12，檢視首頁故事第五章「未標註分類群」後加入）：
+# 只用在第一輪完全比不到類群的發表（且只看題目、物種與關鍵字，不看摘要），已標註的結果不受影響。
+EXTRA_EXCEPTIONS: list[tuple[str, str | None]] = [
+    (r"鴛鴦湖|燕巢|鶯歌|鷺鷥潭|鵝鑾鼻|鳳林|龍潭|龍洞|松山|熊本", None),  # 地名
+    (r"蝎虎|蠍虎|鱗趾虎", "reptile"), (r"海牛亞目|海蛞蝓|海兔", "invertebrate"), (r"藍綠菌", "other"),
+    (r"蟲癭|蟻獅", "insect"), (r"細根|根系", "plant"),
+]
+EXTRA_PATTERNS: list[tuple[str, str]] = [
+    (r"鴛鴦|毛腳燕|噪眉|鷓鴣|鳩|鸝|八哥|沙燕|卷尾|烏頭翁|鳶|鸊鷉|鷽|啄花", "bird"),
+    (r"狼|猩猩|豪豬|靈長類|有蹄類|偶蹄|狒|白鼻心|麝香貓|非洲象|亞洲象|古象|大象|小獸|獸類|食肉目", "mammal"),
+    (r"蟒|恐龍|鐮刀龍|竊蛋龍", "reptile"),
+    (r"[鰍鮀鮈鰏鯡鯷鰺鯧鮋鯝鱊鰆鯙鱚鰈鮃鰨鱵鯒鯻鰱鱅鰂鮟鰤鰹鯓鱲鰶]|石賓|溪哥|苦花|鰟鮍|魨", "fish"),
+    (r"蜻蛉|草蛉|螳蛉|螟|埋葬蟲|蠶|[鱗膜鞘雙直半襀毛纓]翅目|蜩|蠓", "insect"),
+    (r"蟳|九孔|蛭|蛩|倍足|節肢動物|環節動物|腹足|頭足|螨|恙蟲|磷蝦|蚌|蜆|水螅|海鞘|蠕蟲|土壤動物|蝦蛄|蜷|小頭蟲|端腳|介形蟲|蜘|蚓|貧毛|囊舌目|喜陰蟲", "invertebrate"),
+    (r"海草|莞草|泰來草|櫻草|冷杉|紅楠|黃杞|海茄苳|水筆仔|林木|樹幹|林隙|森林動態|凋落物|枯落物|浮游植物|矽藻|觀音座蓮|蘇鐵|水韭|檜|櫟|石葦|油點草", "plant"),
+    (r"菌|原生動物|原生生物|有孔蟲", "other"),
+]
+EXTRA_EN_PATTERNS: list[tuple[str, str]] = [
+    (r"\b(liocichla|ibis|babbler|laughingthrush|flycatcher|kingfisher|sparrow|myna|martin|nuthatch(es)?|pomatorhinus)s?\b", "bird"),
+    (r"\b(vole|microtus|murine|balaenids?|odontocetes?|porcupines?|badgers?|wol(f|ves)|orangutans?|otters?|civets?|hystrix)\b", "mammal"),
+    (r"\b(gekko|lepidodactylus|python|dinosaur|therizinosaur\w*|japalura|sphenomorphus|anolis)s?\b", "reptile"),
+    (r"\b(\w+frogs?|bufo|buergeria)\b", "amphibian"),
+    (r"\b(catfish|damsel?fish|anchov(y|ies)|mullets?|teleostei?|pomfrets?|trevally|herrings?|sardines?|groupers?|snappers?|wrasses?|liobagrus|parapercis|hagfish|bichirs?|icefish|\w+fishes)\b", "fish"),
+    (r"\b(papilio|mantispids?|antlions?|myrmeleon|nicrophorus|spittlebugs?|elymnias)\b", "insect"),
+    (r"\b(cuttlefish(es)?|gorgonians?|sea whips?|madrepora|euphausi\w*|krill|argyrod\w*|annelids?|gastropods?|nudibranchs?|cephalopods?|arthropods?|chiggers?|annelida|viviparid\w*)\b", "invertebrate"),
+    (r"\b(thalassia|phytoplankton|machilus|primula|abies|fine roots?|nepenthes|macleaya)\b", "plant"),
+    (r"\b(cyanobacteri\w*|bacterial|protists?)\b", "other"),
+]
+
+
+def _scan(text: str, extra: bool = False) -> list[tuple[int, str]]:
+    """回傳 (出現位置, 分類群) 清單。extra=True 時用第二輪補充規則。"""
     if not text:
         return []
     hits: list[tuple[int, str]] = []
     masked = text
-    for pat, g in EXCEPTIONS:
+    for pat, g in (EXTRA_EXCEPTIONS if extra else EXCEPTIONS):
         for m in re.finditer(pat, masked):
             if g:
                 hits.append((m.start(), g))
         masked = re.sub(pat, lambda m: "　" * len(m.group(0)), masked)
-    for pat, g in PATTERNS:
+    for pat, g in (EXTRA_PATTERNS if extra else PATTERNS):
         for m in re.finditer(pat, masked):
             hits.append((m.start(), g))
     low = masked.lower()
-    for pat, g in EN_PATTERNS:
+    for pat, g in (EXTRA_EN_PATTERNS if extra else EN_PATTERNS):
         for m in re.finditer(pat, low):
             hits.append((m.start(), g))
     return sorted(hits)
 
 
 def classify(r: dict) -> tuple[list[str], str | None, str | None]:
-    """回傳 (分類群清單, 主要分類群, 依據來源 title|species|keywords|abstract)。"""
+    """回傳 (分類群清單, 主要分類群, 依據來源 title|species|keywords|abstract，第二輪加上 +extra)。"""
     sources = [
         ("title", " ".join(filter(None, [r.get("title"), r.get("title_en")]))),
         ("species", " ".join(r.get("species") or [])),
         ("keywords", " ".join((r.get("keywords") or []) + (r.get("keywords_en") or []))),
         ("abstract", (r.get("abstract") or r.get("abstract_en") or "")[:160]),
     ]
-    for src, text in sources:
-        hits = _scan(text)
-        if src == "title" and len({g for _, g in hits}) >= 3:
-            return [], None, "multi"  # 題目列出三個以上類群：多類群研究，不硬標
-        if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
-            hits = [h for h in hits if h[1] != "other"]
-        if hits:
-            order = []
-            for _, g in hits:
-                if g not in order:
-                    order.append(g)
-            return order, order[0], src
+    for extra in (False, True):
+        for src, text in sources:
+            if extra and src == "abstract":
+                continue  # 補充規則比較寬，不用在摘要上
+            hits = _scan(text, extra)
+            if src == "title" and len({g for _, g in hits}) >= 3:
+                return [], None, "multi"  # 題目列出三個以上類群：多類群研究，不硬標
+            if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
+                hits = [h for h in hits if h[1] != "other"]
+            if hits:
+                order = []
+                for _, g in hits:
+                    if g not in order:
+                        order.append(g)
+                return order, order[0], src + ("+extra" if extra else "")
     return [], None, None
 
 

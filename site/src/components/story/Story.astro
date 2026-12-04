@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { presentations, conferences, withBase } from "../../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, TOPIC_ORDER, taxonSvg } from "../../lib/taxa";
-import { taxonColorHex } from "../../lib/story/chapters/taxa";
+import { taxonColorHex, OTHER_HEX, OTHER_NAME } from "../../lib/story/chapters/taxa";
 import { people as allPeople, network, PAGE_MIN } from "../../lib/people";
 import { species } from "../../lib/species";
 
@@ -23,7 +23,9 @@ const max = Math.max(...totals);
 const first = { year: years[0], n: totals[0] };
 const last = { year: years.at(-1)!, n: totals.at(-1)! };
 const firstPosterOver = years.find((y) => { const v = byYear.get(y)!; return v.poster > v.oral; });
-const W = 640, H = 220, bw = W / years.length;
+// 靜態長條圖的 x 位置：缺漏的年份（例如 2025）留一格空位，與粒子版一致
+const slotOf = years.map((y) => y - years[0]);
+const W = 640, H = 220, bw = W / (slotOf.at(-1)! + 1);
 // 第 2 章：舉辦地點統計與靜態地圖座標
 const confs = conferences().filter((c) => c.site);
 const cities = new Map<string, number>();
@@ -99,12 +101,15 @@ const pageBase = withBase("p/");
     <article class="step s0" data-chapter="cloud">
       <div class="wrap panel hero-copy">
         <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986–2026</p>
-        <h1>每一道光，<br />都是一篇研究</h1>
-        <p class="lead">四十年來，臺灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究。畫面上的每一顆光點，都是其中一篇。</p>
-        <button type="button" class="hero-search" data-open-search>
+        <h1><span class="h1-a">歷屆動物行為暨生態研討會</span><span class="h1-b">紀錄與資料</span></h1>
+        <p class="tagline">每一道光，都是一篇研究</p>
+        <p class="lead">四十年來，臺灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究：題目、作者、單位與摘要都可以搜尋。畫面上的每一顆光點，都是其中一篇。</p>
+        <form class="hero-search" action={withBase("search/")} method="get" role="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span>搜尋題目、作者、物種⋯</span><kbd class="kbd-hint">⌘K</kbd>
-        </button>
+          <label class="sr-only" for="hero-q">搜尋發表</label>
+          <input id="hero-q" name="q" type="search" placeholder="搜尋題目、作者、物種⋯" autocomplete="off" enterkeyhint="search" />
+          <button type="submit" class="go">搜尋</button>
+        </form>
         <p class="scroll-hint mono">往下捲動，看光點排成四十年</p>
       </div>
     </article>
@@ -122,7 +127,7 @@ const pageBase = withBase("p/");
             {years.map((y, i) => {
               const v = byYear.get(y)!;
               const ho = (v.oral + v.other) / max * H, hp = v.poster / max * H;
-              const x = i * bw + bw * 0.15, w = bw * 0.7;
+              const x = slotOf[i] * bw + bw * 0.15, w = bw * 0.7;
               return (
                 <g>
                   <title>{`${y}：口頭 ${v.oral}、海報 ${v.poster}`}</title>
@@ -142,7 +147,7 @@ const pageBase = withBase("p/");
         <p class="kicker mono">第二章・走遍臺灣</p>
         <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
         <p>故事從 1986 年墾丁青年活動中心的野生動物保育研討會說起。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
-        <p class="small">每一道光柱是一屆研討會，高度是那一屆的發表篇數。<span class="gl-only">滑過光柱看是哪一屆，點一下進入那一屆。</span>2025 年查無舉辦紀錄。</p>
+        <p class="small">每一個光圈是一個縣市，像樹的年輪：每舉辦一屆就多長一圈，由內而外從早到晚，面積是發表篇數。<span class="gl-only">滑過光圈看是哪一屆，點一下進入那一屆。</span>2025 年查無舉辦紀錄。</p>
         <p class="small">依區域分：{regions.map(([r, n]) => `${r} ${n} 屆`).join("、")}。</p>
         <figure class="static-map" aria-label="歷屆舉辦地點地圖">
           <div class="map-box">
@@ -201,7 +206,8 @@ const pageBase = withBase("p/");
         <p class="kicker mono">第五章・研究對象的消長</p>
         <h2>四十年來，<br />研究對象的消長</h2>
         <p>把每一年的發表依分類群分層上色。1990 年代以兩棲、哺乳與爬行類的研究最多；2000 年後，珊瑚、甲殼類等無脊椎動物成為最大宗。昆蟲從 {early.insect}% 增加到 {late.insect}%，植物從 {early.plant}% 增加到 {late.plant}%，兩棲類則從 {early.amphibian}% 降到 {late.amphibian}%。</p>
-        <p class="taxa-legend mono">{taxaCounts.map((t) => <span class="lg"><i style={`background:${t.color}`}></i>{t.name}</span>)}</p>
+        <p class="taxa-legend mono">{taxaCounts.map((t) => <span class="lg"><i style={`background:${t.color}`}></i>{t.name}</span>)}<span class="lg"><i style={`background:${OTHER_HEX}`}></i>{OTHER_NAME}</span></p>
+        <p class="small">「{OTHER_NAME}」是同時研究多個類群，或是研究方法、教育、經營管理等沒有特定研究對象的發表，共 {(ps.length - tagged).toLocaleString()} 篇，疊在每根柱子最上面。</p>
       </div>
     </article>
 
@@ -230,10 +236,12 @@ const pageBase = withBase("p/");
           <p class="kicker mono">進入資料庫</p>
           <h2>找到你想看的那一篇</h2>
         </div>
-        <button type="button" class="hero-search big" data-open-search>
+        <form class="hero-search big" action={withBase("search/")} method="get" role="search">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span>搜尋題目、作者、單位、物種⋯</span><kbd class="kbd-hint">⌘K</kbd>
-        </button>
+          <label class="sr-only" for="fin-q">搜尋發表</label>
+          <input id="fin-q" name="q" type="search" placeholder="搜尋題目、作者、單位、物種⋯" autocomplete="off" enterkeyhint="search" />
+          <button type="submit" class="go">搜尋</button>
+        </form>
         <p class="links"><a href={withBase("search/")}>瀏覽全部發表</a>・<a href={withBase("conferences/")}>歷屆研討會</a>・<a href={withBase("insights/")}>數字裡的動行</a></p>
         <blockquote class="epigraph">
           <p>超越一代人的時間，動物行為暨生態研討會，這場臺灣生物圈共同的舞曲，仍一年一年進行著。</p>
@@ -255,23 +263,39 @@ const pageBase = withBase("p/");
   .step.s0 { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 0; }
   .step.s0 > .wrap { width: 100%; }
   .kicker { color: var(--story-glow); font-size: .72rem; letter-spacing: .12em; margin-bottom: 8px; }
-  h1 { font-family: var(--sans); font-weight: 900; font-size: clamp(2.4rem, 6.4vw, 5rem); line-height: 1.1; letter-spacing: -.01em; margin: 12px 0 20px; }
+  /* 首屏標題：網站是做什麼的（研討會的紀錄與資料）；「每一道光」退為副標，交給粒子畫面去說 */
+  h1 { font-family: var(--sans); font-weight: 900; font-size: clamp(1.62rem, 4.3vw, 3.6rem); line-height: 1.16; letter-spacing: -.01em; margin: 12px 0 14px; }
+  h1 > span { display: block; white-space: nowrap; }
+  h1 .h1-b { color: var(--story-glow); }
+  .tagline { font-family: var(--sans); font-weight: 800; font-size: clamp(1.1rem, 1.9vw, 1.5rem); color: var(--story-amber); letter-spacing: .04em; margin: 0 0 14px; }
   h2 { font-family: var(--sans); font-weight: 900; font-size: clamp(1.9rem, 3.6vw, 2.75rem); line-height: 1.16; margin: 8px 0 18px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
   h1 { word-break: keep-all; text-wrap: balance; }
   .story.webgl .panel > h2 { max-width: 32rem !important; }
-  @media (hover: none), (max-width: 720px) { .kbd-hint { display: none; } }
   @media (hover: none) { .story.webgl .gl-only { display: none; } }
   .lead { color: var(--story-muted); font-size: 1.08rem; max-width: 32em; }
   .chapter p, .finale p { color: var(--story-muted); max-width: 30em; }
   .small { font-size: .9rem; }
+  /* 首屏與終章的搜尋列：直接打字，按 Enter 或「搜尋」到搜尋頁（?q=），不另外跳出搜尋視窗 */
   .hero-search {
-    margin-top: 12px; display: flex; align-items: center; gap: 12px; width: min(440px, 100%); height: 52px; padding: 0 18px;
+    margin-top: 12px; display: flex; align-items: center; gap: 10px; width: min(440px, 100%); height: 52px; padding: 0 6px 0 18px;
     border-radius: 99px; border: 1px solid var(--story-glow); background: rgba(11, 31, 26, .55); color: var(--story-text);
-    font: inherit; cursor: pointer; text-align: left; backdrop-filter: blur(6px);
+    font: inherit; text-align: left; backdrop-filter: blur(6px); cursor: text; transition: background .2s, box-shadow .2s;
   }
-  .hero-search span { flex: 1; color: var(--story-muted); }
-  .hero-search:hover { background: var(--story-panel); }
-  .hero-search kbd { border-color: var(--story-muted); color: var(--story-muted); }
+  .hero-search > svg { flex: none; color: var(--story-muted); }
+  .hero-search input {
+    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+    color: var(--story-text); font: inherit; outline: none;
+  }
+  .hero-search input:focus { box-shadow: none; }
+  .hero-search input::placeholder { color: var(--story-muted); opacity: 1; }
+  .hero-search input::-webkit-search-cancel-button { filter: invert(1) brightness(.8); }
+  .hero-search .go {
+    flex: none; height: calc(100% - 12px); padding: 0 16px; border-radius: 99px; border: 0; cursor: pointer;
+    background: var(--story-glow); color: var(--story-bg); font: inherit; font-weight: 700; font-size: .92em;
+  }
+  .hero-search .go:hover { filter: brightness(1.08); }
+  .hero-search:hover, .hero-search:focus-within { background: var(--story-panel); }
+  .hero-search:focus-within { box-shadow: 0 0 0 3px rgba(124, 245, 180, .25), 0 0 24px rgba(124, 245, 180, .25); }
   .hero-search.big { width: min(560px, 100%); height: 60px; font-size: 1.05rem; }
   .gl-only { display: none; }
   .story.webgl .gl-only { display: inline; }
@@ -355,6 +379,7 @@ const pageBase = withBase("p/");
   .story.webgl .finale .links { align-self: start; padding-top: 22px; margin: 0; }
   .story.webgl .finale p { margin-left: auto; margin-right: auto; }
   .story.webgl .hero-search.big { border-color: transparent; background: rgba(11, 31, 26, .35); }
+  .story.webgl .hero-search.big:focus-within { background: rgba(18, 51, 43, .85); }
   /* 平板：文字疊在粒子圖上時加一層底襯 */
   @media (max-width: 1100px) {
     .story.webgl .chapter.panel { background: linear-gradient(rgba(11, 31, 26, .78), rgba(11, 31, 26, .62)); backdrop-filter: blur(3px);
