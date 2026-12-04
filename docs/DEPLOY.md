@@ -100,15 +100,18 @@ git push -u origin main
 ```bash
 python3 pipeline/build.py                      # 1. 產生資料（含個資檢查，有 email／電話會中止）
 cd ../abec-data && git add -A && git commit -m "更新資料" && cd ../abec   # 2. 資料存檔
-cd site
-export PAGES_ORIGIN=https://pages.cabe.tw SITE_URL=https://cabe.tw
-npm run build:deploy                                          # 3. 正式建置（單篇分享圖輸出到 data/og/p/、搜尋索引移到 data/pagefind/）
-cd .. && python3 pipeline/tools/upload_pages.py --yes && cd site   # 4. 原稿頁面圖、分享圖、搜尋索引上傳 R2（一定要在上傳網站之前）
-npx wrangler pages deploy dist --project-name=cabe --branch=main  # 5. 上傳網站
-cd .. && python3 pipeline/tools/upload_pages.py --yes --prune      # 6. 網站上線後，刪除 R2 上的舊搜尋索引與已不能公開的頁
+cd site && npm run deploy                     # 3. 正式建置 → 檢查檔案數 → 上傳 R2 → 上傳網站 → 清理 R2 舊檔
 ```
+`npm run deploy`（`site/scripts/deploy.mjs`）依序做完下面五步，任何一步失敗就停下來、不會跳到下一步：
+1. 正式建置（`DEPLOY=1`，`PAGES_ORIGIN` 預設 `https://pages.cabe.tw`、`SITE_URL` 預設 `https://cabe.tw`，可用環境變數覆寫）。
+2. 檢查網站檔案數（超過 19,500 個就中止）與搜尋索引已移出網站。
+3. `python3 pipeline/tools/upload_pages.py --yes`：原稿頁面圖、分享圖、搜尋索引上傳 R2（一定要在上傳網站之前）。
+4. `npx wrangler pages deploy dist --project-name=cabe --branch=main`：上傳網站。
+5. `python3 pipeline/tools/upload_pages.py --yes --prune`：刪除 R2 上的舊搜尋索引與已不能公開的頁。
+
+> 2026-12-04 之前 `npm run deploy` 只做建置與上傳網站，沒設 `PAGES_ORIGIN` 時檔案數會超過上限而失敗；現在已改成上面的完整流程。
 - `npm run build`：本機預覽用，會把 `data/pages/` 複製進網站。
-- `npm run build:deploy`：正式建置，不複製原稿圖（改由 R2 提供）。設了 `PAGES_ORIGIN` 時，單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。搜尋索引（Pagefind，約 7,200 個檔）同樣移到 `data/pagefind/` 上傳 R2。目前網站本身約 10,700 個檔案。所以正式部署的順序是：`build:deploy` → `upload_pages.py --yes` → `wrangler pages deploy`；如果先上傳網站、後上傳索引，中間這段時間搜尋會找不到新的索引。
+- `npm run build:deploy`：只做正式建置與檢查（上面的 1–2 步），不上傳任何東西，用來部署前預演。正式建置不複製原稿圖（改由 R2 提供）；單篇分享圖（約 5,400 張）也改輸出到 `data/og/p/`、由 `upload_pages.py` 上傳 R2，避免網站檔案數超過 Cloudflare Pages 的 2 萬個上限。搜尋索引（Pagefind，約 7,200 個檔）同樣移到 `data/pagefind/` 上傳 R2。目前網站本身約 10,700 個檔案。上傳順序不能顛倒：如果先上傳網站、後上傳索引，中間這段時間搜尋會找不到新的索引。
 - 分享圖：`site/scripts/og.mjs`（Satori）在建置時產生，以內容雜湊快取在 `site/node_modules/.cache/og/`；第一次約 15 分鐘，之後只重畫有變動的。罕用字（如「鰏」）以 macOS 內建字型子集補字（`pipeline/tools/og_fallback_font.py`，需要 fontTools），字型檔不進 repo、不部署。
 - 地形光影與主視覺用 Blender 5.2 背景模式算繪：`pipeline/tools/build_terrain.py`（烘焙）、`pipeline/tools/render_keyvisual.py`（主視覺）。找不到 Blender 時，地形退回一般山影計算。
 - `npm run preview:headers`：用 wrangler 在本機模擬 Cloudflare Pages，含 `_headers` 安全標頭（重新建置後要重啟，否則仍使用舊的標頭）。

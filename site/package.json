@@ -6,9 +6,9 @@
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist && node scripts/og.mjs && node scripts/postbuild.mjs",
     "preview": "astro preview",
-    "build:deploy": "DEPLOY=1 npm run build",
+    "build:deploy": "node scripts/deploy.mjs --dry-run",
     "preview:headers": "wrangler pages dev dist --port 8788",
-    "deploy": "npm run build:deploy && wrangler pages deploy dist --project-name=cabe --branch=main",
+    "deploy": "node scripts/deploy.mjs",
     "check": "astro check",
     "prebuild": "node scripts/fonts.mjs",
     "predev": "node scripts/fonts.mjs"
