@@ -139,9 +139,9 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
             <h2 id="pg-h" class="hand">原稿</h2>
             <p class="muted"><small>{src ? `${src.file}${typeof src.page === "number" ? `，第 ${src.page} 頁` : ""}` : "原始摘要集"}・聯絡資訊已遮蔽・點圖可放大</small></p>
             {images.map((u, i) => (
-              <a href={u} class="page" data-lb={i}>
+              <button type="button" class="page" data-lb={i} data-src={u} aria-label={`放大原稿第 ${i + 1} 頁`}>
                 <img src={u} alt={`原稿第 ${i + 1} 頁：${p.title}`} loading="lazy" decoding="async" width="1240" height="1754" />
-              </a>
+              </button>
             ))}
             <dialog class="lightbox" id="lb" aria-label="原稿頁面">
               <div class="lb-bar">
@@ -261,7 +261,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .pages { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
   .pages h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
   /* 圖片載入前顯示紙張底紋（淡淡的文字行），不再是一張空白卡 */
-  .page { display: block; margin-top: 14px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: zoom-in;
+  .page { display: block; width: 100%; padding: 0; font: inherit; appearance: none; margin-top: 14px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: zoom-in;
     background: #fbfaf6 repeating-linear-gradient(transparent 0 26px, #ece8dd 26px 30px) 12% 9% / 76% 80% no-repeat; }
   .page img { display: block; width: 100%; height: auto; }
   /* 暗色模式：大面積純白太刺眼，降低亮度並加柔和邊框 */
@@ -297,17 +297,17 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
 </style>
 
 <script>
-  // 原稿頁面圖的站內燈箱：點圖放大、左右鍵或按鈕翻頁、Esc 關閉（沒有 JavaScript 時連結直接開圖檔）
+  // 原稿頁面圖的站內燈箱：點圖放大、左右鍵或按鈕翻頁、Esc 關閉（縮圖是按鈕，不連到圖檔）
   const lb = document.getElementById("lb") as HTMLDialogElement | null;
   if (lb) {
-    const pages = [...document.querySelectorAll<HTMLAnchorElement>("a.page[data-lb]")];
+    const pages = [...document.querySelectorAll<HTMLButtonElement>("button.page[data-lb]")];
     const img = document.getElementById("lb-img") as HTMLImageElement;
     const prev = document.getElementById("lb-prev") as HTMLButtonElement | null;
     const next = document.getElementById("lb-next") as HTMLButtonElement | null;
     let at = 0;
     const show = (i: number) => {
       at = Math.max(0, Math.min(pages.length - 1, i));
-      img.src = pages[at].href; img.alt = pages[at].querySelector("img")?.alt ?? "";
+      img.src = pages[at].dataset.src!; img.alt = pages[at].querySelector("img")?.alt ?? "";
       document.getElementById("lb-n")!.textContent = `原稿第 ${at + 1} / ${pages.length} 頁`;
       if (prev) prev.disabled = at === 0;
       if (next) next.disabled = at === pages.length - 1;
