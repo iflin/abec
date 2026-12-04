@@ -29,7 +29,7 @@ _MAILISH = re.compile(r"(?i)\w\.(?:edu|com|gov|org|net)\b|\.tw\b")  # OCR 把 @ 
 def publishable(data_dir: Path) -> set[str]:
     """可以公開的原稿頁面圖（相對 data/ 的路徑）。
 
-    必須在 pages/redactions.tsv 有塗白紀錄；沒有文字層的頁（塗白數 -1）無法自動找出聯絡資訊，
+    必須在 pages/redactions.tsv（或早年 OCR 頁的 pages/<年>/ocr-redactions.tsv）有塗白紀錄；沒有文字層的頁（塗白數 -1）無法自動找出聯絡資訊，
     要人工看過、列進 pages/reviewed.tsv（每行一個路徑，# 開頭為註解）才算。
     """
     red = data_dir / "pages" / "redactions.tsv"
@@ -41,6 +41,14 @@ def publishable(data_dir: Path) -> set[str]:
         for ln in red.read_text(encoding="utf-8").splitlines():
             rel, _, n = ln.partition("\t")
             if rel and (n.strip() != "-1" or rel in reviewed):
+                out.add(rel)
+    # 早年摘要集的 OCR 頁（pipeline/tools/ocr_abstracts.py 轉出 pages/<年>/ocr-p<頁>.avif）：
+    # 依 OCR 行框塗白，紀錄在 pages/<年>/ocr-redactions.tsv（檔名、塗白數）
+    for f in (data_dir / "pages").glob("*/ocr-redactions.tsv"):
+        for ln in f.read_text(encoding="utf-8").splitlines():
+            name, _, n = ln.partition("\t")
+            rel = f"pages/{f.parent.name}/{name}"
+            if name and (n.strip() != "-1" or rel in reviewed):
                 out.add(rel)
     return out
 
