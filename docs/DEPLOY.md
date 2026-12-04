@@ -123,6 +123,19 @@ cd .. && python3 pipeline/tools/upload_pages.py --yes --prune      # 6. 網站�
 - **CSP 與 R2**：`script-src`、`connect-src` 只放行 R2 的 `/pagefind/` 路徑，圖片才放行整個 R2 網域。
 - **字型**：內文用系統字，只自架宋體（標題）與等寬字；字型檔名含內容雜湊，長期快取。
 
+## 讀者錯誤回報
+
+單篇頁的「回報錯誤」表單（`site/src/components/ReportForm.astro`）送到 Pages Function `site/functions/api/report.js`，
+存進 D1 資料庫 `cabe-reports`（綁定寫在 `site/wrangler.toml`；有了這個檔，Pages 專案的綁定以它為準）。
+不存 IP、User-Agent 或聯絡方式。資料表結構在 `site/migrations/`，新增 migration 後執行
+`npx wrangler d1 migrations apply cabe-reports --remote`（在 site/）。
+
+    python3 pipeline/tools/reports.py              # 列出未處理的回報
+    python3 pipeline/tools/reports.py done 3 5     # 標為已更正（wontfix：不更正）
+
+本機測試：`npm run preview:headers`（wrangler pages dev，使用本機 D1；先 `npx wrangler d1 migrations apply cabe-reports --local`），
+再用 `reports.py --local` 查看。
+
 ## 注意
 
 - **只 push `redesign-2026` 分支。** 以下本機參照仍含有摘要資料，**不要 push**：
