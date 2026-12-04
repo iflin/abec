@@ -60,13 +60,15 @@ const pagesOrigin = process.env.PAGES_ORIGIN ? ` ${process.env.PAGES_ORIGIN.repl
 // 程式與 fetch 只放行 R2 的搜尋索引路徑（/pagefind/），不放行整個網域：
 // 就算 R2 寫入金鑰外洩、被上傳惡意腳本到其他路徑，也不能在網站上執行。
 const pagefindSrc = R2_MODE ? `${pagesOrigin}/pagefind/` : "";
+// Cloudflare Web Analytics：Cloudflare 在頁面插入 static.cloudflareinsights.com 的 beacon，送資料到 cloudflareinsights.com
+const cfAnalytics = { script: " https://static.cloudflareinsights.com", connect: " https://cloudflareinsights.com" };
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'wasm-unsafe-eval'${pagefindSrc} ${[...hashes].sort().join(" ")}`,
+  `script-src 'self' 'wasm-unsafe-eval'${pagefindSrc}${cfAnalytics.script} ${[...hashes].sort().join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data:${pagesOrigin}`,
   "font-src 'self'",
-  `connect-src 'self'${pagefindSrc}`,
+  `connect-src 'self'${pagefindSrc}${cfAnalytics.connect}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
