@@ -10,7 +10,7 @@ const years = [...new Set(presentations().map((p) => p.year))].sort((a, b) => a 
 const initial = [...presentations()].sort((a, b) => b.year - a.year || a.id.localeCompare(b.id)).slice(0, 30);
 const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYPE_LABEL[t]);
 ---
-<Base title="搜尋與瀏覽" active="browse">
+<Base title="搜尋與瀏覽">
   {pagefindOrigin && <link slot="head" rel="preconnect" href={pagefindOrigin} crossorigin />}
   <div class="wrap search-page">
     <h1 class="search-h1">搜尋與瀏覽</h1>
@@ -102,7 +102,7 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
   .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; margin-top: 28px; align-items: start; }
   .filters { position: sticky; top: 76px; }
   fieldset { border: 0; padding: 0; margin: 0 0 22px; }
-  legend { font-family: var(--serif); font-weight: 700; margin-bottom: 8px; }
+  legend { font-family: var(--mono); font-weight: 400; font-size: .74rem; letter-spacing: .12em; color: var(--accent); margin-bottom: 8px; }
   .range { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
   .range select { height: 36px; padding: 0 6px; }
   .check { display: flex; align-items: center; gap: 8px; font-size: .93rem; padding: 2px 0; cursor: pointer; }

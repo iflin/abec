@@ -23,7 +23,7 @@ const cards = TAXA_ORDER.map((key) => {
 const untagged = ps.filter((p) => !p.taxa_primary).length;
 const maxY = Math.max(...cards.flatMap((c) => c.byYear));
 ---
-<Base title="分類群" active="taxa" description="依分類群瀏覽臺灣動物行為暨生態研討會的歷屆發表：鳥類、哺乳類、爬行類、兩棲類、魚類、昆蟲、其他無脊椎動物、植物。">
+<Base title="分類群" description="依分類群瀏覽臺灣動物行為暨生態研討會的歷屆發表：鳥類、哺乳類、爬行類、兩棲類、魚類、昆蟲、其他無脊椎動物、植物。">
   <div class="wrap">
     <header class="head measure">
       <p class="eyebrow">SPECIMEN DRAWERS</p>
@@ -64,7 +64,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
   .card:hover { border-color: var(--label); transform: translateY(-2px); }
   .card:hover .ic { transform: translateY(-3px) rotate(-3deg); }
   .ic { color: var(--label); justify-self: center; transition: transform .3s; margin: 6px 0 4px; }
-  .nm { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
+  .nm { font-family: var(--display); font-weight: 800; font-size: 1.2rem; }
   .ct { font-size: .85rem; color: var(--text-2); }
   .spark { width: 100%; height: 30px; }
   .spark rect { fill: var(--accent); opacity: .7; }

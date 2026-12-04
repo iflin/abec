@@ -1,4 +1,4 @@
-// 網站地圖：頁首選單（窄螢幕）與頁尾共用的分組入口。頁首寬螢幕的導覽列另見 layouts/Base.astro 的 nav。
+// 網站地圖：電腦版親緣樹（components/nav/SiteTree）、手機羅盤（components/nav/SiteCompass）與頁尾共用的分組入口。
 export const SITE_GROUPS: { title: string; links: { href: string; label: string; desc?: string }[] }[] = [
   {
     title: "查資料",
@@ -34,3 +34,15 @@ export const SITE_GROUPS: { title: string; links: { href: string; label: string;
     ],
   },
 ];
+
+/** 依網址（不含 base 的相對路徑，例如 "taxa/bird/"）找出所在的分組與入口：取最長相符的 href。
+ *  單篇發表頁（p/）歸到「搜尋與瀏覽」。找不到時回傳 null。 */
+export function locate(rel: string): { group: number; href: string } | null {
+  let best: { group: number; href: string } | null = null;
+  SITE_GROUPS.forEach((g, gi) => g.links.forEach((l) => {
+    const hit = l.href === "" ? rel === "" : rel.startsWith(l.href);
+    if (hit && (!best || l.href.length > best.href.length)) best = { group: gi, href: l.href };
+  }));
+  if (!best && rel.startsWith("p/")) best = { group: 0, href: "search/" };
+  return best;
+}

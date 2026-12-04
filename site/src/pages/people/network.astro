@@ -6,7 +6,7 @@ import { TAXA } from "../../lib/taxa";
 
 const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data-t${k}`, v]));
 ---
-<Base title="合作關係圖" active="people" description="臺灣動物行為暨生態研討會研究者的合作關係圖：搜尋研究者、縮放與篩選，點選看他的合作圈。">
+<Base title="合作關係圖" description="臺灣動物行為暨生態研討會研究者的合作關係圖：搜尋研究者、縮放與篩選，點選看他的合作圈。">
   <div class="wrap">
     <header class="head">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>

@@ -13,7 +13,7 @@ const { title, intro, note, body, quotes } = parseOral(o.raw);
 const covers = (o.covers ?? []).map((y) => ({ y, c: coverOf(y) })).filter((x) => x.c);
 const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(stripMarks) : [];
 ---
-<Base title={`口述歷史：${o.name}教授`} active="about" description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
+<Base title={`口述歷史：${o.name}教授`} description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
   <article class="wrap oral">
     <header class="tagcard head">
       <p class="eyebrow">ORAL HISTORY・口述歷史</p>
@@ -78,7 +78,7 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
   .era-row a { flex: none; display: grid; gap: 4px; text-decoration: none; color: var(--text-2); font-size: .78rem; }
   .era-row img { height: 180px; width: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .era figcaption { font-size: .8rem; margin-top: 6px; }
-  :global([data-theme="dark"]) .era-row img { filter: brightness(.88); }
+  :global(:root:not([data-theme="light"])) .era-row img { filter: brightness(.88); }
   .oral { padding-top: 40px; }
   .head { padding: 22px 26px 16px; max-width: 860px; }
   h1 { margin-bottom: 8px; }

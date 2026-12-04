@@ -1,24 +1,30 @@
 /* 設計規格：docs/DESIGN_SPEC.md
-   資料庫頁面採「生態標本館」風格（亮色／暗色），首頁故事區採「夜間森林」固定暗色。 */
+   全站採首頁數據故事的「夜間森林」語彙（2026-12 統一）：預設暗色；亮色是同一套語彙的「破曉」配色（切換鈕）。
+   保留標本館的田野筆記細節（打孔標籤卡、等高線、手繪底線），改用螢光綠／琥珀上色。
+   注意：lib/explorer.ts 會讀這裡的顏色做混色，主要顏色請維持 6 位數 hex。 */
 
 :root {
-  --bg: #f4f1ea;
-  --surface: #fbfaf6;
-  --text: #1f3a2e;
-  --text-2: #4a5d52;
-  --accent: #4f7a35;
-  --tag: #9e4523;
-  --line: #d8d2c4;
-  --tag-bg: #f6e3d9;
-  --accent-bg: #e4ecd9;
-  --accent-ink: #3a5f27;    /* 淺綠底上的綠字（對比 ≥ 4.5） */
-  /* 資料色：cmp-a／cmp-b 用於「兩類比較」（藍／橙，色弱可分），seq 為連續量的基色；類別色見 lib/taxa 與 lib/explorer */
-  --cmp-a: #2f6b9a;
-  --cmp-b: #c47a1c;
-  --seq: #2f6b9a;
-  --muted-bg: #ebe7dd;
-  --label: #9e4523;          /* 標本標籤框：赭紅（加深以符合文字對比 4.5:1） */
+  /* 夜間森林（預設） */
+  --bg: #0b1f1a;
+  --surface: #12332b;
+  --text: #e8f1ec;
+  --text-2: #9fc9b6;
+  --accent: #7cf5b4;        /* 螢光綠：連結滑過、焦點、小標、走勢線 */
+  --tag: #ffb547;           /* 琥珀：OCR／待確認等標示 */
+  --line: #24493d;
+  --tag-bg: #3b2e12;
+  --accent-bg: #1b4a3c;
+  --accent-ink: #7cf5b4;
+  /* 資料色：cmp-a／cmp-b 用於「兩類比較」（藍／琥珀，色弱可分），seq 為連續量的基色；類別色見 lib/taxa 與 lib/explorer */
+  --cmp-a: #8cc8f0;
+  --cmp-b: #ffb547;
+  --seq: #7cf5b4;
+  --muted-bg: #163a30;
+  --label: #ffb547;         /* 標本標籤框與打孔：琥珀 */
+  --glow: 0 0 0 1px rgba(124, 245, 180, .35), 0 8px 28px -12px rgba(124, 245, 180, .45);  /* 卡片滑過的光暈 */
+  --shadow: 0 10px 24px -16px rgba(0, 0, 0, .7);
 
+  /* 首頁故事區：任何主題下都固定暗色 */
   --story-bg: #0b1f1a;
   --story-panel: #12332b;
   --story-glow: #7cf5b4;
@@ -26,55 +32,40 @@
   --story-text: #e8f1ec;
   --story-muted: #9fc9b6;
 
-  --serif: "Noto Serif TC", "Source Han Serif TC", serif;
+  --serif: "Noto Serif TC", "Source Han Serif TC", serif;   /* 只用於引言、口述歷史等「引用」 */
   /* 內文用系統字（不下載網路字型）：蘋方（macOS／iOS）、微軟正黑體（Windows）、Noto／思源黑體（Android、Linux） */
   --sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Source Han Sans TC", system-ui, sans-serif;
+  --display: var(--sans);   /* 標題、大數字：與故事區相同的粗黑體 */
   /* 等寬：IBM Plex Mono 去掉 0 中間的點（scripts/fonts.py）；中文落到黑體 */
   --mono: "ABEC Mono", "IBM Plex Mono", ui-monospace, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", monospace;
   /* 拉丁文斜體（學名、英文書名）：用有真斜體的系統襯線字，中文維持正體 */
   --italic: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", var(--serif);
-  --radius: 6px;
+  --radius: 8px;
   --measure: 720px;
-  color-scheme: light;
+  color-scheme: dark;
+  accent-color: var(--accent);  /* 核取方塊、滑桿等原生控制項 */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #14201b;
-    --surface: #1b2a24;
-    --text: #e8f1ec;
-    --text-2: #a9bdb2;
-    --accent: #e8a084;
-    --tag: #e8a084;
-    --line: #2a3b34;
-    --tag-bg: #3a2620;
-    --accent-bg: #3a2a24;
-    --accent-ink: #f0b49c;
-    --muted-bg: #22312b;
-  --cmp-a: #8cb8e6;
-  --cmp-b: #f0b45a;
-  --seq: #8cb8e6;
-    --cmp-a: #8cb8e6;
-    --cmp-b: #f0b45a;
-    --seq: #8cb8e6;
-    --label: #d9a58c;        /* 夜櫃：與強調色同一色相的淡赭框 */
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #14201b;
-  --surface: #1b2a24;
-  --text: #e8f1ec;
-  --text-2: #a9bdb2;
-  --accent: #e8a084;
-  --tag: #e8a084;
-  --line: #2a3b34;
-  --tag-bg: #3a2620;
-  --accent-bg: #3a2a24;
-  --accent-ink: #f0b49c;
-  --muted-bg: #22312b;
-  --label: #d9a58c;
-  color-scheme: dark;
+/* 破曉（亮色）：同一套語彙，綠與琥珀加深以符合文字對比 4.5:1 */
+:root[data-theme="light"] {
+  --bg: #eef3ee;
+  --surface: #f8fbf8;
+  --text: #0b1f1a;
+  --text-2: #3d5c50;
+  --accent: #11704a;
+  --tag: #8f5200;
+  --line: #cfdcd3;
+  --tag-bg: #fbe8c4;
+  --accent-bg: #d3ecdf;
+  --accent-ink: #0b5c3b;
+  --cmp-a: #2f6b9a;
+  --cmp-b: #c47a1c;
+  --seq: #11704a;
+  --muted-bg: #e1eae3;
+  --label: #955800;
+  --glow: 0 0 0 1px rgba(17, 112, 74, .3), 0 10px 24px -14px rgba(17, 112, 74, .45);
+  --shadow: 0 8px 18px -14px rgba(11, 31, 26, .4);
+  color-scheme: light;
 }
 
 @view-transition { navigation: auto; }
@@ -84,7 +75,8 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
 body {
   margin: 0;
-  background: var(--bg);
+  /* 夜空的微光：頁面頂端一抹極淡的螢光綠 */
+  background: radial-gradient(1100px 520px at 12% -120px, color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%) no-repeat, var(--bg);
   color: var(--text);
   font-family: var(--sans);
   font-synthesis: none;  /* 不讓瀏覽器合成假粗體、假斜體 */
@@ -92,13 +84,12 @@ body {
   line-height: 1.8;
   text-rendering: optimizeLegibility;
 }
-/* 紙張質感：極淡的顆粒（亮色模式） */
+/* 極淡的顆粒（夜色的雜訊感；破曉時略明顯，像紙面） */
 body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .09;
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .03;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-:root[data-theme="dark"] body::before { opacity: .025; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before { opacity: .025; } }
+:root[data-theme="light"] body::before { opacity: .06; }
 body > *:not(dialog) { position: relative; z-index: 1; }
 
 /* 手繪細線：略帶抖動的 SVG 線條，顏色跟隨 --line */
@@ -114,18 +105,19 @@ h2.hand::after {
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='8'%3E%3Cpath d='M1 5C18 3.2 40 6 58 4.2S86 3.6 95 4.6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;
 }
 
-/* 標籤卡：標本館共用的卡片樣式（赭紅細框、左上打孔、紙面） */
+/* 標籤卡：保留標本標籤的打孔造型，改用夜間森林的面板（深綠面、琥珀細框、滑過發光） */
 .tagcard {
-  position: relative; border: 1px solid var(--label); border-radius: 3px; background: var(--surface);
-  box-shadow: 0 1px 0 var(--line), 0 6px 14px -12px rgba(31, 58, 46, .35);
+  position: relative; border: 1px solid color-mix(in oklab, var(--label) 45%, var(--line)); border-radius: 6px;
+  background: linear-gradient(170deg, color-mix(in oklab, var(--surface) 92%, var(--accent)), var(--surface));
+  box-shadow: var(--shadow);
 }
 .tagcard::before {
   content: ""; position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%;
   border: 1px solid var(--label); background: var(--bg);
 }
-.tagcard .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; color: var(--label); text-transform: uppercase; }
-a.tagcard { text-decoration: none; transition: transform .25s, box-shadow .25s; }
-a.tagcard:hover { transform: translateY(-2px) rotate(-.3deg); box-shadow: 0 1px 0 var(--line), 0 12px 22px -14px rgba(31, 58, 46, .45); }
+.tagcard .k { font-family: var(--mono); font-size: .68rem; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+a.tagcard { text-decoration: none; transition: transform .25s, box-shadow .25s, border-color .25s; }
+a.tagcard:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--glow); }
 
 /* 等高線分隔：地形圖般的波紋線，顏色跟隨 --line */
 .contour-rule {
@@ -139,8 +131,10 @@ a.tagcard:hover { transform: translateY(-2px) rotate(-.3deg); box-shadow: 0 1px 
 
 a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--accent); }
-h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.35; margin: 0 0 .5em; }
-h1 { font-size: clamp(1.9rem, 4vw, 3rem); }
+/* 標題：與故事區相同的粗黑體（系統字最粗字重；蘋方最粗為中粗體） */
+h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.3; margin: 0 0 .5em; }
+h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 900; line-height: 1.15; letter-spacing: -.01em; }
+h2 { font-weight: 900; }
 h2 { font-size: 1.4rem; }
 h3 { font-size: 1.1rem; }
 p { margin: 0 0 1em; }
@@ -151,40 +145,36 @@ p { margin: 0 0 1em; }
 .measure { max-width: var(--measure); }
 .mono { font-family: var(--mono); }
 .muted { color: var(--text-2); }
-.eyebrow { font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; color: var(--tag); }
+/* 小標：故事區的等寬螢光綠 kicker */
+.eyebrow { font-family: var(--mono); font-size: .74rem; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
 
 /* 頂部導覽 */
-.site-header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 20; }
+.site-header {
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20;
+  background: color-mix(in oklab, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
 .site-header .wrap { display: flex; align-items: center; gap: 16px; min-height: 56px; }
-.brand { font-family: var(--serif); font-weight: 700; text-decoration: none; font-size: 1.05rem; margin-right: auto; white-space: nowrap; }
-.nav { display: flex; gap: 4px; align-items: center; }
-.nav a { white-space: nowrap; text-decoration: none; padding: 6px 10px; border-radius: var(--radius); font-size: .95rem; color: var(--text-2); }
-.nav a[aria-current="page"], .nav a:hover { color: var(--text); background: var(--muted-bg); }
+.brand { font-family: var(--display); font-weight: 900; letter-spacing: .02em; text-decoration: none; font-size: 1.05rem; margin-right: auto; white-space: nowrap; }
 .icon-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   color: var(--text-2); font: inherit; font-size: .85rem; cursor: pointer;
 }
-.icon-btn:hover { color: var(--text); border-color: var(--text-2); }
+.icon-btn:hover { color: var(--text); border-color: var(--accent); }
+/* 主題切換鈕：暗色時顯示太陽（切到破曉），亮色時顯示月亮 */
+#theme-toggle .moon, :root[data-theme="light"] #theme-toggle .sun { display: none; }
+:root[data-theme="light"] #theme-toggle .moon { display: block; }
 kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
-.menu-btn { display: none; }
-/* 窄螢幕的分組選單（頁首下方展開） */
-.site-menu { border-top: 1px solid var(--line); background: var(--bg); max-height: calc(100vh - 56px); overflow: auto; }
-.site-menu .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 24px; padding-top: 16px; padding-bottom: 24px; }
-.site-menu h2, .footer-map h2 { font-family: var(--sans); font-size: .75rem; font-weight: 700; letter-spacing: .08em; color: var(--label); margin: 8px 0 4px; }
-.site-menu ul, .footer-map ul { list-style: none; padding: 0; margin: 0; }
-.site-menu a { display: block; padding: 10px 0; min-height: 44px; box-sizing: border-box; text-decoration: none; color: var(--text); border-bottom: 1px dashed var(--line); }
-/* 1100px 以下：導覽列收進「選單」 */
-@media (max-width: 1100px) {
-  .nav { display: none; }
-  .menu-btn { display: inline-flex; }
-}
+/* 導覽本體見 components/nav/（電腦版親緣樹側欄、手機羅盤）；頁首只留站名、搜尋與亮暗切換 */
+.footer-map h2 { font-family: var(--mono); font-size: .72rem; font-weight: 400; letter-spacing: .12em; color: var(--accent); margin: 8px 0 4px; }
+.footer-map ul { list-style: none; padding: 0; margin: 0; }
+/* 電腦版：頁首撐滿寬度，站名對齊左側的親緣樹 */
+@media (min-width: 1101px) { .site-header .wrap { max-width: none; padding: 0 20px; } }
 @media (max-width: 720px) {
   .site-header .wrap { gap: 6px; }
   .search-btn .label, .search-btn kbd { display: none; }
   .icon-btn { height: 44px; min-width: 44px; justify-content: center; }
 }
-@media (min-width: 1101px) { .site-menu { display: none; } }
 
 /* 標籤 */
 .tag { display: inline-block; font-size: .78rem; line-height: 1.6; padding: 0 8px; border-radius: 99px; white-space: nowrap; }
@@ -201,7 +191,7 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 .result-list { list-style: none; margin: 0; padding: 0; }
 .result { border-top: 1px solid var(--line); padding: 14px 0; }
 .result.has-icon { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; }
-.result .r-icon { color: var(--label); padding-top: 2px; opacity: .9; }
+.result .r-icon { color: var(--accent); padding-top: 2px; opacity: .85; }
 .result .r-icon .taxon-icon { width: 32px; height: 32px; }
 .result:hover .r-icon { opacity: 1; transform: translateY(-1px); transition: transform .2s; }
 .result:last-child { border-bottom: 1px solid var(--line); }
@@ -211,24 +201,27 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 .result .excerpt { display: block; color: var(--text-2); font-size: .86rem; line-height: 1.6; margin-top: 6px; }
 .result mark { background: var(--accent-bg); color: inherit; border-radius: 2px; }
 
+/* 按鈕：故事區的膠囊造型；主要按鈕為螢光綠實心，次要為細框 */
 .btn {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
-  border-radius: var(--radius); border: 1px solid var(--text); background: var(--text); color: var(--bg);
-  font: inherit; text-decoration: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px;
+  border-radius: 99px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg);
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: box-shadow .2s, border-color .2s;
 }
-.btn.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn:hover { box-shadow: var(--glow); }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 400; }
+.btn.ghost:hover { border-color: var(--accent); }
 
 input[type="search"], input[type="text"], select {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--radius); height: 42px; padding: 0 12px; width: 100%;
 }
-input[type="search"]:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-bg); }
+input[type="search"]:focus, input[type="text"]:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-bg); }
 
 .site-footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 32px 0 48px; font-size: .88rem; color: var(--text-2); }
 .site-footer .wrap { display: grid; gap: 28px; }
 .footer-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 32px; }
 .footer-map a { display: inline-block; padding: 3px 0; color: var(--text-2); text-decoration: none; }
-.footer-map a:hover { color: var(--text); text-decoration: underline; }
+.footer-map a:hover { color: var(--accent); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; margin: 0; padding-top: 16px; border-top: 1px dashed var(--line); font-size: .82rem; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -260,6 +253,6 @@ h1.title { word-break: keep-all; overflow-wrap: anywhere; }
 /* 搜尋結果上方的實體捷徑（研究者／物種／研究單位） */
 .entities { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .entities .ent { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-decoration: none; color: var(--text); font-size: .92rem; }
-.entities .ent:hover { border-color: var(--label); }
-.entities .ent-k { font-size: .7rem; letter-spacing: .06em; color: var(--label); }
+.entities .ent:hover { border-color: var(--accent); }
+.entities .ent-k { font-size: .7rem; letter-spacing: .06em; color: var(--accent); }
 .entities .ent-n { font-size: .75rem; color: var(--text-2); }

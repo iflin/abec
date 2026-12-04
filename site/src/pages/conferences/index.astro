@@ -41,7 +41,7 @@ const inPts = [...pts.values()].filter((p) => p.u >= 0 && p.u <= 1 && p.v >= 0 &
 const offPts = [...pts.values()].filter((p) => !inPts.includes(p));
 const covers = allCovers();
 ---
-<Base title="歷屆研討會" active="conferences">
+<Base title="歷屆研討會">
   <div class="wrap">
     <section class="overview">
       <figure class="map" aria-label="歷屆舉辦地點地圖">
@@ -176,7 +176,7 @@ const covers = allCovers();
   .timeline .nh { border-style: dotted; }
   .mode { font-size: .72rem; color: var(--text-2); }
   .missing .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; }
-  .y { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; }
+  .y { font-family: var(--display); font-weight: 900; font-size: 1.35rem; }
   .site { font-size: .82rem; line-height: 1.4; min-height: 2.8em; }
   .bar { display: block; height: 5px; width: var(--w); background: var(--accent); border-radius: 2px; margin-top: 4px; }
   .n { font-size: .74rem; color: var(--text-2); }
@@ -188,7 +188,7 @@ const covers = allCovers();
   .wall .cap { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 6px; color: #333; }
   .wall .cap .mono { font-weight: 600; }
   .wall .att { font-size: .7rem; color: #6b6b6b; }
-  :global([data-theme="dark"]) .wall img { filter: brightness(.92); }
+  :global(:root:not([data-theme="light"])) .wall img { filter: brightness(.92); }
   @media (max-width: 760px) {
     .overview { grid-template-columns: minmax(0, 1fr); }
     .map { max-width: 240px; justify-self: center; order: 2; }

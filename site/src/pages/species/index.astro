@@ -14,7 +14,7 @@ const nAlien = all.filter((s) => s.alien === "invasive" || s.alien === "naturali
 const top = all.slice(0, 12);
 const tMax = top[0].ids.length;
 ---
-<Base title="研究物種" active="taxa" description={`臺灣動物行為暨生態研討會歷屆發表研究過的 ${all.length} 個物種，對照臺灣物種名錄：特有種、保育類與外來種。`}>
+<Base title="研究物種" description={`臺灣動物行為暨生態研討會歷屆發表研究過的 ${all.length} 個物種，對照臺灣物種名錄：特有種、保育類與外來種。`}>
   <div class="wrap">
     <header class="head measure">
       <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a>・SPECIES</p>

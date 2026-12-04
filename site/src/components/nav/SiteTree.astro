@@ -1,0 +1,106 @@
+---
+// 電腦版導覽：親緣樹側欄（寬度 1101px 以上）。根是資料庫，四個大枝是分組（lib/sitemap.ts），葉是頁面；
+// 從根到所在頁面的那條枝會亮起來。首頁收成一條樹幹（不遮住粒子故事），滑過或鍵盤聚焦才展開。
+// 手機與平板改用羅盤（SiteCompass.astro）。
+import { withBase } from "../../lib/data";
+import { SITE_GROUPS, locate } from "../../lib/sitemap";
+
+interface Props { rel: string }
+const here = locate(Astro.props.rel);
+const hereLabel = here ? `${SITE_GROUPS[here.group].title} › ${SITE_GROUPS[here.group].links.find((l) => l.href === here.href)?.label}` : "資料庫";
+---
+<nav class="site-tree" id="site-tree" aria-label="網站導覽">
+  <a class="nt-root" href={withBase("")}>
+    <span class="nt-rootdot" aria-hidden="true"></span>
+    <span class="nt-rootname">動行資料庫</span>
+    <span class="nt-rootsub mono">ROOT・1986–2026</span>
+  </a>
+  <ul class="nt-clade nt-l1">
+    {SITE_GROUPS.map((g, gi) => (
+      <li class:list={["nt-group", { on: here?.group === gi }]}>
+        <span class="nt-node"><i aria-hidden="true"></i>{g.title}</span>
+        <ul class="nt-clade nt-l2">
+          {g.links.map((l) => (
+            <li class:list={{ on: here?.group === gi && here?.href === l.href }}>
+              <a href={withBase(l.href)} aria-current={here?.href === l.href ? "page" : undefined}>{l.label}</a>
+            </li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ul>
+  <p class="nt-where mono">現在位置　{hereLabel}</p>
+</nav>
+
+<style is:global>
+  :root { --tree-w: 236px; }
+  .site-tree { display: none; }
+  @media (min-width: 1101px) {
+    .site-tree {
+      --nt-line: color-mix(in oklab, var(--text-2) 40%, var(--bg));
+      display: block; position: fixed; z-index: 15; left: 0; top: 57px; bottom: 0; width: var(--tree-w);
+      overflow-y: auto; overscroll-behavior: contain; padding: 22px 18px 24px 20px; font-size: .92rem;
+      border-right: 1px solid var(--line); background: color-mix(in oklab, var(--bg) 92%, transparent);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    body:not(.home) :is(main, .site-footer) { padding-left: var(--tree-w); }
+    body.home :is(main, .site-footer) { padding-left: 56px; }
+  }
+  .nt-root { display: grid; grid-template-columns: 14px 1fr; gap: 0 10px; align-items: center; text-decoration: none; margin-bottom: 6px; }
+  .nt-rootdot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px color-mix(in oklab, var(--accent) 60%, transparent); }
+  .nt-rootname { font-family: var(--display); font-weight: 900; font-size: 1.05rem; }
+  .nt-rootsub { grid-column: 2; font-size: .62rem; letter-spacing: .12em; color: var(--accent); }
+  /* 枝條：每個節點左側畫一個圓角的「┗」接到上一層的垂直線，非最後一個再往下延伸 */
+  .nt-clade { list-style: none; margin: 0; padding: 0 0 0 20px; }
+  .nt-l1 { margin-left: 5px; padding-left: 18px; }
+  .nt-clade > li { position: relative; padding: 3px 0; }
+  .nt-clade > li::before {
+    content: ""; position: absolute; left: -18px; top: 0; width: 14px; height: 1.05em;
+    border-left: 1.5px solid var(--nt-line); border-bottom: 1.5px solid var(--nt-line); border-bottom-left-radius: 8px;
+  }
+  .nt-clade > li:not(:last-child)::after { content: ""; position: absolute; left: -18px; top: 1em; bottom: 0; border-left: 1.5px solid var(--nt-line); }
+  .nt-l2 > li::before, .nt-l2 > li:not(:last-child)::after { left: -16px; }
+  .nt-l2 > li::before { width: 12px; }
+  /* 所在位置：從根到葉的那條路徑亮起來 */
+  .nt-clade > li.on::before, .nt-clade > li:has(~ li.on)::after { border-color: var(--accent); filter: drop-shadow(0 0 3px color-mix(in oklab, var(--accent) 70%, transparent)); }
+  .nt-node { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; color: var(--text-2); padding: 2px 0; }
+  .nt-node i { width: 7px; height: 7px; background: var(--label); transform: rotate(45deg); flex: none; }
+  .nt-group.on > .nt-node { color: var(--accent); }
+  .nt-l2 a { position: relative; display: block; padding: 3px 0 3px 12px; text-decoration: none; color: var(--text-2); line-height: 1.5; min-height: 32px; }
+  .nt-l2 a::before {
+    content: ""; position: absolute; left: -3px; top: calc(.75em - 1px); width: 7px; height: 7px; border-radius: 50%;
+    border: 1.5px solid var(--nt-line); background: var(--bg);
+  }
+  .nt-l2 a:hover { color: var(--text); }
+  .nt-l2 a:hover::before { border-color: var(--accent); }
+  .nt-l2 a[aria-current="page"] { color: var(--text); font-weight: 700; }
+  .nt-l2 a[aria-current="page"]::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .nt-where { margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .66rem; letter-spacing: .06em; color: var(--text-2); }
+
+  /* 首頁：收成一條樹幹，只露出根與四個分枝節點；滑過或鍵盤聚焦時展開成覆蓋層 */
+  @media (min-width: 1101px) {
+    body.home .site-tree { width: 56px; overflow: hidden; transition: width .3s ease, box-shadow .3s; }
+    body.home .site-tree :is(.nt-rootname, .nt-rootsub, .nt-where) { opacity: 0; transition: opacity .2s; }
+    body.home .site-tree .nt-l2 { display: none; }
+    body.home .site-tree .nt-node { font-size: 0; }
+    body.home .site-tree .nt-l1 > li { padding: 14px 0; }
+    body.home .site-tree .nt-l1 > li::before { height: calc(14px + 1.05em); }
+    body.home .site-tree:is(:hover, :focus-within) { width: var(--tree-w); overflow-y: auto; box-shadow: 20px 0 40px -20px rgba(0, 0, 0, .6); }
+    body.home .site-tree:is(:hover, :focus-within) :is(.nt-rootname, .nt-rootsub, .nt-where) { opacity: 1; transition-delay: .12s; }
+    body.home .site-tree:is(:hover, :focus-within) .nt-l2 { display: block; animation: nt-grow .3s .05s both; }
+    body.home .site-tree:is(:hover, :focus-within) .nt-node { font-size: .72rem; }
+    body.home .site-tree:is(:hover, :focus-within) .nt-l1 > li { padding: 3px 0; }
+    body.home .site-tree:is(:hover, :focus-within) .nt-l1 > li::before { height: 1.05em; }
+  }
+  @keyframes nt-grow { from { opacity: 0; transform: translateX(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .site-tree, .site-tree .nt-l2 { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+  // 所在項目在側欄下方看不到時，把側欄捲到它的位置
+  const tree = document.getElementById("site-tree")!;
+  if (matchMedia("(min-width: 1101px)").matches) {
+    const cur = tree.querySelector<HTMLElement>("[aria-current]");
+    if (cur && cur.offsetTop > tree.clientHeight - 60) tree.scrollTop = cur.offsetTop - tree.clientHeight / 2;
+  }
+</script>

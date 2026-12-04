@@ -63,7 +63,7 @@ for (const d of [...net.nodes].sort((a, b) => b.count - a.count)) {
 }
 const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政府機關: "g", 博物館與動物園: "m", 民間團體: "ng", 企業: "c", 中小學: "s", 其他: "o" };
 ---
-<Base title="研究單位" active="institutions" description="臺灣動物行為暨生態研討會歷屆發表的研究單位：大學、研究機構、政府機關、博物館、民間團體，以及機構之間的合作網絡。">
+<Base title="研究單位" description="臺灣動物行為暨生態研討會歷屆發表的研究單位：大學、研究機構、政府機關、博物館、民間團體，以及機構之間的合作網絡。">
   <div class="wrap">
     <header class="head measure">
       <p class="eyebrow">INSTITUTIONS</p>
@@ -130,13 +130,17 @@ const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政
   .nd { stroke: var(--surface); stroke-width: 1.5; }
   .u, .dot.u { fill: var(--accent); background: var(--accent); }
   .r, .dot.r { fill: var(--label); background: var(--label); }
-  .g, .dot.g { fill: #4d7a96; background: #4d7a96; }
-  .m, .dot.m { fill: #b08a2e; background: #b08a2e; }
-  .ng, .dot.ng { fill: #7b5ea7; background: #7b5ea7; }
-  .c, .dot.c { fill: #8a8a8a; background: #8a8a8a; }
-  .s, .dot.s, .o, .dot.o { fill: #a9a9a9; background: #a9a9a9; }
+  /* 單位類型色：夜間森林（預設）為提亮色，破曉沿用原色 */
+  .head, .net, .legend { --ig: #62a8ee; --im: #f2c14e; --ing: #b892f5; --ic: #8fa39a; --io: #6f857b; }
+  :global([data-theme="light"]) :is(.head, .net, .legend) { --ig: #4d7a96; --im: #b08a2e; --ing: #7b5ea7; --ic: #8a8a8a; --io: #a9a9a9; }
+  .g, .dot.g { fill: var(--ig); background: var(--ig); }
+  .m, .dot.m { fill: var(--im); background: var(--im); }
+  .ng, .dot.ng { fill: var(--ing); background: var(--ing); }
+  .c, .dot.c { fill: var(--ic); background: var(--ic); }
+  .s, .dot.s, .o, .dot.o { fill: var(--io); background: var(--io); }
   .net a:hover circle, .net a:focus circle { stroke: var(--text); stroke-width: 2.5; }
-  .lb.in { fill: #fff; stroke: none; font-size: 10.5px; font-weight: 600; }
+  .lb.in { fill: var(--bg); stroke: none; font-size: 10.5px; font-weight: 600; }
+  :global([data-theme="light"]) .lb.in { fill: #fff; }
   .lb { font: 11px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; margin-top: 8px; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }

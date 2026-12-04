@@ -19,7 +19,7 @@ const byYear = new Map<number, Presentation[]>();
 for (const x of papers) byYear.set(x.year, [...(byYear.get(x.year) ?? []), x]);
 const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id && a.presenter)).length;
 ---
-<Base title={p.name} active="people" description={`${p.name}在臺灣動物行為暨生態研討會的 ${p.count} 篇發表（${p.first}–${p.last}）。`}>
+<Base title={p.name} description={`${p.name}在臺灣動物行為暨生態研討會的 ${p.count} 篇發表（${p.first}–${p.last}）。`}>
   <div class="wrap person">
     <header class="card-label tagcard">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>

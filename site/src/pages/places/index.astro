@@ -17,7 +17,7 @@ const paperCount = new Set(all.flatMap((p) => p.ids)).size;
 const r = (n: number) => 3 + Math.sqrt(n) * 2.6;
 const top = mapped.slice(0, 40);
 ---
-<Base title="研究地點" active="places" description="臺灣動物行為暨生態研討會歷屆發表的研究地點地圖：墾丁、蘭嶼、東沙、南仁山……四十年來研究者走過的野外。">
+<Base title="研究地點" description="臺灣動物行為暨生態研討會歷屆發表的研究地點地圖：墾丁、蘭嶼、東沙、南仁山……四十年來研究者走過的野外。">
   <div class="wrap">
     <header class="head measure">
       <p class="eyebrow">FIELD SITES</p>
@@ -142,8 +142,7 @@ const top = mapped.slice(0, 40);
   .era button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: #fff; }
   .map { position: relative; margin: 0; }
   .map img { display: block; width: 100%; height: auto; }
-  :global([data-theme="dark"]) .map img { filter: brightness(.5) saturate(.7); }
-  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .map img { filter: brightness(.5) saturate(.7); } }
+  :global(:root:not([data-theme="light"])) .map img { filter: brightness(.5) saturate(.7); }
   .map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   /* 兩類地點用全站的「兩類比較」資料色（藍／橙，色弱可分） */
   .map circle { fill: var(--cmp-b); fill-opacity: .55; stroke: var(--cmp-b); stroke-width: 1.5; transition: r .3s; }

@@ -34,7 +34,7 @@ const jsonLd = JSON.stringify({
   url: new URL(withBase(""), Astro.site).href, inLanguage: "zh-TW",
 }).replace(/</g, "\\u003c");
 ---
-<Base active="home" bodyClass="home">
+<Base bodyClass="home">
   <script slot="head" type="application/ld+json" is:inline set:html={jsonLd} />
   <Story />
 
@@ -96,17 +96,19 @@ const jsonLd = JSON.stringify({
 
 <style>
   .collection { padding-bottom: 24px; }
-  /* 「天亮」：暗綠 → 藍綠 → 暖黃 → 紙色，等高線從暗底一路延伸到紙面 */
-  .dawn {
-    position: relative; height: 240px;
+  /* 故事結束後的轉場：夜間森林（預設）下，等高線從故事區的螢光綠淡入收藏區；
+     破曉（亮色）時保留「天亮」漸層：暗綠 → 藍綠 → 暖黃 → 淡色底 */
+  .dawn { position: relative; height: 200px; background: linear-gradient(var(--story-bg), var(--bg)); }
+  :global([data-theme="light"]) .dawn {
+    height: 240px;
     background: linear-gradient(var(--story-bg) 0%,
       color-mix(in oklab, var(--story-bg), #2f6f6a 45%) 30%,
       color-mix(in oklab, var(--bg), #e2b46a 30%) 68%,
       var(--bg) 100%);
   }
   .dawn .contour-rule {
-    position: absolute; inset: 0; height: auto; opacity: .7;
-    background: linear-gradient(rgba(124, 245, 180, .45), var(--line) 90%);
+    position: absolute; inset: 0; height: auto; opacity: .55;
+    background: linear-gradient(rgba(124, 245, 180, .5), var(--line) 90%);
     -webkit-mask-repeat: repeat; mask-repeat: repeat;
   }
   .contour-rule { margin: 8px 0 28px; }
@@ -117,24 +119,26 @@ const jsonLd = JSON.stringify({
   .tagcard { display: grid; align-content: start; gap: 4px; padding: 20px 18px 16px; color: var(--text); }
   .big { grid-column: span 2; grid-row: span 2; padding: 26px 26px 22px; align-content: space-between; }
   .species.s0 { grid-row: span 2; }
-  .num { font-family: var(--serif); font-weight: 700; font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1.05; }
+  .num { font-family: var(--display); font-weight: 900; font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1.05; }
   .num small { font-size: .35em; margin-left: .45em; }
   .num.sm { font-size: 2rem; }
   .spark { width: 100%; height: 64px; }
   .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .sub { font-size: .82rem; color: var(--text-2); }
-  .nm { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; line-height: 1.3; }
+  .nm { font-family: var(--display); font-weight: 800; font-size: 1.35rem; line-height: 1.3; }
   .nm.small { font-size: 1rem; }
   .species .ic { color: var(--label); margin: 4px 0 6px; }
   .species.s0 .nm { font-size: 1.7rem; }
   .species.s0 { align-content: center; justify-items: start; }
   .drawers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
   .drawer {
-    display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 14px 16px;
-    border: 1px dashed var(--label); border-radius: 3px; text-decoration: none; background: var(--bg);
+    display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 14px 18px;
+    border: 1px dashed color-mix(in oklab, var(--accent) 55%, var(--line)); border-radius: 99px; text-decoration: none; background: transparent;
+    transition: border-color .2s, box-shadow .2s, background .2s;
   }
-  .drawer:hover { background: var(--surface); border-style: solid; }
-  .serif { font-family: var(--serif); font-weight: 700; }
+  .drawer:hover { background: var(--surface); border-style: solid; border-color: var(--accent); box-shadow: var(--glow); }
+  .drawer > span:last-child { color: var(--accent); }
+  .serif { font-family: var(--display); font-weight: 800; }
   .drawer .muted { font-size: .82rem; }
   @media (max-width: 900px) {
     .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }

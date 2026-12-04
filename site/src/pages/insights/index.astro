@@ -60,7 +60,7 @@ const scEarly = sc.filter((y) => y.year < 2009), scLate = sc.filter((y) => y.yea
 const sn = surnameStats();
 const snMax = sn.top[0].share;
 ---
-<Base title="數字裡的動行" active="insights" description="臺灣動物行為暨生態研討會的歷屆統計：舉辦時間與農曆新年、口頭報告時間、每篇研究的作者人數、關鍵字的興衰。">
+<Base title="數字裡的動行" description="臺灣動物行為暨生態研討會的歷屆統計：舉辦時間與農曆新年、口頭報告時間、每篇研究的作者人數、關鍵字的興衰。">
   <div class="wrap insights">
     <header class="head measure">
       <p class="eyebrow">FIELD NOTES IN NUMBERS</p>
@@ -306,12 +306,15 @@ const snMax = sn.top[0].share;
   .mean.thick { stroke: var(--text); stroke-width: 2; }
   .pt { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
   .cats { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  /* 類別色：夜間森林（預設）為提亮的同色系；破曉沿用原本的大地色 */
   .insights {
+    --g0: #5fbf7a; --g1: #9fd67a; --g2: #d2e39a; --g3: #3fa89c; --g4: #7fd6c8; --g5: #e8743b; --g6: #ffb547;
+    --g7: #62a8ee; --g8: #a9d0f0; --g9: #b892f5; --g10: #d9c4fa; --g11: #8fa39a; --g12: #4e6158; --g13: #2e4038;
+  }
+  :global([data-theme="light"]) .insights {
     --g0: #4f7a35; --g1: #7fa35a; --g2: #b9c98a; --g3: #2f6f6a; --g4: #5c9a96; --g5: #9e4523; --g6: #c98a4b;
     --g7: #4d7a96; --g8: #8fb3c9; --g9: #7b5ea7; --g10: #b9a3d6; --g11: #8a8a8a; --g12: #c9c2b0; --g13: #e3ded2;
   }
-  :global([data-theme="dark"]) .insights { --g12: #5a5a52; --g13: #3a3d38; }
-  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .insights { --g12: #5a5a52; --g13: #3a3d38; } }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
   .sw.line { height: 3px; background: var(--cmp-b); vertical-align: 3px; }
   .legend, figcaption { font-size: .8rem; margin-top: 6px; }
@@ -335,11 +338,12 @@ const snMax = sn.top[0].share;
   .att.est, .sw.att.est { fill: var(--muted-bg); stroke: var(--text-2); stroke-dasharray: 3 2; background: var(--muted-bg); outline: 1px dashed var(--text-2); }
   .axis.v { font-size: 10px; }
   .ch { font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
-  .insights { --env0: #4f7a35; --env1: #4d7a96; --env2: #b08a2e; --level0: #7b5ea7; --level1: #c98a4b; --level2: #4f7a35; --level3: #7fa35a; --level4: #2f6f6a; }
+  .insights { --env0: #5fbf7a; --env1: #62a8ee; --env2: #f2c14e; --level0: #b892f5; --level1: #ffb547; --level2: #5fbf7a; --level3: #9fd67a; --level4: #3fa89c; }
+  :global([data-theme="light"]) .insights { --env0: #4f7a35; --env1: #4d7a96; --env2: #b08a2e; --level0: #7b5ea7; --level1: #c98a4b; --level2: #4f7a35; --level3: #7fa35a; --level4: #2f6f6a; }
   .names { list-style: none; padding: 0; margin: 14px 0; max-width: 620px; }
   .names li { display: grid; grid-template-columns: 2em 2.4em 1fr 7.5em 5.5em; gap: 8px; align-items: center; padding: 3px 0; }
   .names .rk { font-size: .75rem; color: var(--text-2); text-align: right; }
-  .names .s { font-family: var(--serif); font-weight: 700; font-size: 1.15rem; }
+  .names .s { font-family: var(--display); font-weight: 800; font-size: 1.15rem; }
   .names .bar { height: 10px; background: var(--muted-bg); border-radius: 2px; overflow: hidden; }
   .names .bar span { display: block; height: 100%; background: var(--seq); }
   .names .n, .names .nat { font-size: .75rem; }

@@ -29,7 +29,7 @@ const sessions = [...new Set(list.map((p) => p.session).filter(Boolean))] as str
 const big = list.length > 60;
 const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates.at(-1)}` : c.dates[0]) : "日期待確認";
 ---
-<Base title={title.startsWith(String(c.year)) ? title : `${c.year} ${title}`} active="conferences" ogImage={ogConference(c.year)}>
+<Base title={title.startsWith(String(c.year)) ? title : `${c.year} ${title}`} ogImage={ogConference(c.year)}>
   <div class="wrap conf" id="top">
     <div class="top" class:list={[{ "has-cover": !!cover }]}>
     <header class="specimen-label tagcard">
@@ -175,6 +175,8 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
   @media (max-width: 720px) { .conf-bar { position: static; } }
   .to-top { position: fixed; right: 18px; bottom: 18px; z-index: 6; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
     border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  /* 手機：右下角是羅盤導覽，回頁首按鈕疊在它上方 */
+  @media (max-width: 1100px) { .to-top { right: 28px; bottom: 96px; } }
   .pager { display: flex; justify-content: space-between; margin-top: 48px; font-family: var(--mono); }
 </style>
 
