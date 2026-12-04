@@ -115,9 +115,13 @@ def source_section(recs, ssum, srev) -> list[str]:
     dec = Counter(r.get("decision") for r in srev if r["field"] != "record")
     L = ["## 原始檔重新轉出（P4）", "",
          f"- 以原始檔為準：**{orig:,}** 筆（{pct(orig, n)}）",
-         f"- 主總表為準、摘要取自 OCR（{'、'.join(str(y) for y, s in sorted(ssum.items()) if s['level'] == 'ocr')}）："
+         f"- 主總表為準、摘要取自 OCR（{'、'.join(str(y) for y in sorted({r['year'] for r in recs if r.get('source_level') == 'manual+ocr_abstract'}))}）："
          f"**{mixed:,}** 筆（{pct(mixed, n)}）。"
-         "OCR 錯字多，題目、作者、單位、形式保留主總表，只取摘要、關鍵字與主總表缺的欄位",
+         "題目、作者、單位、形式保留主總表，只取摘要、關鍵字與主總表缺的欄位",
+         f"- 重做 OCR 並逐頁對照原稿校對、題目作者單位也以原稿為準（"
+         f"{'、'.join(str(y) for y, s in sorted(ssum.items()) if s['level'] == 'ocr_proof') or '無'}）："
+         f"**{sum(1 for r in recs if r['year'] in {y for y, s in ssum.items() if s['level'] == 'ocr_proof'}):,}** 筆"
+         "（data/extra/ocr<年>/proof/，規則見 data/extra/PROOFREADING.md）",
          f"- 沿用人工整理（主總表）：{n - orig - mixed:,} 筆（{pct(n - orig - mixed, n)}）",
          f"- 不一致處的採用：原始檔 {dec.get('source', 0):,} 處、主總表 {dec.get('master', 0):,} 處（`decision` 欄）",
          f"- OCR 摘要：簡體字轉繁體 {sum(1 for r in recs if 'ocr_s2t' in r['changes'])} 筆、"

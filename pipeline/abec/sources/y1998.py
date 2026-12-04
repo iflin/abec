@@ -33,6 +33,7 @@ from pathlib import Path
 
 from .. import config
 from . import common as C
+from . import proof
 
 YEAR = 1998
 ABSTRACT_LEVEL = "ocr"
@@ -41,6 +42,7 @@ STAR = "presenter"
 FILE = "1998動行摘要掃描.pdf"
 OCR_TXT = "1998動行摘要文字辨識.txt"
 CACHE = config.REPO / "data" / "extra" / "ocr1998"
+PROOF = CACHE / "proof"   # 重做 OCR（pipeline/tools/reocr.py）後逐頁對照原稿校對的文字
 CJK = C.CJK
 
 FIRST_ABS, LAST_ABS = 10, 88          # 摘要頁（PDF 頁）
@@ -102,6 +104,8 @@ SCHEDULE = [
     (7, "分子及生理生態", "曾晴賢", [64, 65, 66]),
 ]
 _SESSION = {p: g for _, g, _, ps in SCHEDULE for p in ps}
+# 校對稿齊全時改用校對稿（題目、作者、單位也以原稿為準，見 reparse.run）
+PROOFREAD = proof.complete(PROOF, range(FIRST_ABS, LAST_ABS + 1))
 
 
 # ---------- 快取 ----------
@@ -249,7 +253,19 @@ def _is_start(lines) -> bool:
     return any(_is_author_line(x) or re.match(rf"^[{CJK}]{{2,4}}[、,]", x) for x in ls[1:4])
 
 
+def _type(p: int) -> str:
+    return "oral" if p - OFFSET <= LAST_ORAL else "poster"
+
+
+def _session(p: int):
+    book = p - OFFSET
+    return _SESSION.get(book, "壁報展示" if book > LAST_ORAL else None)
+
+
 def extract(cfg) -> list[dict]:
+    if PROOFREAD:
+        # 校對稿 p-NNN 的 NNN 是 PDF 頁；褪色頁（REPRINT）已在校對稿中依重打稿轉錄
+        return proof.records(PROOF, FILE, type=_type, session=_session)
     if not CACHE.exists():
         build_cache(cfg)
     out = []

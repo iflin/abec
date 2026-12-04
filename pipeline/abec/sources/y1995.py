@@ -1,4 +1,4 @@
-"""1995：1995_摘要集.docx（已校對的 OCR，21 篇，全為口頭發表）。
+"""1995：摘要集照片重做 OCR 並逐頁校對的文字（data/extra/ocr1995/proof/）；校對稿不齊時用 1995_摘要集.docx（當年打字稿，21 篇，全為口頭發表）。
 
 每篇的結構：題目／作者（有時與單位同一行）／單位（0–2 行）／摘要段落。
 題目區是一串「短行」，摘要是長段落；以此切篇。
@@ -8,12 +8,19 @@ from __future__ import annotations
 
 import re
 
+from .. import config
 from . import common as C
+from . import proof
 
 YEAR = 1995
 ABSTRACT_LEVEL = "ocr"
 
 FILE = "1995_摘要集.docx"
+# 摘要集照片（1995圖檔/1995-000NN.JPG）重做 OCR（pipeline/tools/reocr.py）後逐頁對照校對的文字；
+# 齊全時取代 Word 檔（Word 檔是當年人工打字，有零星錯字）
+PROOF = config.REPO / "data" / "extra" / "ocr1995" / "proof"
+_PHOTOS = sorted(int(f.name[2:5]) for f in (PROOF.parent / "v2").glob("p-*.best.txt"))
+PROOFREAD = bool(_PHOTOS) and proof.complete(PROOF, _PHOTOS)
 CJK = C.CJK
 
 
@@ -51,6 +58,8 @@ def _affil_line(s: str) -> str:
 
 
 def extract(cfg) -> list[dict]:
+    if PROOFREAD:
+        return proof.records(PROOF, lambda n: f"1995圖檔/1995-{n:05d}.JPG", page_of=lambda n: None, type="oral")
     path = C.raw_main(cfg) / "1995" / FILE
     lines = _lines(C.docx_paragraphs(path))
     # 切篇：前一段是摘要（或檔案開頭）後出現的連續短行 → 題目區

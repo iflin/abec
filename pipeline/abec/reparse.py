@@ -29,7 +29,7 @@ _STALE_FLAGS = {"title_truncated", "lost_char", "simplified_char", "binomial_glu
                 "presenter_not_in_authors", "presenter_name_language_differs", "authors_need_reparse",
                 "authors_from_presenter_only", "title_differs_from_year_file"}
 
-LEVEL_LABEL = {"digital": "數位原生", "ocr": "OCR 文字", "none": "無摘要"}
+LEVEL_LABEL = {"digital": "數位原生", "ocr": "OCR 文字", "ocr_proof": "OCR＋逐字校對", "none": "無摘要"}
 
 
 def tkey(t) -> str:
@@ -496,6 +496,10 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
     for y in years:
         mod = sources.module(y)
         level = getattr(mod, "ABSTRACT_LEVEL", "digital")
+        # 已對照原稿逐字校對的 OCR 年份（模組 PROOFREAD=True，且校對稿齊全）：題目、作者、單位也以原稿為準，
+        # 和數位原生年份一樣；摘要等級仍記 ocr，並標 abstract_proofread
+        if level == "ocr" and getattr(mod, "PROOFREAD", False):
+            level = "ocr_proof"
         star = getattr(mod, "STAR", "presenter")
         srcs = mod.extract(cfg)
         yrecs = by_year.get(y, [])
@@ -511,7 +515,7 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
             if level == "ocr":
                 apply_ocr(srcs[i], rec)
                 continue
-            apply(srcs[i], rec, level, star, getattr(mod, "NAME_FALLBACK", False))
+            apply(srcs[i], rec, "ocr" if level == "ocr_proof" else level, star, getattr(mod, "NAME_FALLBACK", False))
             fixed = [a for a in rec["authors"] if a.get("name_from_master")]
             if fixed:
                 for row in rows:
@@ -530,7 +534,7 @@ def run(recs: list[dict], cfg: dict, years: list[int] | None = None):
                     seq += 1
                     rid = f"{y}-S{seq:03d}"
             used_ids.add(rid)
-            rec = new_record(y, s, level, rid, star)
+            rec = new_record(y, s, "ocr" if level == "ocr_proof" else level, rid, star)
             added.append(rec)
             if yrecs:
                 review.append({"id": rid, "year": y, "field": "record", "source_value": rec["title"],
