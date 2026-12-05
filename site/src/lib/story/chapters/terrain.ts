@@ -5,11 +5,14 @@
 //
 // 地形：內政部 20m DEM 降採樣的高度網格（public/story/terrain-height.bin.gz）與山影／等高線貼圖
 // （terrain-tex.webp：R 山影、G 等高線、B 高度、A 陸地），由 pipeline/tools/build_terrain.py 產生。
-// 座標：地形放在 XZ 平面，北方朝 -Z；鏡頭從南方上空斜看。
+// 座標：地形放在 XZ 平面，北方朝 -Z，從西方（直向畫面是南方）上空斜看。
+// 鏡頭不動：各章共用同一個鏡頭，這一章改把整個臺灣（地形、光點、標籤）轉到「從斜看的角度看到的樣子」
+// 擺在鏡頭前（見 view()）。進出這一章時鏡頭不必轉動，柱狀圖與臺灣都不會跟著翻轉。
 import {
-  BufferAttribute, BufferGeometry, Color, Mesh, ShaderMaterial, TextureLoader, Vector3, type Scene, type Texture,
+  BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, PerspectiveCamera, ShaderMaterial, TextureLoader, Vector3,
+  type Scene, type Texture,
 } from "three";
-import { FOV, type Chapter, type Ctx, type LabelAnchor, type Tip } from "../engine";
+import { DEFAULT_POSE, FOV, type CameraPose, type Chapter, type Ctx, type LabelAnchor, type Layout, type Tip } from "../engine";
 import { chartPointSize } from "./growth";
 
 export type TerrainMeta = {
@@ -26,6 +29,13 @@ const EXAG = 4; // 垂直誇張
 const RING_MAX = 2.3; // 最大光圈（臺北）的半徑（世界單位）
 const RING_GAP = 0.35; // 光圈之間至少留的距離
 const ELEVATION = (54 * Math.PI) / 180; // 橫向畫面的鏡頭仰角
+
+// 進出場轉場（2026-12 定案）：
+//   進場：柱狀圖的光點先沿海岸線與等高線畫出平面的臺灣（海岸先、山頂後），接著山脈從平地升起、光點同時收攏成年輪。
+//   離場：地形先褪成只剩海岸線與等高線的線稿，再沉入海面（從海岸往山頂淹沒）；年輪的光點直接飛到下一章的分布。
+const CONTOUR_STEP = 500; // 與地形貼圖的等高線間距相同（pipeline/tools/build_terrain.py）
+let SINK_DEPTH = 2; // 沉沒時往下移的距離（世界單位），在 attach 依最高峰設定
+const ramp = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // 自訂著色器不做色彩空間轉換，所以顏色直接用 0–1 的 sRGB 值（不經過 Color 的自動線性轉換）
 const raw = (hex: string) => {
@@ -58,33 +68,51 @@ function toWorld(a: TerrainAssets, u: number, v: number): [number, number, numbe
   return [(u - 0.5) * W, z * yScale, (v - 0.5) * L];
 }
 
+// 地形著色器的轉場參數（預設值＝完整的地形）：
+//   uLift 山脈高度 0（平的）→1；uFill 填色 0（透明）→1；uLine 0→1 褪成只剩海岸線與等高線的線稿；
+//   uSink 往下沉的距離；uSea 1＝海面（地形座標 y=0）以下的部分不畫，往下沉時看起來就是從海岸往山頂被海淹沒。
 const vert = /* glsl */ `
+  uniform float uLift;
+  uniform float uSink;
   varying vec2 vUv;
-  varying float vH;
+  varying float vY;
   void main() {
     vUv = uv;
-    vH = position.y;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec3 p = position;
+    p.y = p.y * uLift - uSink;
+    vY = p.y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `;
 const frag = /* glsl */ `
   uniform sampler2D uTex;
   uniform float uOpacity;
+  uniform float uFill;
+  uniform float uSea;
+  uniform float uLine;
+  uniform vec3 uLineCol;
   uniform vec3 uLow;
   uniform vec3 uHigh;
   uniform vec3 uRidge;
   varying vec2 vUv;
-  varying float vH;
+  varying float vY;
   void main() {
     vec4 t = texture2D(uTex, vUv);
     if (t.a < 0.5) discard;                          // 海
+    if (uSea > 0.5 && vY < 0.0) discard;             // 沉到海面下
     float shade = t.r;                               // 山影
     vec3 base = mix(uLow, uHigh, smoothstep(0.0, 0.7, t.b));
     vec3 col = base * (0.4 + shade * 0.62);
     float coast = step(0.8, t.g);                    // 海岸線（G=1）
     float contour = t.g * (1.0 - coast);             // 等高線（G≈0.55）
     col += uRidge * (coast * 0.85 + contour * 0.12);
-    gl_FragColor = vec4(col, uOpacity);
+    // 線稿：遠看時貼圖縮小、細線變淡，所以用寬一點的門檻抓線
+    float coastM = smoothstep(0.6, 0.85, t.g);
+    float lines = max(coastM, smoothstep(0.06, 0.3, t.g) * (1.0 - coastM) * 0.75);
+    col = mix(col, uLineCol, uLine);
+    float a = uFill * uOpacity * mix(1.0, lines, uLine);
+    if (a < 0.01) discard;                           // 透明的部分不寫入深度，不會擋住光點
+    gl_FragColor = vec4(col, a);
   }
 `;
 
@@ -173,6 +201,97 @@ function plan(ctx: Ctx, a: TerrainAssets): Plan {
   return p;
 }
 
+/** 沿海岸線與等高線（平地上，高度 0）取 N 個點，給「光點畫等高線」用。
+ *  回傳每顆粒子的位置與畫出的先後（海岸線先、山頂最後；同一條線由北往南），
+ *  粒子依目的地（年輪）的南北位置對應，之後收攏成年輪時移動距離最短。 */
+function contourPoints(ctx: Ctx, a: TerrainAssets, dest: Float32Array): { pos: Float32Array; order: Float32Array } {
+  const { w, h } = a.meta.mesh;
+  const { L, W } = dims(a.meta);
+  const H = a.heights;
+  const levels = [0.5];
+  // 光點只畫每隔一條（1000 公尺）：山區的 500 公尺等高線太密，光點會糊成一片；之間的線由地形貼圖補上
+  for (let z = CONTOUR_STEP * 2; z < a.meta.maxElevation; z += CONTOUR_STEP * 2) levels.push(z);
+  const cand: { x: number; z: number; lv: number }[] = [];
+  const cross = (k1: number, k2: number, i: number, j: number, di: number, dj: number) => {
+    const h1 = H[k1], h2 = H[k2];
+    levels.forEach((lv, li) => {
+      if ((h1 - lv) * (h2 - lv) >= 0) return;
+      const t = (lv - h1) / (h2 - h1);
+      cand.push({ x: ((i + di * t) / (w - 1) - 0.5) * W, z: ((j + dj * t) / (h - 1) - 0.5) * L, lv: li });
+    });
+  };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = j * w + i;
+    if (i < w - 1) cross(k, k + 1, i, j, 1, 0);
+    if (j < h - 1) cross(k, k + w, i, j, 0, 1);
+  }
+  // 依「線、由北往南」排序，平均取 N 個點（點不夠時同一點附近放好幾顆）
+  cand.sort((p, q) => p.lv - q.lv || p.z - q.z);
+  const C = cand.length, N = ctx.N, r = ctx.rng(13);
+  const pick = Array.from({ length: N }, (_, k) => {
+    const c = cand[Math.min(C - 1, Math.floor(((k + r() * 0.999) * C) / N))];
+    return { x: c.x + (r() - 0.5) * 0.03, z: c.z + (r() - 0.5) * 0.03, o: k / (N - 1) };
+  });
+  pick.sort((p, q) => p.z - q.z);
+  const byDest = [...Array(N).keys()].sort((p, q) => dest[p * 3 + 2] - dest[q * 3 + 2]);
+  const pos = new Float32Array(N * 3), order = new Float32Array(N);
+  byDest.forEach((i, k) => { pos.set([pick[k].x, 0.05, pick[k].z], i * 3); order[i] = pick[k].o; });
+  return { pos, order };
+}
+
+/** 斜看臺灣的鏡頭姿勢（地形座標）。 */
+function pose(ctx: Ctx): CameraPose {
+  const tv = Math.tan((FOV * Math.PI) / 360);
+  if (ctx.portrait) {
+    // 直向：島嶼直立，鏡頭從南方上空俯看；整座島放進文字卡浮上來之前的上方空間（頁首下方到約 60% 高）
+    const el = (62 * Math.PI) / 180, top = 0.08, bottom = 0.6;
+    const D = (LENGTH * Math.sin(el) + 5) / ((bottom - top) * 2 * tv);
+    const tz = ((0.5 - (top + bottom) / 2) * 2 * D * tv) / Math.sin(el); // 鏡頭看向島嶼南方一點，島嶼就落在畫面上半部
+    return { pos: [0, D * Math.sin(el), tz + D * Math.cos(el)], target: [0, 0, tz] };
+  }
+  // 橫向：鏡頭在臺灣海峽上空往東看（畫面右方＝南方），左側留給文字，島嶼整個放進右側
+  const th = tv * (ctx.W / ctx.H);
+  const textFrac = Math.min(0.42, 500 / ctx.W); // 左側文字欄約 500px
+  const avail = 1 - textFrac - 0.03;
+  const span = LENGTH + 4; // 南北長度＋兩端光圈
+  const D = span / (2 * avail * th);
+  const centerFrac = textFrac + avail / 2;
+  const tz = -(centerFrac - 0.5) * 2 * D * th; // 鏡頭看向島嶼北方一點，島嶼就落在畫面右側
+  const tx = 1.2;
+  return { pos: [tx - D * Math.cos(ELEVATION), D * Math.sin(ELEVATION), tz], target: [tx, 0, tz] };
+}
+
+/** 地形座標 → 世界座標：把臺灣擺到共用鏡頭（DEFAULT_POSE）前面，看起來和從 pose() 斜看一樣。
+ *  共用鏡頭的世界矩陣 × 斜看鏡頭的視圖矩陣；畫面尺寸改變時重算。 */
+const views = new WeakMap<Ctx, { key: string; m: Matrix4 }>();
+function view(ctx: Ctx): Matrix4 {
+  const key = `${ctx.W}x${ctx.H}`;
+  const hit = views.get(ctx);
+  if (hit?.key === key) return hit.m;
+  const { pos, target } = pose(ctx);
+  const cam = new PerspectiveCamera();
+  cam.position.set(...pos);
+  cam.lookAt(...target);
+  cam.updateMatrixWorld();
+  const d = new PerspectiveCamera();
+  d.position.set(...DEFAULT_POSE.pos);
+  d.lookAt(...DEFAULT_POSE.target);
+  d.updateMatrixWorld();
+  const m = d.matrixWorld.clone().multiply(cam.matrixWorldInverse);
+  views.set(ctx, { key, m });
+  return m;
+}
+const tmpV = new Vector3();
+/** 把一串 xyz（地形座標）就地轉成世界座標。 */
+function toView(ctx: Ctx, arr: Float32Array) {
+  const m = view(ctx);
+  for (let i = 0; i < arr.length; i += 3) {
+    tmpV.set(arr[i], arr[i + 1], arr[i + 2]).applyMatrix4(m);
+    arr[i] = tmpV.x; arr[i + 1] = tmpV.y; arr[i + 2] = tmpV.z;
+  }
+  return arr;
+}
+
 let material: ShaderMaterial | null = null;
 let texUrl = "";
 let texRequested = false;
@@ -226,28 +345,19 @@ export const terrain: Chapter = {
       }
       delay[i] = Math.min(1, ((year - y0) / (y1 - y0)) * 0.95 + ctx.seed[i] * 0.05); // 依年份先後落下
     }
-    return { positions, colors, alpha, delay, size: Math.max(2.2, chartPointSize(ctx) * 0.9), jitter: 0.015, blend: "normal" };
-  },
-
-  camera(ctx) {
-    const tv = Math.tan((FOV * Math.PI) / 360);
-    if (ctx.portrait) {
-      // 直向：島嶼直立，鏡頭從南方上空俯看；整座島放進文字卡浮上來之前的上方空間（頁首下方到約 60% 高）
-      const el = (62 * Math.PI) / 180, top = 0.08, bottom = 0.6;
-      const D = (LENGTH * Math.sin(el) + 5) / ((bottom - top) * 2 * tv);
-      const tz = ((0.5 - (top + bottom) / 2) * 2 * D * tv) / Math.sin(el); // 鏡頭看向島嶼南方一點，島嶼就落在畫面上半部
-      return { pos: [0, D * Math.sin(el), tz + D * Math.cos(el)], target: [0, 0, tz] };
+    const layout: Layout = { positions, colors, alpha, delay, size: Math.max(2.2, chartPointSize(ctx) * 0.9), jitter: 0.015, blend: "normal" };
+    const rv = ctx.rng(11), col = new Color();
+    // 進場：光點先沿等高線畫出平面地圖（海岸先、山頂後），接著山脈升起、光點收攏成年輪（見檔案開頭）。
+    // 轉場途中光點畫在地形上面（overlay），山脈隆起時還在平地上的光點才不會被擋住。
+    const { pos: ct, order } = contourPoints(ctx, a, positions);
+    const gc = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      col.copy(raw("#7CF5B4")).lerp(raw("#C9FFE4"), order[i] < 0.35 ? 0.5 : rv() * 0.3); // 海岸線亮一點
+      gc.set([col.r, col.g, col.b], i * 3);
     }
-    // 橫向：鏡頭在臺灣海峽上空往東看（畫面右方＝南方），左側留給文字，島嶼整個放進右側
-    const th = tv * (ctx.W / ctx.H);
-    const textFrac = Math.min(0.42, 500 / ctx.W); // 左側文字欄約 500px
-    const avail = 1 - textFrac - 0.03;
-    const span = LENGTH + 4; // 南北長度＋兩端光圈
-    const D = span / (2 * avail * th);
-    const centerFrac = textFrac + avail / 2;
-    const tz = -(centerFrac - 0.5) * 2 * D * th; // 鏡頭看向島嶼北方一點，島嶼就落在畫面右側
-    const tx = 1.2;
-    return { pos: [tx - D * Math.cos(ELEVATION), D * Math.sin(ELEVATION), tz], target: [tx, 0, tz] };
+    layout.viaIn = { positions: toView(ctx, ct), colors: gc, jitter: 0.01, order1: order, spread: [0.6, 0.3], overlay: true };
+    toView(ctx, positions);
+    return layout;
   },
 
   labels(ctx) {
@@ -258,7 +368,7 @@ export const terrain: Chapter = {
       // 手機畫面小：只寫一行，避免標籤蓋住光圈
       text: ctx.portrait ? `${c.city} ${c.years.length} 屆` : `${c.city}・${c.years.length} 屆\n${c.n.toLocaleString()} 篇`,
       cls: "venue",
-      at: ctx.portrait ? [c.x, c.y + 0.1, c.z - c.r - 0.1] : [c.x + c.r + 0.1, c.y + 0.1, c.z],
+      at: (ctx.portrait ? tmpV.set(c.x, c.y + 0.1, c.z - c.r - 0.1) : tmpV.set(c.x + c.r + 0.1, c.y + 0.1, c.z)).applyMatrix4(view(ctx)).toArray(),
     }));
   },
 
@@ -274,6 +384,7 @@ export const terrain: Chapter = {
   attach(scene: Scene, ctx) {
     const a = ctx.assets.terrain as TerrainAssets;
     const { L, W, yScale } = dims(a.meta);
+    SINK_DEPTH = a.meta.maxElevation * yScale + 0.05; // 沉到最高峰也沒入海面
     const { w, h } = a.meta.mesh;
     const pos = new Float32Array(w * h * 3);
     const uv = new Float32Array(w * h * 2);
@@ -303,18 +414,20 @@ export const terrain: Chapter = {
         uTex: { value: null as Texture | null }, uOpacity: { value: 0 },
         uLow: { value: vec("#163a30") }, uHigh: { value: vec("#55856d") },
         uRidge: { value: vec("#7CF5B4") },
+        uLift: { value: 1 }, uSink: { value: 0 }, uFill: { value: 1 }, uSea: { value: 0 }, uLine: { value: 0 }, uLineCol: { value: vec("#5E9E7E") },
       },
     });
-    texUrl = `${a.base}story/terrain-tex.webp`; // 貼圖（約 570 KB）等接近本章時才載入
+    texUrl = `${a.base}story/terrain-tex.webp`; // 貼圖（約 570 KB）在第一章就先載入，進場時不會突然冒出來
     mesh = new Mesh(geo, material);
+    mesh.matrixAutoUpdate = false; // 位置由 view() 決定（見 update）
     mesh.visible = false;
     mesh.renderOrder = 1;
     scene.add(mesh);
   },
 
-  update(presence, _t, ctx) {
+  update(_presence, _time, ctx, rel) {
     if (!material || !mesh) return;
-    if (presence > 0 && !texRequested) {
+    if (rel > -1.8 && !texRequested) {
       texRequested = true;
       new TextureLoader().load(texUrl, (tex) => {
         tex.flipY = true;
@@ -322,8 +435,23 @@ export const terrain: Chapter = {
         ctx.assets.wake?.(); // 動畫閒置停止時，貼圖載入後要再畫一次
       });
     }
-    const o = Math.min(1, presence * 1.6);
-    material.uniforms.uOpacity.value = o;
-    mesh.visible = o > 0.01 && material.uniforms.uTex.value !== null;
+    const U = material.uniforms;
+    let o = 0, lift = 1, fill = 1, sink = 0, line = 0;
+    if (rel > -1 && rel <= 0) {
+      // 進場：光點畫好等高線後（前半段），地形從平地隆起、同時浮現
+      const e = rel + 1;
+      o = 1; lift = ramp(e, 0.5, 0.95); fill = ramp(e, 0.5, 0.85);
+    } else if (rel > 0 && rel < 1) {
+      // 離場：先褪成線稿，再整座往下沉（海岸先被淹沒、山頂最後）
+      o = 1; line = ramp(rel, 0, 0.3); sink = ramp(rel, 0.3, 0.75);
+    }
+    if (mesh.userData.view !== view(ctx)) {
+      mesh.userData.view = view(ctx);
+      mesh.matrix.copy(view(ctx));
+      mesh.matrixWorldNeedsUpdate = true;
+    }
+    U.uSink.value = sink * SINK_DEPTH;
+    U.uOpacity.value = o; U.uLift.value = Math.max(0.001, lift); U.uFill.value = fill; U.uSea.value = sink > 0 ? 1 : 0; U.uLine.value = line;
+    mesh.visible = o > 0.01 && sink < 0.999 && U.uTex.value !== null;
   },
 };

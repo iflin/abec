@@ -21,6 +21,8 @@ const nodeRadius = (ctx: Ctx, count: number) => {
   return Math.min(a.rx, a.ry) * 0.036 * Math.sqrt(count / 10);
 };
 
+const ramp = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 let lines: LineSegments | null = null;
 let lineMat: LineBasicMaterial | null = null;
 
@@ -55,7 +57,8 @@ export const people: Chapter = {
       // 發表最多的 12 位用琥珀色，其他用螢光綠
       colors.set(top.has(k) ? [1.0, 0.71, 0.278] : [0.486, 0.961, 0.706], i * 3);
     }
-    return { positions, colors, alpha, size: chartPointSize(ctx) * 0.95, jitter: 0.03 };
+    // 光點在 mix 0.72 就到位，剩下的捲動留給關係線浮現（見 update）
+    return { positions, colors, alpha, size: chartPointSize(ctx) * 0.95, jitter: 0.03, end: 0.72 };
   },
   labels(ctx) {
     const nodes = ctx.data.net.nodes.map((nd, k) => ({ nd, k })).sort((a, b) => b.nd.count - a.nd.count)
@@ -88,11 +91,11 @@ export const people: Chapter = {
     scene.add(lines);
     placeLines(ctx);
   },
-  update(presence, _t, ctx) {
+  update(presence, _t, ctx, rel) {
     if (!lines || !lineMat) return;
     if (lines.userData.key !== `${ctx.W}x${ctx.H}`) placeLines(ctx);
-    // 連線在粒子聚攏後才浮現
-    const o = Math.max(0, (presence - 0.55) / 0.45) * 0.5;
+    // 關係線等光點完成分布（進場 mix 0.72，見 layout 的 end）之後才浮現；離場時先淡出
+    const o = (rel <= 0 ? ramp(rel + 1, 0.76, 0.96) : Math.max(0, (presence - 0.55) / 0.45)) * 0.5;
     lineMat.opacity = o;
     lines.visible = o > 0.01;
   },

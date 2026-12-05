@@ -5,7 +5,7 @@
 // 所以章節數量不受著色器限制（取代原本寫死 A→B→C 三組屬性的做法）。
 import {
   AdditiveBlending, NormalBlending, BufferAttribute, BufferGeometry, PerspectiveCamera, Points, Scene,
-  ShaderMaterial, Vector3, WebGLRenderer,
+  ShaderMaterial, Vector2, Vector3, WebGLRenderer,
 } from "three";
 
 export type TaxonSummary = { key: string; name: string; count: number; top: string[] };
@@ -36,6 +36,27 @@ export type Layout = {
   delay?: Float32Array;
   /** 混色方式：預設疊加（發光感）；有地形等實體背景時用一般混色，顏色才不會過曝。 */
   blend?: "additive" | "normal";
+  /** 進入這個排列時，粒子先到中途排列再到這裡（前半段 from→via、後半段 via→to）。 */
+  viaIn?: Via;
+  /** 離開這個排列到下一章時的中途排列（下一章沒有 viaIn 時才用）。 */
+  viaOut?: Via;
+  /** 進入這個排列時，粒子延後到 mix 到達這個值才開始移動（沒有中途排列時）。 */
+  start?: number;
+  /** 進入這個排列時，粒子在 mix 到達這個值時全部到位（沒有中途排列時，預設 1）；之後留給這一章自己的物件（例如關係線）出場。 */
+  end?: number;
+  /** 進入／離開這一章時，鏡頭只在 mix 的這段區間內移動（預設 [0, 1]）。 */
+  camIn?: [number, number];
+  camOut?: [number, number];
+};
+/** 中途排列：位置必填，顏色、亮度省略時沿用目標排列；jitter 是中途額外的晃動幅度。 */
+export type Via = {
+  positions: Float32Array; colors?: Float32Array; alpha?: Float32Array; jitter?: number;
+  /** 前半段（到中途排列）與後半段（離開中途排列）各粒子的先後（0–1）；未指定時前半段隨機、後半段依目標排列的 delay。 */
+  order1?: Float32Array; order2?: Float32Array;
+  /** 先後拉開的幅度（佔各半段的比例，預設 [0.3, 0.4]）；越大越像依序畫出來，單顆粒子移動得越快。 */
+  spread?: [number, number];
+  /** 轉場途中光點畫在所有物件上面（不被地形遮住，例如山脈隆起時還躺在平地上的光點）。 */
+  overlay?: boolean;
 };
 
 /** 滑鼠提示：文字與點擊後前往的網址。 */
@@ -69,7 +90,8 @@ export interface Chapter {
   labels?(ctx: Ctx): LabelAnchor[];
   /** 章節自己的 3D 物件（地形、連線等）；progress：0 = 完全不在、1 = 完全在這一章。 */
   attach?(scene: Scene, ctx: Ctx): void;
-  update?(presence: number, time: number, ctx: Ctx): void;
+  /** rel = 目前章節位置 − 本章序號：−1→0 是進場，0→1 是離場。 */
+  update?(presence: number, time: number, ctx: Ctx, rel: number): void;
   /** 滑過粒子時的提示；省略時顯示該篇題目。 */
   tip?(i: number, ctx: Ctx): Tip | null;
 }
@@ -95,6 +117,16 @@ const vertex = /* glsl */ `
   attribute float aSeed;
   attribute float aDelay;
   attribute float aIndex;
+  attribute vec3 pVia;
+  attribute vec3 cVia;
+  attribute float aVia;
+  attribute vec2 aViaOrd;
+  uniform float uHasVia;
+  uniform vec2 uViaOrd;
+  uniform vec2 uViaSpread;
+  uniform float uViaJitter;
+  uniform float uStart;
+  uniform float uEnd;
   uniform float uMix;
   uniform float uTime;
   uniform float uSizeFrom;
@@ -107,9 +139,26 @@ const vertex = /* glsl */ `
   varying float vAlpha;
   float ease(float x) { return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0; }
   void main() {
-    float m = ease(clamp((uMix - aDelay * 0.4) / 0.6, 0.0, 1.0));
-    vec3 p = mix(pFrom, pTo, m);
-    float amp = mix(uJitterFrom, uJitterTo, m);
+    float m, al, amp;
+    vec3 p, col;
+    if (uHasVia > 0.5) {
+      // 兩段式：前半段到中途排列（隨機先後），後半段到目標排列（依 aDelay 先後）
+      float o1 = mix(aSeed, aViaOrd.x, uViaOrd.x), o2 = mix(aDelay, aViaOrd.y, uViaOrd.y);
+      float s1 = uViaSpread.x * 0.5, s2 = uViaSpread.y * 0.5;
+      float t1 = ease(clamp((uMix - o1 * s1) / (0.5 - s1), 0.0, 1.0));
+      float t2 = ease(clamp((uMix - 0.5 - o2 * s2) / (0.5 - s2), 0.0, 1.0));
+      p = mix(mix(pFrom, pVia, t1), pTo, t2);
+      col = mix(mix(cFrom, cVia, t1), cTo, t2);
+      al = mix(mix(aFrom, aVia, t1), aTo, t2);
+      m = t2;
+      amp = mix(uJitterFrom, uJitterTo, m) + uViaJitter * t1 * (1.0 - t2);
+    } else {
+      m = ease(clamp((clamp((uMix - uStart) / (uEnd - uStart), 0.0, 1.0) - aDelay * 0.4) / 0.6, 0.0, 1.0));
+      p = mix(pFrom, pTo, m);
+      col = mix(cFrom, cTo, m);
+      al = mix(aFrom, aTo, m);
+      amp = mix(uJitterFrom, uJitterTo, m);
+    }
     p += amp * vec3(sin(uTime * 0.25 + aSeed * 40.0), cos(uTime * 0.2 + aSeed * 31.0), sin(uTime * 0.15 + aSeed * 17.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
@@ -117,8 +166,8 @@ const vertex = /* glsl */ `
     float twinkle = 0.75 + 0.25 * sin(uTime * 1.3 + aSeed * 60.0);
     float size = mix(uSizeFrom, uSizeTo, m);
     gl_PointSize = size * uPR * (1.0 + hov * 1.6) * (${CAM_Z.toFixed(1)} / max(-mv.z, 1.0));
-    vColor = mix(mix(cFrom, cTo, m), vec3(1.0), hov * 0.7);
-    vAlpha = mix(aFrom, aTo, m) * mix(twinkle, 1.0, clamp(1.0 - amp, 0.0, 1.0)) * clamp(1.0 - (-mv.z - 60.0) / 90.0, 0.15, 1.0);
+    vColor = mix(col, vec3(1.0), hov * 0.7);
+    vAlpha = al * mix(twinkle, 1.0, clamp(1.0 - amp, 0.0, 1.0)) * clamp(1.0 - (-mv.z - 60.0) / 90.0, 0.15, 1.0);
   }
 `;
 const fragment = /* glsl */ `
@@ -171,6 +220,7 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   const attr = (n: number, size: number) => new BufferAttribute(new Float32Array(n * size), size);
   const A = {
     pFrom: attr(N, 3), pTo: attr(N, 3), cFrom: attr(N, 3), cTo: attr(N, 3), aFrom: attr(N, 1), aTo: attr(N, 1),
+    pVia: attr(N, 3), cVia: attr(N, 3), aVia: attr(N, 1), aViaOrd: attr(N, 2),
   };
   for (const [k, v] of Object.entries(A)) geo.setAttribute(k, v);
   geo.setAttribute("position", A.pFrom);
@@ -182,6 +232,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   const uniforms = {
     uMix: { value: 0 }, uTime: { value: 0 }, uPR: { value: 1 }, uHover: { value: -1 }, uFade: { value: 1 },
     uSizeFrom: { value: 4 }, uSizeTo: { value: 4 }, uJitterFrom: { value: 1 }, uJitterTo: { value: 1 },
+    uHasVia: { value: 0 }, uViaJitter: { value: 0 }, uStart: { value: 0 }, uEnd: { value: 1 },
+    uViaOrd: { value: new Vector2(0, 0) }, uViaSpread: { value: new Vector2(0.3, 0.4) },
   };
   const mat = new ShaderMaterial({
     vertexShader: vertex, fragmentShader: fragment, uniforms,
@@ -198,6 +250,8 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   let anchors: LabelAnchor[][] = [];
   let loadedPair = [-1, -1];
   let attached = false;
+  let via: Via | null = null;
+  let camSpan: [number, number] = [0, 1];
 
   function computeAll() {
     ctx.visH = 2 * CAM_Z * Math.tan((FOV * Math.PI) / 360);
@@ -220,6 +274,21 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     (A.aFrom.array as Float32Array).set(la.alpha ?? ones);
     (A.aTo.array as Float32Array).set(lb.alpha ?? ones);
     (delay.array as Float32Array).set(lb.delay ?? seed);
+    via = lb.viaIn ?? la.viaOut ?? null;
+    if (via) {
+      (A.pVia.array as Float32Array).set(via.positions);
+      (A.cVia.array as Float32Array).set(via.colors ?? lb.colors ?? baseColor);
+      (A.aVia.array as Float32Array).set(via.alpha ?? lb.alpha ?? ones);
+      const ord = A.aViaOrd.array as Float32Array;
+      for (let i = 0; i < N; i++) { ord[i * 2] = via.order1?.[i] ?? 0; ord[i * 2 + 1] = via.order2?.[i] ?? 0; }
+    }
+    uniforms.uHasVia.value = via ? 1 : 0;
+    uniforms.uViaJitter.value = via?.jitter ?? 0;
+    uniforms.uViaOrd.value.set(via?.order1 ? 1 : 0, via?.order2 ? 1 : 0);
+    uniforms.uViaSpread.value.set(...(via?.spread ?? [0.3, 0.4]));
+    uniforms.uStart.value = via ? 0 : lb.start ?? 0;
+    uniforms.uEnd.value = via ? 1 : lb.end ?? 1;
+    camSpan = lb.camIn ?? la.camOut ?? [0, 1];
     delay.needsUpdate = true;
     for (const v of Object.values(A)) v.needsUpdate = true;
     uniforms.uSizeFrom.value = la.size; uniforms.uSizeTo.value = lb.size;
@@ -259,13 +328,14 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     const { k, next, mix } = pair();
     loadPair(k, next);
     uniforms.uMix.value = mix;
+    mat.depthTest = !(via?.overlay && mix > 0.001 && mix < 0.999);
     uniforms.uTime.value = time;
     uniforms.uHover.value = hover;
     uniforms.uFade.value = fade;
     const blend = layouts[Math.round(pos)]?.blend === "normal" ? NormalBlending : AdditiveBlending;
     if (mat.blending !== blend) { mat.blending = blend; mat.needsUpdate = true; }
     // 鏡頭：兩章姿勢之間平滑插值，加上一點滑鼠視差
-    const e = smooth(mix);
+    const e = smooth((mix - camSpan[0]) / (camSpan[1] - camSpan[0]));
     tmpA.set(...poses[k].pos).lerp(tmpB.set(...poses[next].pos), e);
     const par = 1.6 * (1 - Math.min(1, Math.abs(pos - Math.round(pos)) * 4)) * (k === 0 && mix < 0.5 ? 1 : 0.35);
     tmpA.x += mx * par; tmpA.y += -my * par;
@@ -277,7 +347,7 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
     camera.position.copy(camPos);
     camera.lookAt(camTarget);
     // 各章自己的物件
-    chapters.forEach((c, i) => c.update?.(Math.max(0, 1 - Math.abs(pos - i)), time, ctx));
+    chapters.forEach((c, i) => c.update?.(Math.max(0, 1 - Math.abs(pos - i)), time, ctx, pos - i));
     renderer.render(scene, camera);
   }
 
@@ -285,14 +355,24 @@ export function createEngine(canvas: HTMLCanvasElement, data: StoryData, chapter
   function currentPos(i: number, out: Vector3) {
     const { k, next, mix } = pair();
     const la = layouts[k], lb = layouts[next];
-    const m = ease(clamp01((mix - (lb.delay ?? seed)[i] * 0.4) / 0.6));
-    const amp = la.jitter + (lb.jitter - la.jitter) * m;
-    const t = uniforms.uTime.value, sd = seed[i];
-    out.set(
-      la.positions[i * 3] + (lb.positions[i * 3] - la.positions[i * 3]) * m + amp * Math.sin(t * 0.25 + sd * 40),
-      la.positions[i * 3 + 1] + (lb.positions[i * 3 + 1] - la.positions[i * 3 + 1]) * m + amp * Math.cos(t * 0.2 + sd * 31),
-      la.positions[i * 3 + 2] + (lb.positions[i * 3 + 2] - la.positions[i * 3 + 2]) * m + amp * Math.sin(t * 0.15 + sd * 17),
-    );
+    const t = uniforms.uTime.value, sd = seed[i], dl = (lb.delay ?? seed)[i];
+    const P = (arr: Float32Array, j: number) => arr[i * 3 + j];
+    let amp: number;
+    const xyz = [0, 1, 2].map((j) => {
+      if (via) {
+        const [s1, s2] = (via.spread ?? [0.3, 0.4]).map((v) => v * 0.5);
+        const o1 = via.order1?.[i] ?? sd, o2 = via.order2?.[i] ?? dl;
+        const t1 = ease(clamp01((mix - o1 * s1) / (0.5 - s1))), t2 = ease(clamp01((mix - 0.5 - o2 * s2) / (0.5 - s2)));
+        amp = la.jitter + (lb.jitter - la.jitter) * t2 + (via.jitter ?? 0) * t1 * (1 - t2);
+        const a = P(la.positions, j) + (P(via.positions, j) - P(la.positions, j)) * t1;
+        return a + (P(lb.positions, j) - a) * t2;
+      }
+      const st = via ? 0 : lb.start ?? 0, en = via ? 1 : lb.end ?? 1;
+      const m = ease(clamp01((clamp01((mix - st) / (en - st)) - dl * 0.4) / 0.6));
+      amp = la.jitter + (lb.jitter - la.jitter) * m;
+      return P(la.positions, j) + (P(lb.positions, j) - P(la.positions, j)) * m;
+    });
+    out.set(xyz[0] + amp! * Math.sin(t * 0.25 + sd * 40), xyz[1] + amp! * Math.cos(t * 0.2 + sd * 31), xyz[2] + amp! * Math.sin(t * 0.15 + sd * 17));
     return out;
   }
 
