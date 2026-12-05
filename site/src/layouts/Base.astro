@@ -3,7 +3,7 @@ import "../styles/global.css";
 import SearchPalette from "../components/SearchPalette.astro";
 import { withBase } from "../lib/data";
 import { OG_DEFAULT } from "../lib/og";
-import { SITE_GROUPS } from "../lib/sitemap";
+import { SITE_GROUPS, locate } from "../lib/sitemap";
 import SiteTree from "../components/nav/SiteTree.astro";
 import SiteCompass from "../components/nav/SiteCompass.astro";
 import { readFileSync } from "node:fs";
@@ -33,8 +33,11 @@ const monoFont = (() => {
     return css.match(/'ABEC Mono'[^}]*url\(([^)]+)\)/)?.[1] ?? "";
   } catch { return ""; }
 })();
-// 導覽：電腦版是左側的親緣樹（SiteTree），手機與平板是右下角的羅盤（SiteCompass）；兩者都依網址標出所在位置
+// 導覽：電腦版是左側的親緣樹（SiteTree），手機與平板是右下角的羅盤（SiteCompass）；兩者都依網址標出所在位置。
+// 沒有頁首：站名、搜尋與亮暗切換都收進親緣樹與羅盤；內頁標題上方另有一行「站名／頁名」（crumb）。
 const rel = Astro.url.pathname.slice(import.meta.env.BASE_URL.length).replace(/^\//, "");
+const here = locate(rel);
+const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === here.href)?.label : undefined;
 ---
 <!doctype html>
 <html lang="zh-TW">
@@ -75,21 +78,13 @@ const rel = Astro.url.pathname.slice(import.meta.env.BASE_URL.length).replace(/^
   </head>
   <body class={bodyClass}>
     <a class="sr-only" href="#main">跳到主要內容</a>
-    <header class="site-header" style="view-transition-name: site-header">
-      <div class="wrap">
-        <a class="brand" href={withBase("")}>動行研究資料庫</a>
-        <button class="icon-btn search-btn" type="button" data-open-search aria-label="搜尋（快捷鍵 Ctrl K）">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span class="label">搜尋</span><kbd>⌘K</kbd>
-        </button>
-        <button class="icon-btn" type="button" id="theme-toggle" aria-label="切換為亮色模式" aria-pressed="true">
-          <svg class="sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-          <svg class="moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        </button>
-      </div>
-    </header>
     <SiteTree rel={rel} />
     <main id="main">
+      {rel !== "" && (
+        <nav class="wrap crumb mono" aria-label="所在位置">
+          <a href={withBase("")}>動行研究資料庫</a>{hereLabel && <><span aria-hidden="true">／</span><span>{hereLabel}</span></>}
+        </nav>
+      )}
       <slot />
     </main>
     <footer class="site-footer">
@@ -111,7 +106,7 @@ const rel = Astro.url.pathname.slice(import.meta.env.BASE_URL.length).replace(/^
     <SiteCompass rel={rel} />
     <SearchPalette />
     <script>
-      // 聯絡連結：點擊時才組出 email（見 components/Contact.astro）
+      // 聯絡連結：點選時才組出 email（見 components/Contact.astro）
       document.addEventListener("click", (e) => {
         const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.contact");
         if (!a) return;
@@ -119,19 +114,20 @@ const rel = Astro.url.pathname.slice(import.meta.env.BASE_URL.length).replace(/^
         const rev = (s: string) => [...s].reverse().join("");
         location.href = `mailto:${rev(a.dataset.u!)}@${rev(a.dataset.d!)}?subject=${encodeURIComponent(a.dataset.s!)}`;
       });
-      const btn = document.getElementById("theme-toggle");
+      // 亮暗切換（親緣樹與羅盤各有一顆，見 components/nav/ThemeToggle.astro）
+      const btns = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
       const isDark = () => document.documentElement.dataset.theme !== "light";
-      const syncTheme = () => {
-        btn?.setAttribute("aria-pressed", String(isDark()));
-        btn?.setAttribute("aria-label", isDark() ? "切換為亮色模式" : "切換為暗色模式");
-      };
+      const syncTheme = () => btns.forEach((b) => {
+        b.setAttribute("aria-pressed", String(isDark()));
+        b.setAttribute("aria-label", isDark() ? "切換為亮色模式" : "切換為暗色模式");
+      });
       syncTheme();
-      btn?.addEventListener("click", () => {
+      btns.forEach((b) => b.addEventListener("click", () => {
         const root = document.documentElement;
         root.dataset.theme = isDark() ? "light" : "dark";
         try { localStorage.setItem("cabe-theme", root.dataset.theme); } catch (e) {}
         syncTheme();
-      });
+      }));
     </script>
   </body>
 </html>

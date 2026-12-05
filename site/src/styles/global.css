@@ -1,5 +1,5 @@
 /* 設計規格：docs/DESIGN_SPEC.md
-   全站採首頁數據故事的「夜間森林」語彙（2026-12 統一）：預設暗色；亮色是同一套語彙的「破曉」配色（切換鈕）。
+   全站採首頁資料故事的「夜間森林」語彙（2026-12 統一）：預設暗色；亮色是同一套語彙的「破曉」配色（切換鈕）。
    保留標本館的田野筆記細節（打孔標籤卡、等高線、手繪底線），改用螢光綠／琥珀上色。
    注意：lib/explorer.ts 會讀這裡的顏色做混色，主要顏色請維持 6 位數 hex。 */
 
@@ -72,7 +72,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
 body {
   margin: 0;
   /* 夜空的微光：頁面頂端一抹極淡的螢光綠 */
@@ -148,13 +148,10 @@ p { margin: 0 0 1em; }
 /* 小標：故事區的等寬螢光綠 kicker */
 .eyebrow { font-family: var(--mono); font-size: .74rem; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
 
-/* 頂部導覽 */
-.site-header {
-  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20;
-  background: color-mix(in oklab, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-}
-.site-header .wrap { display: flex; align-items: center; gap: 16px; min-height: 56px; }
-.brand { font-family: var(--display); font-weight: 900; letter-spacing: .02em; text-decoration: none; font-size: 1.05rem; margin-right: auto; white-space: nowrap; }
+/* 沒有頁首：導覽見 components/nav/（電腦版親緣樹側欄、手機羅盤）。內頁標題上方的「站名／頁名」： */
+.crumb { display: flex; flex-wrap: wrap; gap: 0 6px; padding-top: 22px; margin-bottom: 4px; font-size: .74rem; letter-spacing: .08em; color: var(--text-2); }
+.crumb a { color: var(--accent); text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
 .icon-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
@@ -162,17 +159,13 @@ p { margin: 0 0 1em; }
 }
 .icon-btn:hover { color: var(--text); border-color: var(--accent); }
 /* 主題切換鈕：暗色時顯示太陽（切到破曉），亮色時顯示月亮 */
-#theme-toggle .moon, :root[data-theme="light"] #theme-toggle .sun { display: none; }
-:root[data-theme="light"] #theme-toggle .moon { display: block; }
+.theme-toggle .moon, :root[data-theme="light"] .theme-toggle .sun, .theme-toggle .to-dark, :root[data-theme="light"] .theme-toggle .to-light { display: none; }
+:root[data-theme="light"] .theme-toggle .moon { display: block; }
+:root[data-theme="light"] .theme-toggle .to-dark { display: inline; }
 kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
-/* 導覽本體見 components/nav/（電腦版親緣樹側欄、手機羅盤）；頁首只留站名、搜尋與亮暗切換 */
 .footer-map h2 { font-family: var(--mono); font-size: .72rem; font-weight: 400; letter-spacing: .12em; color: var(--accent); margin: 8px 0 4px; }
 .footer-map ul { list-style: none; padding: 0; margin: 0; }
-/* 電腦版：頁首撐滿寬度，站名對齊左側的親緣樹 */
-@media (min-width: 1101px) { .site-header .wrap { max-width: none; padding: 0 20px; } }
 @media (max-width: 720px) {
-  .site-header .wrap { gap: 6px; }
-  .search-btn .label, .search-btn kbd { display: none; }
   .icon-btn { height: 44px; min-width: 44px; justify-content: center; }
 }
 

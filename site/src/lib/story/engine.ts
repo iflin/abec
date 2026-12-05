@@ -59,7 +59,7 @@ export type Via = {
   overlay?: boolean;
 };
 
-/** 滑鼠提示：文字與點擊後前往的網址。 */
+/** 滑鼠提示：文字與點選後前往的網址。 */
 export type Tip = { kicker: string; text: string; href: string };
 
 export type CameraPose = { pos: [number, number, number]; target: [number, number, number] };

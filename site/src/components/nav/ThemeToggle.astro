@@ -1,0 +1,10 @@
+---
+// 亮暗切換鈕（夜林 ⇄ 破曉）：放在電腦版親緣樹底部與手機羅盤上方。點選的處理在 layouts/Base.astro（所有 [data-theme-toggle] 共用）。
+interface Props { class?: string; label?: boolean }
+const { class: cls, label = false } = Astro.props;
+---
+<button class:list={["theme-toggle", cls]} type="button" data-theme-toggle aria-label="切換為亮色模式" aria-pressed="true">
+  <svg class="sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+  <svg class="moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  {label && <span class="tt-t"><span class="to-light">切換到破曉</span><span class="to-dark">切換到夜林</span></span>}
+</button>

@@ -1,4 +1,4 @@
-// 第 3 章：誰在研究——粒子收攏成研究者合作網絡。
+// 第 3 章：誰在研究——粒子收攏成研究者合作網路。
 // 節點：發表 10 篇以上的研究者，由他的發表粒子聚成（面積＝篇數）；連線：共同發表 2 篇以上。
 // 每篇發表歸給作者中發表數最多的節點；不屬於任何節點的發表淡化成背景星塵。
 // 研究者姓名經過第一版合併（pipeline/abec/people.py），同一人仍可能分成兩個節點。
@@ -7,7 +7,7 @@ import type { Chapter, Ctx, LabelAnchor, Tip } from "../engine";
 import { chartPointSize } from "./growth";
 
 function area(ctx: Ctx) {
-  // 橫向：網絡放右側；直向：放下方
+  // 橫向：網路放右側；直向：放下方
   return ctx.portrait
     ? { cx: 0, cy: -ctx.visH * 0.1, rx: ctx.visW * 0.46, ry: ctx.visH * 0.32 }
     : { cx: ctx.visW * 0.17, cy: -ctx.visH * 0.02, rx: ctx.visW * 0.3, ry: ctx.visH * 0.42 };

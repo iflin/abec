@@ -1,5 +1,5 @@
 ---
-// 研究單位總覽：機構合作網絡、依類型分組的機構卡片。
+// 研究單位總覽：機構合作網路、依類型分組的機構卡片。
 import Base from "../../layouts/Base.astro";
 import { presentations, withBase } from "../../lib/data";
 import { institutions, INST_TYPES, INST_PAGE_MIN, instNetwork, shortName } from "../../lib/institutions";
@@ -63,7 +63,7 @@ for (const d of [...net.nodes].sort((a, b) => b.count - a.count)) {
 }
 const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政府機關: "g", 博物館與動物園: "m", 民間團體: "ng", 企業: "c", 中小學: "s", 其他: "o" };
 ---
-<Base title="研究單位" description="臺灣動物行為暨生態研討會歷屆發表的研究單位：大學、研究機構、政府機關、博物館、民間團體，以及機構之間的合作網絡。">
+<Base title="研究單位" description="臺灣動物行為暨生態研討會歷屆發表的研究單位：大學、研究機構、政府機關、博物館、民間團體，以及機構之間的合作網路。">
   <div class="wrap">
     <header class="head measure">
       <p class="eyebrow">INSTITUTIONS</p>
@@ -75,7 +75,7 @@ const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政
       <h2 id="h-net" class="hand">誰和誰一起做研究</h2>
       <p class="muted measure">發表最多的 {net.nodes.length} 個機構。圓圈大小代表發表篇數，線越粗代表共同發表越多（4 篇以上才畫線）。</p>
       <figure class="net">
-        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="機構合作網絡">
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="機構合作網路">
           {net.edges.map(([i, j, w]) => (
             <line class="e" x1={at.get(net.nodes[i])!.x} y1={at.get(net.nodes[i])!.y} x2={at.get(net.nodes[j])!.x} y2={at.get(net.nodes[j])!.y}
               stroke-width={0.6 + (w / wMax) * 6} opacity={0.25 + (w / wMax) * 0.5}><title>{`${net.nodes[i].name} × ${net.nodes[j].name}：${w} 篇`}</title></line>

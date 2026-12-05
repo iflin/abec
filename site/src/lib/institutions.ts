@@ -1,4 +1,4 @@
-// 研究單位（pipeline/abec/institutions.py 產生的 data/institutions.json）、機構合作網絡、機構與研究者的關聯。只在建置時執行。
+// 研究單位（pipeline/abec/institutions.py 產生的 data/institutions.json）、機構合作網路、機構與研究者的關聯。只在建置時執行。
 import fs from "node:fs";
 import path from "node:path";
 import { presentations, type Presentation } from "./data";
@@ -79,7 +79,7 @@ export function instPeople(id: string): [string, string, number][] {
 }
 
 export type InstNetwork = { nodes: { id: string; name: string; type: string; count: number; x: number; y: number }[]; edges: Edge[] };
-/** 機構合作網絡：篇數前 NODE_N 名的機構（不含「國外機構」），共同發表 EDGE_MIN 篇以上連線 */
+/** 機構合作網路：篇數前 NODE_N 名的機構（不含「國外機構」），共同發表 EDGE_MIN 篇以上連線 */
 export function instNetwork(NODE_N = 45, EDGE_MIN = 4): InstNetwork {
   const top = institutions().filter((x) => x.type !== "國外").slice(0, NODE_N);
   const pick = new Set(top.map((x) => x.id));
@@ -98,7 +98,7 @@ export function instNetwork(NODE_N = 45, EDGE_MIN = 4): InstNetwork {
   return { nodes: nodes.map((d, i) => ({ id: d.id, name: d.name, type: d.type, count: d.count, x: x[i], y: y[i] })), edges };
 }
 
-/** 機構短名（網絡圖標籤用） */
+/** 機構短名（網路圖標籤用） */
 export const shortName = (name: string) =>
   name.replace(/（.*?）/g, "").replace(/^農業部(?!（)/, "").replace(/^國立/, "");
 

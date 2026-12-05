@@ -15,7 +15,7 @@ const years = [...new Set(presentations().map((p) => p.year))].sort((a, b) => a 
 const perYear = years.map((y) => papers.filter((p) => p.year === y).length);
 const maxY = Math.max(1, ...perYear);
 const REDLIST: Record<string, string> = { NCR: "嚴重瀕臨滅絕", NEN: "瀕臨滅絕", NVU: "易受害", NNT: "接近受脅", NLC: "暫無危機", NA: "不適用", RE: "區域滅絕" };
-const IUCN: Record<string, string> = { CR: "極危", EN: "瀕危", VU: "易危", NT: "近危", LC: "無危", DD: "數據缺乏" };
+const IUCN: Record<string, string> = { CR: "極危", EN: "瀕危", VU: "易危", NT: "近危", LC: "無危", DD: "資料缺乏" };
 const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
 ---
 <Base title={`${s.name}（${s.sci}）`} description={`${s.name}（${s.sci}）在臺灣動物行為暨生態研討會的 ${papers.length} 篇研究。`}>
@@ -27,6 +27,7 @@ const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
         <h1>{s.name}<SpeciesBadges s={s} /></h1>
         <p class="sci"><i>{s.sci}</i></p>
         <dl>
+          {s.taicol && <div><dt>名錄中文名</dt><dd>{s.taicol}</dd></div>}
           <div><dt>分類</dt><dd>{[s.cls, s.order, s.family].filter(Boolean).join(" › ")}</dd></div>
           <div><dt>研究篇數</dt><dd class="mono">{papers.length} 篇（{papers.at(-1)!.year}–{papers[0].year}）</dd></div>
           {s.protected && <div><dt>保育等級</dt><dd>{PROTECTED_LABEL[s.protected]}</dd></div>}

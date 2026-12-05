@@ -86,7 +86,7 @@ export const taxaClusters: Chapter = {
     const k = ctx.data.x[i];
     if (k < 0) return { kicker: `${OTHER_NAME}・${ctx.data.years[ctx.data.y[i]]}`, text: ctx.data.title[i], href: "" };
     const t = ctx.data.taxa[k];
-    // 點擊進入該分類群頁
+    // 點選進入該分類群頁
     return { kicker: `${t.name}・${t.count} 篇・點一下看全部`, text: ctx.data.title[i], href: `${ctx.assets.base}taxa/${t.key}/` };
   },
 };

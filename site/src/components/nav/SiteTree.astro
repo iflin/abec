@@ -1,8 +1,10 @@
 ---
 // 電腦版導覽：親緣樹側欄（寬度 1101px 以上）。根是資料庫，四個大枝是分組（lib/sitemap.ts），葉是頁面；
 // 從根到所在頁面的那條枝會亮起來。首頁收成一條樹幹（不遮住粒子故事），滑過或鍵盤聚焦才展開。
+// 沒有頁首：根就是站名（點了回首頁），根下方是搜尋，最底部是亮暗切換。
 // 手機與平板改用羅盤（SiteCompass.astro）。
 import { withBase } from "../../lib/data";
+import ThemeToggle from "./ThemeToggle.astro";
 import { SITE_GROUPS, locate } from "../../lib/sitemap";
 
 interface Props { rel: string }
@@ -12,9 +14,13 @@ const hereLabel = here ? `${SITE_GROUPS[here.group].title} › ${SITE_GROUPS[her
 <nav class="site-tree" id="site-tree" aria-label="網站導覽">
   <a class="nt-root" href={withBase("")}>
     <span class="nt-rootdot" aria-hidden="true"></span>
-    <span class="nt-rootname">動行資料庫</span>
+    <span class="nt-rootname">動行研究資料庫</span>
     <span class="nt-rootsub mono">ROOT・1986–2026</span>
   </a>
+  <button class="nt-search" type="button" data-open-search aria-label="搜尋（快捷鍵 Ctrl K）">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="nt-t">搜尋</span><kbd>⌘K</kbd>
+  </button>
   <ul class="nt-clade nt-l1">
     {SITE_GROUPS.map((g, gi) => (
       <li class:list={["nt-group", { on: here?.group === gi }]}>
@@ -30,6 +36,7 @@ const hereLabel = here ? `${SITE_GROUPS[here.group].title} › ${SITE_GROUPS[her
     ))}
   </ul>
   <p class="nt-where mono">現在位置　{hereLabel}</p>
+  <div class="nt-foot"><ThemeToggle class="nt-theme" label /></div>
 </nav>
 
 <style is:global>
@@ -38,7 +45,7 @@ const hereLabel = here ? `${SITE_GROUPS[here.group].title} › ${SITE_GROUPS[her
   @media (min-width: 1101px) {
     .site-tree {
       --nt-line: color-mix(in oklab, var(--text-2) 40%, var(--bg));
-      display: block; position: fixed; z-index: 15; left: 0; top: 57px; bottom: 0; width: var(--tree-w);
+      display: flex; flex-direction: column; position: fixed; z-index: 15; left: 0; top: 0; bottom: 0; width: var(--tree-w);
       overflow-y: auto; overscroll-behavior: contain; padding: 22px 18px 24px 20px; font-size: .92rem;
       border-right: 1px solid var(--line); background: color-mix(in oklab, var(--bg) 92%, transparent);
       -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -75,12 +82,27 @@ const hereLabel = here ? `${SITE_GROUPS[here.group].title} › ${SITE_GROUPS[her
   .nt-l2 a:hover::before { border-color: var(--accent); }
   .nt-l2 a[aria-current="page"] { color: var(--text); font-weight: 700; }
   .nt-l2 a[aria-current="page"]::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  /* 搜尋：根下方的膠囊；亮暗切換：側欄最底部 */
+  .nt-search, .nt-theme {
+    display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; flex: none;
+    border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--text-2);
+    font: inherit; font-size: .84rem; cursor: pointer; white-space: nowrap; transition: border-color .2s, color .2s, box-shadow .2s;
+  }
+  .nt-search { margin: 12px 0 18px; }
+  .nt-search kbd { margin-left: auto; }
+  .nt-search:hover, .nt-theme:hover { color: var(--text); border-color: var(--accent); box-shadow: var(--glow); }
+  .nt-search svg, .nt-theme svg { flex: none; }
+  .nt-foot { margin-top: auto; padding-top: 18px; }
+  .nt-theme { font-size: .76rem; }
   .nt-where { margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .66rem; letter-spacing: .06em; color: var(--text-2); }
 
   /* 首頁：收成一條樹幹，只露出根與四個分枝節點；滑過或鍵盤聚焦時展開成覆蓋層 */
   @media (min-width: 1101px) {
     body.home .site-tree { width: 56px; overflow: hidden; transition: width .3s ease, box-shadow .3s; }
     body.home .site-tree :is(.nt-rootname, .nt-rootsub, .nt-where) { opacity: 0; transition: opacity .2s; }
+    /* 收合時搜尋與亮暗切換縮成圓鈕，對齊樹幹 */
+    body.home .site-tree:not(:hover, :focus-within) :is(.nt-search, .nt-theme) { width: 32px; height: 32px; padding: 0; justify-content: center; margin-left: -10px; }
+    body.home .site-tree:not(:hover, :focus-within) :is(.nt-t, .nt-search kbd, .tt-t) { display: none; }
     body.home .site-tree .nt-l2 { display: none; }
     body.home .site-tree .nt-node { font-size: 0; }
     body.home .site-tree .nt-l1 > li { padding: 14px 0; }

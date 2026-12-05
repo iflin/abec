@@ -12,8 +12,8 @@ const { paper } = Astro.props;
   <form id="rf-form" method="dialog" novalidate>
     <h2 id="rf-h">回報錯誤</h2>
     <p class="rf-tip">找到錯字或資料錯誤，填寫後送出即可。不需要留下姓名或聯絡方式。</p>
-    <label>有錯的字句<textarea name="original" rows="2" maxlength="500" placeholder="例：台灣彌猴"></textarea></label>
-    <label>應為<textarea name="correction" rows="2" maxlength="500" placeholder="例：台灣獼猴"></textarea></label>
+    <label>有錯的字句<textarea name="original" rows="2" maxlength="500" placeholder="例：臺灣彌猴"></textarea></label>
+    <label>應為<textarea name="correction" rows="2" maxlength="500" placeholder="例：臺灣獼猴"></textarea></label>
     <label>補充說明（選填）<textarea name="note" rows="2" maxlength="1000"></textarea></label>
     <label class="rf-hp" aria-hidden="true">網站<input name="website" tabindex="-1" autocomplete="off" /></label>
     <p class="rf-msg" id="rf-msg" role="alert"></p>

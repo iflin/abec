@@ -1,8 +1,9 @@
 ---
 // 手機與平板導覽：野外羅盤（寬度 1100px 以下；電腦版改用 SiteTree.astro 的親緣樹側欄）。
 // 右下角一顆羅盤按鈕，指針指向所在的分組。點開後是一面羅盤：北＝查資料、東＝人與地方、南＝故事與數字、西＝關於；
-// 中心是搜尋。滑過或聚焦某個方位時，指針會轉過去。
+// 中心是搜尋。滑過或聚焦某個方位時，指針會轉過去。羅盤上方一列是站名（回首頁）、亮暗切換與關閉（沒有頁首）。
 import { withBase } from "../../lib/data";
+import ThemeToggle from "./ThemeToggle.astro";
 import { SITE_GROUPS, locate } from "../../lib/sitemap";
 
 interface Props { rel: string }
@@ -45,7 +46,11 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
       <span class="mono">搜尋</span>
     </button>
   </div>
-  <form method="dialog"><button class="cp-x" aria-label="關閉羅盤">Esc</button></form>
+  <div class="cp-top">
+    <a class="cp-brand" href={withBase("")}>動行研究資料庫</a>
+    <ThemeToggle class="cp-tool" />
+    <form method="dialog"><button class="cp-tool cp-x" aria-label="關閉羅盤">Esc</button></form>
+  </div>
 </dialog>
 
 <style is:global>
@@ -108,7 +113,10 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
   }
   .cp-hub span { font-size: .56rem; letter-spacing: .12em; color: var(--accent); }
   .cp-hub:hover { box-shadow: var(--glow); }
-  .cp-x { position: absolute; right: 0; top: -38px; height: 30px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: .72rem var(--mono); cursor: pointer; }
+  .cp-top { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 8px; }
+  .cp-brand { margin-right: auto; font-family: var(--display); font-weight: 900; font-size: 1.02rem; text-decoration: none; color: var(--text); white-space: nowrap; }
+  .cp-tool { display: grid; place-items: center; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: .72rem var(--mono); cursor: pointer; }
+  .cp-tool:hover { color: var(--text); border-color: var(--accent); }
   @media (max-width: 640px) {
     .cp-dial { margin: auto auto 100px; }
     .cp-q { font-size: .8rem; }

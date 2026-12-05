@@ -4,7 +4,7 @@ import data from "../data/species.json";
 export type Species = {
   id: string; name: string; sci: string; cls: string; order: string; family: string;
   endemic: "species" | "subspecies" | null; protected: "I" | "II" | "III" | null;
-  alien: string | null; redlist: string | null; iucn: string | null; ids: string[];
+  taicol?: string | null; alien: string | null; redlist: string | null; iucn: string | null; ids: string[];
 };
 export const species = () => data as Species[];
 /** 有個別頁面的門檻 */

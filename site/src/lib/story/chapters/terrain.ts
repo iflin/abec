@@ -3,7 +3,7 @@
 // 彼此重疊時稍微推開（Dorling 圖），臺北、臺中這些常辦的城市才不會疊成一團。
 // 橫向畫面把臺灣「打橫」：鏡頭從臺灣海峽上空往東看，北在左、南（墾丁）在右，整座島放得進畫面。
 //
-// 地形：內政部 20m DEM 降採樣的高度網格（public/story/terrain-height.bin.gz）與山影／等高線貼圖
+// 地形：內政部 20m DEM 降取樣的高度網格（public/story/terrain-height.bin.gz）與山影／等高線貼圖
 // （terrain-tex.webp：R 山影、G 等高線、B 高度、A 陸地），由 pipeline/tools/build_terrain.py 產生。
 // 座標：地形放在 XZ 平面，北方朝 -Z，從西方（直向畫面是南方）上空斜看。
 // 鏡頭不動：各章共用同一個鏡頭，這一章改把整個臺灣（地形、光點、標籤）轉到「從斜看的角度看到的樣子」

@@ -1,5 +1,5 @@
 ---
-// 首頁數據故事。章節順序見 lib/story/chapters/index.ts，每段 data-chapter 對應一個章節模組。
+// 首頁資料故事。章節順序見 lib/story/chapters/index.ts，每段 data-chapter 對應一個章節模組。
 // 沒有 JavaScript、不支援 WebGL 或使用者偏好減少動態時，顯示靜態版本（文字＋SVG 長條圖）；
 // 可以使用時才載入 Three.js，粒子場景接手。
 import fs from "node:fs";
@@ -90,7 +90,7 @@ const compShare = Math.round((ps.filter((p) => p.competition === true).length / 
 const dataUrl = withBase("story-data.json");
 const pageBase = withBase("p/");
 ---
-<section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的數據故事">
+<section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的資料故事">
   <div class="stage" aria-hidden="true">
     <canvas id="story-canvas"></canvas>
     <div class="labels" id="story-labels"></div>
@@ -512,8 +512,7 @@ const pageBase = withBase("p/");
       // 標籤避讓：限制在畫面內；與已放好的標籤或章節文字重疊時，依序試著往上、下、左、右挪，都不行才隱藏
       // （章節模組依重要性排序，先出現的優先）
       const sr = stage.getBoundingClientRect();
-      const hb = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
-      const st = new DOMRect(sr.left, Math.max(sr.top, hb), sr.width, sr.bottom - Math.max(sr.top, hb));  // 扣掉黏性頁首
+      const st = new DOMRect(sr.left, Math.max(sr.top, 0), sr.width, sr.bottom - Math.max(sr.top, 0));
       // 章節文字的實際範圍（.panel 本身撐滿整個欄寬，所以取子元素的聯集）
       const kids = [...(steps[Math.round(cur)]?.querySelector<HTMLElement>(".chapter")?.children ?? [])]
         .map((k) => k.getBoundingClientRect()).filter((r) => r.width > 0 && r.bottom > st.top && r.top < st.bottom);
@@ -548,7 +547,7 @@ const pageBase = withBase("p/");
       });
     }
 
-    // 滑鼠：視差、懸停、點擊
+    // 滑鼠：視差、懸停、點選
     let px = -1, py = -1, dirty = false;
     stage.style.pointerEvents = "auto";
     story.addEventListener("pointermove", (e) => {

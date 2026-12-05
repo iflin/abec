@@ -160,7 +160,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
   section { margin-bottom: 40px; }
   h2 { display: flex; align-items: baseline; gap: 10px; }
   .count { font-size: .9rem; color: var(--text-2); font-weight: 400; }
-  .conf-bar { position: sticky; top: 57px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 -16px 28px; padding: 8px 16px;
+  .conf-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 -16px 28px; padding: 8px 16px;
     background: color-mix(in oklab, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
   .conf-bar .toc { display: flex; gap: 6px; flex-wrap: wrap; }
   .conf-bar .toc a { text-decoration: none; font-size: .88rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); }
@@ -171,7 +171,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
   #cf-n { font-size: .78rem; white-space: nowrap; }
   .mini-pager { display: flex; gap: 12px; font-family: var(--mono); font-size: .85rem; }
   .mini-pager a { text-decoration: none; }
-  .conf section h2 { scroll-margin-top: 130px; }
+  .conf section h2 { scroll-margin-top: 80px; }
   @media (max-width: 720px) { .conf-bar { position: static; } }
   .to-top { position: fixed; right: 18px; bottom: 18px; z-index: 6; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
     border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,.15); }

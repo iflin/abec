@@ -30,7 +30,7 @@ export function GET() {
     id: ps.map((p) => p.id),
     title: ps.map((p) => p.title),
     taxa,
-    // 合作網絡（第 3 章）：節點、連線，以及每篇發表所屬節點
+    // 合作網路（第 3 章）：節點、連線，以及每篇發表所屬節點
     net: { nodes: net.nodes, edges: net.edges },
     n: ps.map((p) => net.paperNode.get(p.id) ?? -1),
   };

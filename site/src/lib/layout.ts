@@ -1,4 +1,4 @@
-// 力導向佈局（Fruchterman–Reingold）：研究者網絡、機構網絡、互動合作關係圖共用。只在建置時執行。
+// 力導向佈局（Fruchterman–Reingold）：研究者網路、機構網路、互動合作關係圖共用。只在建置時執行。
 // 固定亂數種子，每次建置結果相同。節點多時以網格分桶近似斥力，避免 O(n²)。
 
 export type Edge = [number, number, number]; // [i, j, 權重]

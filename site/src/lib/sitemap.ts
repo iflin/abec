@@ -21,7 +21,7 @@ export const SITE_GROUPS: { title: string; links: { href: string; label: string;
   {
     title: "故事與數字",
     links: [
-      { href: "", label: "四十年的數據故事" },
+      { href: "", label: "四十年的資料故事" },
       { href: "insights/", label: "數字裡的動行" },
       { href: "history/", label: "口述歷史" },
     ],

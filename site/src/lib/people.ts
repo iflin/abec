@@ -1,4 +1,4 @@
-// 研究者資料（pipeline 產生的 data/people.json）與合作網絡佈局。只在建置時執行。
+// 研究者資料（pipeline 產生的 data/people.json）與合作網路佈局。只在建置時執行。
 import fs from "node:fs";
 import path from "node:path";
 import { presentations } from "./data";
@@ -29,7 +29,7 @@ let _byId: Map<string, Person> | null = null;
 export const personById = (id: string) => (_byId ??= new Map(people().map((p) => [p.id, p]))).get(id);
 export const hasPage = (id?: string) => !!id && (personById(id)?.count ?? 0) >= PAGE_MIN;
 
-/** 合作網絡：發表 NODE_MIN 篇以上的研究者為節點，共同發表 EDGE_MIN 篇以上為連線。 */
+/** 合作網路：發表 NODE_MIN 篇以上的研究者為節點，共同發表 EDGE_MIN 篇以上為連線。 */
 const NODE_MIN = 10;
 const EDGE_MIN = 2;
 
