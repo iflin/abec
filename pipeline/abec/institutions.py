@@ -27,7 +27,7 @@ RULES: list[tuple[str, str, str]] = [
     (r"臺灣生物多樣性資訊機構|TaiBIF", "臺灣生物多樣性資訊機構（TaiBIF）", "研究機構"),
     (r"海洋科技研究中心|國家海洋研究院|國家實驗研究院|Taiwan Ocean Research Institute|National Applied Research Laboratories",
      "國家實驗研究院等國家研究機構", "研究機構"),
-    (r"特有生物研究保育中心|特生中心|生物多樣性研究所(?!.*大學)|Endemic Species Research Institute|Taiwan Biodiversity Research Institute",
+    (r"特有生物研究保育中心|特有生物(?:保育)?(?:研究)?(?:保育)?中心|特生中心|生物多樣性研究所(?!.*大學)|Endemic Species Research Institute|Taiwan Biodiversity Research Institute",
      "農業部生物多樣性研究所（原特有生物研究保育中心）", "研究機構"),
     (r"林業試驗所|林試所|Forestry Research Institute", "林業試驗所", "研究機構"),
     (r"水產試驗所|水試所|Fisheries Research Institute", "水產試驗所", "研究機構"),
@@ -40,7 +40,7 @@ RULES: list[tuple[str, str, str]] = [
     (r"海洋生物博物館|海生館|National Museum of Marine Biology", "國立海洋生物博物館", "博物館與動物園"),
     (r"自然科學博物?館|科博館|科博綰|National Museum of Natural Science", "國立自然科學博物館", "博物館與動物園"),
     (r"臺灣博物館|台灣博物館", "國立臺灣博物館", "博物館與動物園"),
-    (r"臺北市立動物園|台北市立動物園|木柵動物園|Taipei Zoo", "臺北市立動物園", "博物館與動物園"),
+    (r"臺北[市巿]立動物園|台北[市巿]立動物園|臺北動物園|木柵動物園|Taipei Zoo", "臺北市立動物園", "博物館與動物園"),
     (r"壽山動物園|新竹市立動物園|六福村", "其他動物園", "博物館與動物園"),
     # 政府機關
     (r"林業及自然保育署|林保署|林務局|林區管理處|Forestry Bureau|Forestry and Nature Conservation Agency",
@@ -68,7 +68,7 @@ RULES: list[tuple[str, str, str]] = [
     (r"新竹教育大學|新竹師範學院", "新竹教育大學（今併入清華大學）", "大學"),
     (r"臺北市立教育大學|臺北市立大學|台北市立大學", "臺北市立大學", "大學"),
     (r"臺北教育大學|臺北師範學院", "臺北教育大學", "大學"),
-    (r"嘉南藥理(?:科技)?大學|嘉南藥理學院", "嘉南藥理大學", "大學"),
+    (r"嘉南藥理(?:科技)?大學|嘉南藥理學院|^南藥理大學", "嘉南藥理大學", "大學"),
     (r"中國文化大學|文化大學", "中國文化大學", "大學"),
     (r"^輔大|輔仁大學", "輔仁大學", "大學"),
     (r"^清大", "清華大學", "大學"),
@@ -76,9 +76,9 @@ RULES: list[tuple[str, str, str]] = [
     (r"^師大", "臺灣師範大學", "大學"),
     (r"^屏技|^屏科", "屏東科技大學", "大學"),
     (r"崑山科大|崑山科技大學", "崑山科技大學", "大學"),
-    (r"彰化師範[大人]學|彰師大", "彰化師範大學", "大學"),
-    (r"高雄師範大學|高師大", "高雄師範大學", "大學"),
-    (r"高雄醫學大學|高醫|Kaohsiung Medical University", "高雄醫學大學", "大學"),
+    (r"彰化師範[大人]學|彰師大|^彰師範大學", "彰化師範大學", "大學"),
+    (r"[高髙]雄師範大學|高師大|^高師範大學", "高雄師範大學", "大學"),
+    (r"高雄醫學大學|高雄醫學院|高學醫學大學|高醫|Kaohsiung Medical University", "高雄醫學大學", "大學"),
     (r"National ?Pingtung ?University ?of ?Science ?and ?Technology", "屏東科技大學", "大學"),
     (r"National Chiayi University", "嘉義大學", "大學"),
     (r"National Ilan University|National Yilan University", "宜蘭大學", "大學"),
@@ -86,15 +86,27 @@ RULES: list[tuple[str, str, str]] = [
     (r"Chinese Culture University", "中國文化大學", "大學"),
     (r"Providence University", "靜宜大學", "大學"),
     (r"臺灣海洋大學|台灣海洋大學|海洋大學|National Taiwan Ocean University", "臺灣海洋大學", "大學"),
-    (r"臺灣師範大學|台灣師範大學|臺灣師大|台灣師大|^師範大學|臺師大|National Taiwan Normal University", "臺灣師範大學", "大學"),
+    (r"臺灣師範大學|台灣師範大學|臺灣師大|台灣師大|^師範大學|^灣師範大學|^台帥範大學|臺師大|National Taiwan Normal University", "臺灣師範大學", "大學"),
     (r"臺灣大學|台灣大學|臺大|台大|^灣大學|National Taiwan University(?! of)", "臺灣大學", "大學"),
     (r"中興大學|^中興(?=[一-鿿]{1,8}系)|National Chung[- ]Hsing University", "中興大學", "大學"),
-    (r"東海大學|Tunghai University", "東海大學", "大學"),
+    (r"東海大學|^[凍束]海大學|Tunghai University", "東海大學", "大學"),
     (r"中山大學|National Sun Yat-sen University", "中山大學", "大學"),
     (r"成功大學|^成大|National Cheng Kung University", "成功大學", "大學"),
     (r"清華大學|National Tsing Hua University", "清華大學", "大學"),
-    (r"東華大學|National Dong Hwa University", "東華大學", "大學"),
+    (r"東華大學|^凍華大學|National Dong Hwa University", "東華大學", "大學"),
     (r"([^\s、，,]{2,8}(?:專科學校|專校))", None, "大學"),
+    # 同一所學校的不同寫法
+    (r"聯美國(?:民)?小", "雲林縣聯美國小", "中小學"),
+    (r"慶應(?:義塾)?大學", "慶應義塾大學", "國外"),
+    (r"盧比安[納那]大學", "斯洛維尼亞盧比安納大學", "國外"),
+    (r"斯洛維尼亞(?:科學與藝術|藝術與科學)研究中心", "斯洛維尼亞科學與藝術研究中心", "國外"),
+    # 國外機構（中文名稱）：保留機構名稱，類型記為「國外」
+    (r"((?:中國|印尼|斯洛維尼亞(?:國家)?)科學院|東京大學|京都大學|九州大學|筑波大學|長崎大學|琉球大學|韓國?梨花女子大學|韓國全北大學|"
+     r"德州農工大學|德州理工大學|加州大學|夏威夷大學|奧勒岡州立大學|芝加哥大學|北英屬哥倫比亞大學|哥倫比亞大學|紐約城市學院|"
+     r"北京師範大學|南京師範大學|海南師範大學|貴州師範大學|上海東華師範大學|復旦大學|四川農業大學|華南理工大學|"
+     r"新加坡(?:國立)?大學|南非大學|墨爾本大學|倫敦大學|斯德哥爾摩大學|科隆大學|陶格夫匹爾斯大學|民答那峨大學|尼泊爾農林大學|泰國清邁大學|"
+     r"斯洛維尼亞[^\s、，,]{2,12}中心|法國國家農藝及食品科學研究中心|泰國 ?Sakaerat ?環境研究中心|"
+     r"匈牙利自然史博物館|斯圖加特自然史博物館|瑞典自然史博物館|帛琉國家博物館|浙江自然博物館|獨立行政法人水產綜合研究中心)", None, "國外"),
     # 中學
     (r"([^\s、，,]{2,10}(?:高級中學|高中|國民中學|國中|國民小學|國小|中學|小學))", None, "中小學"),
 ]

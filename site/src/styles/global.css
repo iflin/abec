@@ -12,6 +12,7 @@
   --accent: #7cf5b4;        /* 螢光綠：連結滑過、焦點、小標、走勢線 */
   --tag: #ffb547;           /* 琥珀：OCR／待確認等標示 */
   --line: #24493d;
+  --control-line: #4f8a74; /* 輸入框、篩選鈕邊框：對 surface ≥ 3:1 */
   --tag-bg: #3b2e12;
   --accent-bg: #1b4a3c;
   --accent-ink: #7cf5b4;
@@ -39,6 +40,13 @@
   /* 等寬：IBM Plex Mono 去掉 0 中間的點（scripts/fonts.py）；中文落到黑體 */
   --mono: "ABEC Mono", "IBM Plex Mono", ui-monospace, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", monospace;
   /* 拉丁文斜體（學名、英文書名）：用有真斜體的系統襯線字，中文維持正體 */
+  /* 封面、標本照片的相紙色（兩種主題共用，不用純白） */
+  --paper: #f4efe2;
+  --paper-ink: #0b1f1a;
+  --paper-ink-2: #3d5c50;
+  /* 小標籤字級：中文在 12px 以下難讀；導覽圓鈕等空間受限處用 sm */
+  --fs-label: .75rem;
+  --fs-label-sm: .7rem;
   --italic: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", var(--serif);
   --radius: 8px;
   --measure: 720px;
@@ -55,6 +63,7 @@
   --accent: #11704a;
   --tag: #8f5200;
   --line: #cfdcd3;
+  --control-line: #6f8f81;
   --tag-bg: #fbe8c4;
   --accent-bg: #d3ecdf;
   --accent-ink: #0b5c3b;
@@ -115,7 +124,7 @@ h2.hand::after {
   content: ""; position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%;
   border: 1px solid var(--label); background: var(--bg);
 }
-.tagcard .k { font-family: var(--mono); font-size: .68rem; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+.tagcard .k { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
 a.tagcard { text-decoration: none; transition: transform .25s, box-shadow .25s, border-color .25s; }
 a.tagcard:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--glow); }
 
@@ -128,6 +137,8 @@ a.tagcard:hover { transform: translateY(-2px); border-color: var(--accent); box-
 
 /* 分類群剪影 */
 .taxon-icon { display: block; flex: none; }
+/* 分類群剪影用該類的資料色（與首頁故事一致）；色票見 lib/taxa.ts */
+.taxon-icon[data-taxon] { color: var(--taxon); }
 
 a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--accent); }
@@ -191,6 +202,8 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 .result .t { font-family: var(--sans); font-size: 1.08rem; line-height: 1.55; font-weight: 700; text-decoration: none; display: block; }
 .result .t:hover { color: var(--accent); }
 .result .meta { font-size: .88rem; color: var(--text-2); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+/* 作者很多時讓作者欄伸縮，年份不會單獨佔一行 */
+.result .meta > span:not(.mono):not(.tag) { flex: 1 1 16em; min-width: 0; }
 .result .excerpt { display: block; color: var(--text-2); font-size: .86rem; line-height: 1.6; margin-top: 6px; }
 .result mark { background: var(--accent-bg); color: inherit; border-radius: 2px; }
 
@@ -206,7 +219,7 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line)
 
 input[type="search"], input[type="text"], select {
   font: inherit; color: var(--text); background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--radius); height: 42px; padding: 0 12px; width: 100%;
+  border: 1px solid var(--control-line); border-radius: var(--radius); height: 42px; padding: 0 12px; width: 100%;
 }
 input[type="search"]:focus, input[type="text"]:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-bg); }
 
@@ -236,6 +249,15 @@ input[type="search"]:focus, input[type="text"]:focus, select:focus { border-colo
 }
 
 i, em, cite, .sci { font-family: var(--italic); }
+
+/* 數字等寬：計數、排名、表格上下對齊 */
+.mono, .n, .ct, .rank, td, .count { font-variant-numeric: tabular-nums; }
+/* 中英文、數字之間自動加間距；行首標點擠壓（瀏覽器支援時生效） */
+body { text-autospace: normal; text-spacing-trim: normal; }
+/* 列表題目也在詞與詞之間斷行（lib/typeset.ts 的 titleHTML 插入 <wbr>） */
+.result .t { word-break: keep-all; overflow-wrap: anywhere; }
+/* 輸入框提示文字：瀏覽器預設灰在兩種主題都不到 4.5:1 */
+::placeholder { color: var(--text-2); opacity: 1; }
 
 /* 標題：行長平衡；單篇題目在詞與詞之間斷行（lib/typeset.ts 插入 <wbr>） */
 h1, h2, h3 { text-wrap: balance; }

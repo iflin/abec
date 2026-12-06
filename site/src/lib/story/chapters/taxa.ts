@@ -28,9 +28,12 @@ function colors(ctx: Ctx, rest = NONE) {
 function centers(ctx: Ctx) {
   const n = ctx.data.taxa.length;
   const cols = 3, rows = Math.ceil(n / cols);
-  const areaW = ctx.portrait ? ctx.visW * 0.92 : ctx.visW * 0.56;
+  // 橫向畫面：星團區原本是 -0.11～0.45 visW；文字欄較寬（平板）時左緣往右讓到文字欄外
+  const px = ctx.visW / ctx.W;
+  const leftEdge = ctx.portrait ? 0 : Math.max(-ctx.visW * 0.11, (ctx.assets.textRight ?? 0) * px - ctx.visW / 2 + 16 * px);
+  const areaW = ctx.portrait ? ctx.visW * 0.92 : ctx.visW * 0.45 - leftEdge;
   const areaH = ctx.portrait ? ctx.visH * 0.62 : ctx.visH * 0.8;
-  const cx0 = ctx.portrait ? 0 : ctx.visW * 0.17;
+  const cx0 = ctx.portrait ? 0 : (leftEdge + ctx.visW * 0.45) / 2;
   const cy0 = ctx.portrait ? -ctx.visH * 0.12 : -ctx.visH * 0.02;
   const cw = areaW / cols, ch = areaH / rows;
   // 依篇數由多到少排位置

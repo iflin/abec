@@ -62,9 +62,9 @@ const TOC = [
   ["license", "授權"], ["gaps", "已知缺漏"], ["other-sources", "其他資料來源"], ["thanks", "致謝"],
 ] as const;
 ---
-<Base title="關於資料">
+<Base title="關於資料" description="動行研究資料庫的資料來源、整理方式與品質說明：各屆原始檔、OCR、人工整理的程度，分類群與主題怎麼判斷，以及如何回報錯誤。">
   <header class="wrap about-head">
-    <p class="eyebrow">ABOUT THE DATA</p>
+    <p class="eyebrow">ABOUT THE DATA・關於資料</p>
     <h1>關於這份資料</h1>
     <p class="lede muted">四十年的研討會資料，哪些年份齊全、哪些還有缺口，一張圖看完。</p>
   </header>
@@ -185,7 +185,6 @@ const TOC = [
       <h2 id="thanks" class="hand">致謝</h2>
       <p>感謝姚正得老師、林思民老師、王弘毅老師與林曜松老師協助取得早期研討會的資料。</p>
       <p><b>一起製作的朋友們</b>：林奕甫、柯伶樺、陳淯茜、呂亞紋、蔡其芯、陳東、呂亞融、陳穎萱。</p>
-      <p class="muted"><small>舊版網站（2018）的程式碼保存在 GitHub 的 <a href="https://github.com/iflin/abec/tree/legacy-2018">legacy-2018</a> 標籤。</small></p>
     </article>
   </div></div>
 </Base>
@@ -247,7 +246,7 @@ const TOC = [
   .flow { list-style: none; padding: 0; margin: 18px 0 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; counter-reset: none; }
   .step { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   .step-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--accent); background: var(--accent-bg); margin-bottom: 6px; }
-  .step-n { font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+  .step-n { font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
   .step-t { font-weight: 700; line-height: 1.45; }
   .step-d { font-size: .8rem; line-height: 1.5; }
   /* 步驟之間的箭頭 */
@@ -281,7 +280,7 @@ const TOC = [
   .years { list-style: none; padding: 0; margin: 16px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 5px; }
   .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 4px 2px; border-radius: 5px; border: 1px solid var(--line); text-decoration: none; color: var(--text); background: var(--surface); line-height: 1.25; }
   .yc .y { font-size: .8rem; }
-  .yc .s { font-size: .66rem; color: var(--text-2); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .yc .s { font-size: var(--fs-label); color: var(--text-2); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
   a.yc:hover { border-color: var(--accent); box-shadow: var(--glow); }
   .yc.ok { border-color: color-mix(in oklab, var(--accent-ink) 45%, var(--line)); }
   .yc.noabs { background: var(--muted-bg); border-style: dashed; border-color: var(--text-2); }

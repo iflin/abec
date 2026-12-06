@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { withBase } from "../../lib/data";
+import Contact from "../../components/Contact.astro";
 import { people, PAGE_MIN } from "../../lib/people";
 
 const list = people().filter((p) => p.count >= PAGE_MIN);
@@ -18,12 +19,13 @@ for (const p of byName) {
 <Base title="研究者" description="台灣動物行為暨生態研討會歷屆發表的研究者索引。">
   <div class="wrap">
     <header class="head measure">
-      <p class="eyebrow">RESEARCHERS</p>
+      <p class="eyebrow">RESEARCHERS・研究者</p>
       <h1>研究者</h1>
-      <p class="muted">共約 {total.toLocaleString()} 位作者，這裡列出發表 {PAGE_MIN} 篇以上的 {list.length.toLocaleString()} 位，依姓名筆畫排序。姓名經過初步合併（同名、中英文對照、異體字），同一人仍可能分成兩筆，歡迎回報。</p>
+      <p class="muted">共約 {total.toLocaleString()} 位作者，這裡列出發表 {PAGE_MIN} 篇以上的 {list.length.toLocaleString()} 位，依姓名筆畫排序。姓名經過初步合併（同名、中英文對照、異體字），同一人仍可能分成兩筆，歡迎<Contact subject="動行資料庫：研究者姓名合併" label="回報" />。</p>
       <label class="sr-only" for="pf">篩選姓名</label>
       <input id="pf" type="search" placeholder="輸入姓名篩選，例如：林思民、Lin" autocomplete="off" />
       <p id="pf-status" class="muted small" aria-live="polite"></p>
+      <p id="pf-empty" class="muted small" hidden>這份名單只列發表 {PAGE_MIN} 篇以上的研究者。發表較少的作者請用<a id="pf-search" href={withBase("search/")}>全站搜尋</a>找。</p>
       <p class="links"><a class="btnlink" href={withBase("people/network/")}>開啟合作關係圖 →</a>　<a href={withBase("institutions/")}>依研究單位瀏覽</a></p>
     </header>
 
@@ -57,16 +59,18 @@ for (const p of byName) {
   .grp { content-visibility: auto; contain-intrinsic-size: auto 140px; }
   /* 姓氏首字有數百種、分散在很多宋體分片：用系統字，避免整頁載入近 1 MB 字型 */
   .initial { font-family: var(--sans); font-size: 1.3rem; margin: 0; color: var(--label); }
-  .names { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-  .names li { display: inline-flex; gap: 6px; align-items: baseline; }
+  .names { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr)); gap: 6px 18px; }
+  .names li { display: flex; gap: 6px; align-items: baseline; justify-content: space-between; }
   .names a { text-decoration: none; }
   .names a:hover { text-decoration: underline; }
-  .names span { font-size: .72rem; color: var(--text-2); }
+  .names span { font-size: .75rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
 </style>
 
 <script>
   const input = document.getElementById("pf") as HTMLInputElement;
   const status = document.getElementById("pf-status")!;
+  const empty = document.getElementById("pf-empty")!;
+  const searchLink = document.getElementById("pf-search") as HTMLAnchorElement;
   const items = [...document.querySelectorAll<HTMLLIElement>("li[data-name]")];
   const groups = [...document.querySelectorAll<HTMLElement>("[data-grp]")];
   function apply() {
@@ -79,6 +83,8 @@ for (const p of byName) {
     }
     for (const g of groups) g.hidden = !g.querySelector("li:not([hidden])");
     status.textContent = q ? `找到 ${n} 位` : "";
+    empty.hidden = !q || n > 0;
+    if (q) searchLink.href = `${searchLink.pathname}?q=${encodeURIComponent(input.value.trim())}`;
   }
   const params = new URLSearchParams(location.search);
   if (params.get("q")) input.value = params.get("q")!;

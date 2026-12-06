@@ -49,6 +49,19 @@ NAME_TW = {
     "t0105378": "臺灣角金龜",        # 名錄無中文名 Dicronocephalus wallichii
     "t0098302": "大鳳蝶",            # 名錄無中文名 Papilio agenor
     "t0066158": "福山魚怪",          # 名錄無中文名 Ichthyoxenus fushanensis
+    "t0056829": "臺灣石𩼧",          # 名錄正式名；原資料拆寫成「石魚賓」
+}
+
+# 同一物種在名錄中有兩個分類單元時併入一頁：舊 id → 併入的 id
+# 臺灣的紅嘴黑鵯在 TaiCOL 為特有種 Hypsipetes nigerrima；題目沿用舊學名 H. leucocephalus 的發表一併歸入
+MERGE = {"t0097352": "t0085780"}
+
+# 名錄未標外來狀態而預設為原生、但實為外來者（2026-12 人工修正）
+ALIEN_FIX = {
+    "t0083704": "cultured",     # 南美白蝦 Penaeus vannamei：原產東太平洋，養殖引進
+    "t0029873": "naturalized",  # 德國蟑螂 Blattella germanica：隨人類擴散
+    "t0039545": "naturalized",  # 埃及斑蚊 Aedes aegypti：原產非洲
+    "t0097085": "invasive",     # 大陸畫眉 Garrulax canorus：籠鳥逸出
 }
 
 
@@ -65,11 +78,11 @@ def main():
     for r in tsv(SRC / "paper_taxa.tsv"):
         if r["status"] != "matched" or not r.get("species_taxon_id") or r["name_in_source"] in wrong:
             continue
-        sp = r["species_taxon_id"]
+        sp = MERGE.get(r["species_taxon_id"], r["species_taxon_id"])
         if taxa.get(sp, {}).get("rank") != "Species":
             continue
         papers[sp].add(r["id"])
-        if r["taxon_id"] != sp:
+        if r["taxon_id"] not in (sp, r["species_taxon_id"]):
             members[sp].add(r["taxon_id"])
     out = []
     for sp, ids in papers.items():
@@ -82,7 +95,9 @@ def main():
             "taicol": t["common_name_c"] if sp in NAME_TW and t["common_name_c"] not in ("", NAME_TW[sp]) else None,
             "cls": t["class"], "order": t["order"], "family": t["family"],
             "endemic": endemic, "protected": prot if prot in RANK else None,
-            "alien": t["alien_type"] or None, "redlist": t["redlist_tw"] or None, "iucn": t["iucn"] or None,
+            # 只對到單一亞種時（臺灣黑熊、石虎⋯），另列亞種學名；保育等級多登錄在亞種，IUCN 則是全球「種」的評估
+            "sub_sci": subs[0]["accepted_name"] if len(subs) == 1 and subs[0]["accepted_name"].count(" ") >= 2 else None,
+            "alien": ALIEN_FIX.get(sp) or t["alien_type"] or None, "redlist": t["redlist_tw"] or None, "iucn": t["iucn"] or None,
             "ids": sorted(ids, reverse=True),
         })
     out.sort(key=lambda d: (-len(d["ids"]), d["name"]))

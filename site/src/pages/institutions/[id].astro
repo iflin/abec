@@ -1,4 +1,5 @@
 ---
+import { titleHTML } from "../../lib/typeset";
 import Base from "../../layouts/Base.astro";
 import { presentations, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
 import { hasPage } from "../../lib/people";
@@ -23,8 +24,13 @@ const topTaxa = [...taxa.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 const byYear = new Map<number, Presentation[]>();
 for (const p of papers) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
 const groups = [...byYear.entries()];
+const orgLd = JSON.stringify({
+  "@context": "https://schema.org", "@type": inst.type === "大學" ? "CollegeOrUniversity" : inst.type === "中小學" ? "School" : inst.type === "政府機關" ? "GovernmentOrganization" : "Organization",
+  name: inst.name, url: new URL(withBase(`institutions/${inst.id}/`), Astro.site).href,
+});
 ---
-<Base title={inst.name} description={`${inst.name}在台灣動物行為暨生態研討會的 ${inst.count} 篇發表（${inst.first}–${inst.last}）。`}>
+<Base crumbs={[{ label: "研究單位", href: "institutions/" }, { label: inst.name }]} title={inst.name} description={`${inst.name}在台灣動物行為暨生態研討會的 ${inst.count} 篇發表（${inst.first}–${inst.last}）。`}>
+  <script slot="head" type="application/ld+json" is:inline set:html={orgLd} />
   <div class="wrap inst">
     <header class="tagcard head">
       <p class="eyebrow"><a href={withBase("institutions/")}>研究單位</a>・{inst.type}</p>
@@ -52,7 +58,7 @@ const groups = [...byYear.entries()];
               <ul class="result-list">
                 {items.map((x) => (
                   <li class="result">
-                    <a class="t" href={withBase(`p/${x.id}/`)}>{x.title}</a>
+                    <a class="t" href={withBase(`p/${x.id}/`)} set:html={titleHTML(x.title)} />
                     <div class="meta"><span>{x.authors.slice(0, 4).map((a) => a.name).join("、")}{x.authors.length > 4 ? " 等" : ""}</span><span class="tag type">{TYPE_LABEL[x.type]}</span></div>
                   </li>
                 ))}
@@ -94,7 +100,7 @@ const groups = [...byYear.entries()];
   .eyebrow a { color: inherit; text-decoration: none; }
   dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 20px; margin: 14px 0; }
   dl .wide { grid-column: 1 / -1; }
-  dt { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+  dt { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
   dd { margin: 0; }
   .years { width: 100%; height: 44px; display: block; }
   .years rect { fill: var(--accent); opacity: .8; }

@@ -151,3 +151,39 @@ export async function entityShortcuts(q: string): Promise<string> {
   }
   return out.join("");
 }
+
+// 編輯距離（只用在短名稱上）
+function dist(a: string[], b: string[]): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+/** 搜尋建議：查詢詞是物種別名時給正式名（「豹貓」→「石虎」）；沒有結果時找只差一個字的物種或研究者名（「黑面批鷺」→「黑面琵鷺」）。 */
+export async function suggestions(q: string): Promise<{ alias: string | null; near: string[] }> {
+  const k = fold(q.trim()).toLowerCase();
+  const data = await prefetchEntities();
+  if (!data || [...k].length < 2) return { alias: null, near: [] };
+  let alias: string | null = null;
+  const near = new Map<string, number>();
+  const kc = [...k];
+  for (const type of ["species", "people"] as const) {
+    for (const [names, , n] of data[type]) {
+      const list = names.split("｜");
+      const main = list[0];
+      for (const raw of list) {
+        const nm = fold(raw).toLowerCase();
+        if (!nm) continue;
+        if (nm === k && raw !== main && fold(main).toLowerCase() !== k) alias ??= main;
+        const nc = [...nm];
+        if (Math.abs(nc.length - kc.length) <= 1 && nc.length >= 2 && nm !== k) {
+          const lim = nc.length <= 3 ? 1 : 2;
+          if (dist(kc, nc) <= lim) near.set(main, Math.max(near.get(main) ?? 0, n));
+        }
+      }
+    }
+  }
+  return { alias, near: [...near.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) };
+}

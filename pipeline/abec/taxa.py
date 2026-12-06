@@ -35,11 +35,13 @@ GROUPS = {
     "insect": "昆蟲",
     "invertebrate": "其他無脊椎動物",
     "plant": "植物",
-    "other": "微生物",
+    "other": "真菌與微生物",
 }
 
 # 例外詞先處理：這些詞含有會誤判的字，直接指定分類群（或 None 表示忽略）
 EXCEPTIONS: list[tuple[str, str | None]] = [
+    # 血液寄生蟲多是原生生物（瘧原蟲、血變形蟲），要排在「寄生蟲」之前
+    (r"血液寄生蟲|瘧原蟲|血孢子蟲|血變形蟲", "other"),
     # 地名、棲地名：不是研究對象
     (r"龜山島|龜山|竹圍|竹北|竹東|竹山|竹崎|新竹|鳥松|鷺鷥潭|黑面琵鷺保護區|琵鷺保護區|紅樹林|稻田|魚池鄉|鹿港|鹿野|鳳山|雞籠|猴硐|熊空|蛇窯", None),
     (r"琵琶鼠|鼠魚|狗母魚|吳郭魚|鱂|鯰", "fish"),
@@ -58,8 +60,11 @@ EXCEPTIONS: list[tuple[str, str | None]] = [
     (r"寄生蟲|線蟲|吸蟲|絛蟲|渦蟲|扁蟲|蛔蟲|蟯蟲|輪蟲|蚯蚓|水蛭|沙蠶|星蟲", "invertebrate"),
     # 名稱裡有別類群的字（2026-12 依 TaiCOL 校正時加入；物種名層通常已先處理）
     (r"魚鴞|魚鷹|魚狗", "bird"), (r"果實蠅|實蠅", "insect"), (r"食蟹獴", "mammal"), (r"蜓蜥", "reptile"),
-    (r"共生藻", "other"), (r"植物園|動植物|動物園", None), (r"青竹絲", "reptile"), (r"竹節蟲", "insect"),
+    (r"共生藻", "plant"), (r"植物園|動植物|動物園", None), (r"青竹絲", "reptile"), (r"竹節蟲", "insect"),
     (r"石虎|雲豹|水獺|獺", "mammal"),
+    # 2026-12 審查補充：名稱中含別類群單字（「貓頭鷹」的貓、「牛蛙」「蝸牛」的牛、「鰓蛭」的鰓）
+    (r"貓頭鷹", "bird"), (r"牛蛙", "amphibian"), (r"蝸牛|海牛亞目|海牛|鰓蛭|鰓足|後鰓|裸鰓", "invertebrate"), (r"有螫", "insect"),
+    (r"牛津|龍蝦洞|超級細菌", None), (r"蝠蠅|蝙蝠蠅", "insect"),
     (r"金龜|天牛|鍬形蟲|豆象|竈馬|灶馬", "insect"), (r"海天牛", "invertebrate"), (r"牛奶榕|山豬枷|雀榕", "plant"), (r"魚塭|漁業|漁港|漁民|漁村", "fish"),
 ]
 
@@ -75,7 +80,7 @@ PATTERNS: list[tuple[str, str]] = [
     # 兩棲類
     (r"蛙|蟾蜍|蟾|蠑螈|兩棲|蝌蚪", "amphibian"),
     # 魚類
-    (r"魚|鯛|鯉|鰻|鯊|鱸|鮭|鱒|鮪|鯖|鯽|鯰|鱧|鬥魚|鯔|鰕|鮨|鰓|仔稚魚|魚類", "fish"),
+    (r"魚|鯛|鯉|鰻|鯊|鱸|鮭|鱒|鮪|鯖|鯽|鯰|鱧|鬥魚|鯔|鰕|鮨|仔稚魚|魚類", "fish"),
     # 昆蟲
     (r"昆蟲|蝶|蛾|蜂|蟻|蚊|蠅|蟬|甲蟲|鍬形|金龜|天牛|象鼻蟲|螢|蜻蜓|蜓|蟌|蟋蟀|螽|蝗|竹節蟲|螳螂|椿象|蝽|蚜|介殼蟲|薊馬|白蟻|蟑螂|蠊|瓢蟲|跳蟲|毛蟲|幼蟲|果蠅|搖蚊|蚋|虻|水生昆蟲|蜉蝣|石蠅|石蛾|蝨|蚤", "insect"),
     # 其他無脊椎動物
@@ -101,7 +106,7 @@ EN_PATTERNS: list[tuple[str, str]] = [
     (r"\b(araneae|acari|decapoda|gastropoda|bivalvia|cnidaria|scleractinia)\b", "invertebrate"),
     (r"\b(anura|caudata)\b", "amphibian"), (r"\b(squamata|testudines)\b", "reptile"),
     (r"\b(aves)\b", "bird"), (r"\b(chiroptera|rodentia|carnivora|cetacea)\b", "mammal"),
-    (r"\b(fung(us|i)|bacteri(um|a)|microb(e|es|ial|iome)|virus|chytrid|pathogen|yeast)\b", "other"),
+    (r"\b(fung(us|i)|bacteri(um|a)|microb(e|es|ial|iome)|virus(es)?|sars-cov-2|coronavirus(es)?|chytrid|pathogen|yeast)\b", "other"),
 ]
 
 
@@ -110,6 +115,7 @@ EN_PATTERNS: list[tuple[str, str]] = [
 EXTRA_EXCEPTIONS: list[tuple[str, str | None]] = [
     (r"鴛鴦湖|燕巢|鶯歌|鷺鷥潭|鵝鑾鼻|鳳林|龍潭|龍洞|松山|熊本", None),  # 地名
     (r"海洋中的靈長類", None),  # 比喻頭足類
+    (r"超級細菌|牛津|龍蝦洞", None),  # 議題、地名、技術名
     (r"蝎虎|蠍虎|鱗趾虎", "reptile"), (r"海牛亞目|海蛞蝓|海兔", "invertebrate"), (r"藍綠菌", "other"),
     (r"蟲癭|蟻獅", "insect"), (r"細根|根系", "plant"),
 ]
@@ -130,10 +136,16 @@ EXTRA_EN_PATTERNS: list[tuple[str, str]] = [
     (r"\b(\w+frogs?|bufo|buergeria)\b", "amphibian"),
     (r"\b(catfish|damsel?fish|anchov(y|ies)|mullets?|teleostei?|pomfrets?|trevally|herrings?|sardines?|groupers?|snappers?|wrasses?|liobagrus|parapercis|hagfish|bichirs?|icefish|\w+fishes)\b", "fish"),
     (r"\b(papilio|mantispids?|antlions?|myrmeleon|nicrophorus|spittlebugs?|elymnias)\b", "insect"),
+    (r"\b(daphnia|cladocerans?|chelicerates?)\b", "invertebrate"), (r"\b(otoliths?)\b", "fish"),
     (r"\b(cuttlefish(es)?|gorgonians?|sea whips?|madrepora|euphausi\w*|krill|argyrod\w*|annelids?|gastropods?|nudibranchs?|cephalopods?|arthropods?|chiggers?|annelida|viviparid\w*)\b", "invertebrate"),
     (r"\b(thalassia|phytoplankton|machilus|primula|abies|fine roots?|nepenthes|macleaya)\b", "plant"),
     (r"\b(cyanobacteri\w*|bacterial|protists?)\b", "other"),
 ]
+
+
+# 泛稱（「寄生蟲」）不搶主要分類群：位置往後推，題目裡有具名的宿主或其他動物時以它們為主
+GENERIC = re.compile(r"寄生蟲")
+GENERIC_SHIFT = 10 ** 5
 
 
 def _scan(text: str, extra: bool = False) -> list[tuple[int, str]]:
@@ -145,7 +157,7 @@ def _scan(text: str, extra: bool = False) -> list[tuple[int, str]]:
     for pat, g in (EXTRA_EXCEPTIONS if extra else EXCEPTIONS):
         for m in re.finditer(pat, masked):
             if g:
-                hits.append((m.start(), g))
+                hits.append((m.start() + (GENERIC_SHIFT if GENERIC.fullmatch(m.group(0)) else 0), g))
         masked = re.sub(pat, lambda m: "　" * len(m.group(0)), masked)
     for pat, g in (EXTRA_PATTERNS if extra else PATTERNS):
         for m in re.finditer(pat, masked):
@@ -231,6 +243,10 @@ def _names() -> tuple[dict[str, str | None], re.Pattern | None]:
             table[name] = g
     for r in _tsv(NAME_FIXES):
         table[r["name"]] = None if r["group"] == "-" else r["group"]
+    if not table:
+        return {}, None
+    # 只用含中文的名稱：純英文字母的別名（如「SAR」）會撞到題目裡的縮寫
+    table = {k: v for k, v in table.items() if re.search(r"[\u3400-\u9fff]", k)}
     if not table:
         return {}, None
     keys = sorted(table, key=len, reverse=True)
@@ -384,7 +400,7 @@ def classify(r: dict) -> tuple[list[str], str | None, str | None]:
         hits = _scan(text, extra)
         if src != "abstract":  # 摘要開頭的「珊瑚礁」常是調查海域的主體，保留
             hits = _drop_reef(hits, text)
-        if src == "title" and len({g for _, g in hits}) >= 3:
+        if src == "title" and len({g for _, g in hits if g in ANIMALS}) >= 3:
             return [], None, "multi"  # 題目列出三個以上類群：多類群研究，不硬標
         if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
             hits = [h for h in hits if h[1] != "other"]

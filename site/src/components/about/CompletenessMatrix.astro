@@ -1,7 +1,7 @@
 ---
 // 資料完整度矩陣（關於資料頁的主視覺）：橫軸是每一年（含沒有資料的年份），縱軸是四種欄位。
 // 格子深淺＝該屆有這項資料的篇數比例；顏色＝該屆多數篇的資料品質（原稿轉出／OCR 摘要／人工整理）。
-import { presentations, conferences, quality, hasAbstract, type Presentation, type Quality } from "../../lib/data";
+import { presentations, conferences, quality, hasAbstract, presenterOnly, type Presentation, type Quality } from "../../lib/data";
 
 const ps = presentations();
 const confs = conferences();
@@ -15,7 +15,7 @@ for (const p of ps) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
 
 const FIELDS: { k: string; label: string; has: (p: Presentation) => boolean }[] = [
   { k: "title", label: "題目", has: (p) => !!p.title?.trim() },
-  { k: "authors", label: "作者", has: (p) => p.authors.length > 0 },
+  { k: "authors", label: "作者", has: (p) => p.authors.length > 0 && !presenterOnly(p) },  // 2022 只有報告人，不算完整作者
   { k: "affiliation", label: "單位", has: (p) => !!p.affiliation?.trim() || (p.affiliations?.length ?? 0) > 0 },
   { k: "abstract", label: "摘要", has: hasAbstract },
 ];
@@ -125,7 +125,9 @@ const summary = `${Y0}–${Y1} 年各屆四種欄位的完整度。${first} 年�
       <li><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="q-manual hollow" cx="7" cy="7" r="3.8" /></svg>人工整理</li>
       <li class="ramp" aria-label="格子越深，有這項資料的篇數比例越高">
         <span class="mono">少</span>
-        {[0.15, 0.4, 0.7, 1].map((s) => <i style={`opacity:${op(s)}`}></i>)}
+        <span class="ramps">
+          {["var(--accent-ink)", "var(--tag)", "var(--text-2)"].map((c) => <span class="ramp-row">{[0.15, 0.4, 0.7, 1].map((s) => <i style={`opacity:${op(s)};background:${c}`}></i>)}</span>)}
+        </span>
         <span class="mono">全部</span>
       </li>
       <li><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="empty" x="1.5" y="1.5" width="11" height="11" rx="2" /></svg>0%</li>
@@ -179,6 +181,10 @@ const summary = `${Y0}–${Y1} 年各屆四種欄位的完整度。${first} 年�
   .mx-legend li { display: inline-flex; align-items: center; gap: 5px; }
   .mx-legend svg { width: 14px; height: 14px; overflow: visible; }
   .ramp i { display: inline-block; width: 13px; height: 13px; border-radius: 2px; background: var(--accent-ink); }
+  /* 三種品質色各畫一條深淺階：深淺代表比例，與色相無關 */
+  .ramps { display: inline-flex; flex-direction: column; gap: 2px; }
+  .ramp-row { display: inline-flex; gap: 2px; }
+  .ramp-row i { width: 11px; height: 8px; }
   .ramp .mono { font-size: .72rem; color: var(--text-2); }
 
   .mx-table { margin-top: 10px; font-size: .84rem; }

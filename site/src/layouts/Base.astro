@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { taxonCss } from "../lib/taxa";
 import SearchPalette from "../components/SearchPalette.astro";
 import ChartTip from "../components/ChartTip.astro";
 import { withBase } from "../lib/data";
@@ -20,8 +21,10 @@ interface Props {
   ogAlt?: string;
   /** og:type；單篇發表用 article */
   ogType?: string;
+  /** 麵包屑（站名之後的各層；最後一層是本頁，可省略 href）。未指定時依網址自動判斷 */
+  crumbs?: { label: string; href?: string }[];
 }
-const { title, description, bodyClass, ogImage = OG_DEFAULT, ogAlt, ogType = "website" } = Astro.props;
+const { title, description, bodyClass, ogImage = OG_DEFAULT, ogAlt, ogType = "website", crumbs } = Astro.props;
 const siteName = "動物行為暨生態研討會資料庫";
 const fullTitle = title ? `${title}｜${siteName}` : siteName;
 const desc = description ?? "動行研討會（台灣動物行為暨生態研討會）1986 年至今的歷屆發表資料：題目、作者、單位與摘要，可搜尋、可瀏覽。";
@@ -43,6 +46,15 @@ const fontCss = withBase(`fonts/fonts.css${fontCssVer ? `?v=${fontCssVer}` : ""}
 const rel = Astro.url.pathname.slice(import.meta.env.BASE_URL.length).replace(/^\//, "");
 const here = locate(rel);
 const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === here.href)?.label : undefined;
+const trail = crumbs ?? (hereLabel ? [{ label: hereLabel }] : []);
+// 結構化資料 BreadcrumbList（搜尋引擎顯示路徑）
+const crumbLd = trail.length ? JSON.stringify({
+  "@context": "https://schema.org", "@type": "BreadcrumbList",
+  itemListElement: [{ label: "動行研究資料庫", href: "" }, ...trail].map((c, i) => ({
+    "@type": "ListItem", position: i + 1, name: c.label,
+    ...(c.href !== undefined ? { item: new URL(withBase(c.href), Astro.site).href } : {}),
+  })),
+}) : null;
 ---
 <!doctype html>
 <html lang="zh-TW" data-tree={rel === "" ? "closed" : "open"}>
@@ -65,6 +77,8 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b1f1a" />
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
+    <link rel="icon" href={withBase("favicon-32.png")} type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href={withBase("apple-touch-icon.png")} />
     <link rel="sitemap" href={withBase("sitemap.xml")} />
     <slot name="head" />
     <!-- 字型自架（不連 Google Fonts）。字型 CSS 很大（中文字型的 unicode 範圍宣告），
@@ -77,13 +91,18 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
       // 在畫面繪製前套用使用者選擇的主題，避免閃爍。預設是夜間森林（暗色），只有選了破曉才切亮色。
       // 2026-12 改版後換新鍵名，讓所有人先看到新的預設暗色
       try {
-        if (localStorage.getItem("cabe-theme") === "light") document.documentElement.dataset.theme = "light";
+        if (localStorage.getItem("cabe-theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#eef3ee");
+        }
         // 電腦版親緣樹側欄：內頁記住使用者收合與否（首頁一律從收合開始，見 components/nav/SiteTree.astro）
         // 還沒選過時，視窗寬 1280px 以下預設收合（展開的側欄會占去太多寬度）
         var tree = localStorage.getItem("cabe-tree") || (innerWidth < 1280 ? "closed" : "open");
         if (document.documentElement.dataset.tree === "open" && tree === "closed") document.documentElement.dataset.tree = "closed";
       } catch (e) {}
     </script>
+    <style set:html={taxonCss()}></style>
+    {crumbLd && <script type="application/ld+json" set:html={crumbLd} />}
   </head>
   <body class={bodyClass}>
     <a class="sr-only" href="#main">跳到主要內容</a>
@@ -91,7 +110,7 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
     <main id="main">
       {rel !== "" && (
         <nav class="wrap crumb mono" aria-label="所在位置">
-          <a href={withBase("")}>動行研究資料庫</a>{hereLabel && <><span aria-hidden="true">／</span><span>{hereLabel}</span></>}
+          <a href={withBase("")}>動行研究資料庫</a>{trail.map((c) => <><span aria-hidden="true">／</span>{c.href !== undefined ? <a href={withBase(c.href)}>{c.label}</a> : <span>{c.label}</span>}</>)}
         </nav>
       )}
       <slot />
@@ -130,10 +149,11 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
       // 亮暗切換（親緣樹與羅盤各有一顆，見 components/nav/ThemeToggle.astro）
       const btns = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
       const isDark = () => document.documentElement.dataset.theme !== "light";
-      const syncTheme = () => btns.forEach((b) => {
-        b.setAttribute("aria-pressed", String(isDark()));
-        b.setAttribute("aria-label", isDark() ? "切換為亮色模式" : "切換為暗色模式");
-      });
+      // 按鈕名稱與畫面上的字一致（破曉／夜林）；瀏覽器網址列顏色跟著主題
+      const syncTheme = () => {
+        btns.forEach((b) => b.setAttribute("aria-label", isDark() ? "切換到破曉（亮色）" : "切換到夜林（暗色）"));
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark() ? "#0b1f1a" : "#eef3ee");
+      };
       syncTheme();
       btns.forEach((b) => b.addEventListener("click", () => {
         const root = document.documentElement;

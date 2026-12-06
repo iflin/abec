@@ -23,10 +23,10 @@
 .cp-title { font-size: 1.2rem; margin: 0 0 6px; }
 .cp-how, .cp-take { font-size: .92rem; margin: 0 0 6px; }
 .cp-how { color: var(--text-2); }
-.cp-how b, .cp-take b { font-family: var(--mono); font-size: .68rem; font-weight: 400; letter-spacing: .1em; color: var(--label); margin-right: .8em; }
+.cp-how b, .cp-take b { font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; letter-spacing: .06em; color: var(--label); margin-right: .8em; }
 .cp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 10px 0; font-size: .8rem; color: var(--text-2); }
 .cp-legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.cp-key { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+.cp-key { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
 .cp-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--accent); }
 .cp-sw-d { background: none; border: 1px solid var(--text-2); }
 .cp-ln { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--accent); border-radius: 2px; }

@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import sharp from "sharp";
-import { TAXA, taxonSvg } from "../src/lib/taxa.ts";
+import { TAXA, TAXA_ORDER, TAXON_DARK, taxonSvg } from "../src/lib/taxa.ts";
 
 const root = new URL("../", import.meta.url);
 const data = new URL("../data/", root);
@@ -21,9 +21,11 @@ mkdirSync(out, { recursive: true });
 mkdirSync(cache, { recursive: true });
 
 const R2_MODE = process.env.DEPLOY === "1" && !!process.env.PAGES_ORIGIN; // 與 src/lib/og.ts 一致
-const VERSION = "1"; // 改版面時加一，讓快取全部失效
+const VERSION = "2"; // 改版面時加一，讓快取全部失效
 const W = 1200, H = 630;
-const C = { bg: "#f4f1ea", surface: "#fbfaf6", text: "#1f3a2e", text2: "#4a5d52", label: "#9e4523", line: "#d8d2c4", accent: "#4f7a35" };
+// 與網站預設的「夜間森林」主題一致（src/styles/global.css :root）
+const C = { bg: "#0b1f1a", surface: "#12332b", text: "#e8f1ec", text2: "#9fc9b6", label: "#ffb547", line: "#24493d", accent: "#7cf5b4" };
+const taxonColor = (key) => (TAXA_ORDER.includes(key) ? TAXON_DARK[TAXA_ORDER.indexOf(key)] : C.label);
 const TYPE_LABEL = { oral: "口頭報告", poster: "海報", keynote: "專題演講", unknown: "形式未定" };
 const SITE = "動物行為暨生態研討會資料庫";
 
@@ -143,9 +145,9 @@ function paperCard(p, no, total, conf) {
   const au = authors.length > 5 ? authors.slice(0, 5).join("、") + ` 等 ${authors.length} 人` : authors.join("、");
   const meta = [String(p.year), TYPE_LABEL[p.type], ...(p.taxa ?? []).slice(0, 2).map((t) => TAXA[t]), conf?.site].filter(Boolean);
   return frame([
-    catalogRow(`ABEC · ${p.id.replace("-", " · ")}`, `N° ${no} / ${total}`),
+    catalogRow(`CABE · ${p.id.replace("-", " · ")}`, `N° ${no} / ${total}`),
     h("div", { display: "flex", gap: 44, flex: 1 },
-      h("div", { display: "flex", paddingTop: 6 }, icon(p.taxa_primary, 150, C.label)),
+      h("div", { display: "flex", paddingTop: 6 }, icon(p.taxa_primary, 150, taxonColor(p.taxa_primary))),
       h("div", { display: "flex", flexDirection: "column", flex: 1 },
         h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: titleSize(p.title), lineHeight: 1.28, display: "flex", flexWrap: "wrap" }, ...words(clip(p.title, 90))),
         h("div", { fontSize: 26, color: C.text2, marginTop: 20, display: "flex", lineHeight: 1.45 }, clip(au, 70)),
@@ -156,7 +158,7 @@ function paperCard(p, no, total, conf) {
 
 function confCard(c, n) {
   return frame([
-    catalogRow(`ABEC · ${c.year}`, c.edition ? `第 ${c.edition} 屆` : ""),
+    catalogRow(`CABE · ${c.year}`, c.edition ? `第 ${c.edition} 屆` : ""),
     h("div", { display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" },
       h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 132, lineHeight: 1 }, String(c.year)),
       h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 40, marginTop: 18 }, clip(c.name ?? "動物行為暨生態研討會", 26)),
@@ -168,9 +170,9 @@ function confCard(c, n) {
 
 function taxonCard(key, n) {
   return frame([
-    catalogRow("ABEC · TAXA", "分類群"),
+    catalogRow("CABE · TAXA", "分類群"),
     h("div", { display: "flex", alignItems: "center", gap: 56, flex: 1 },
-      icon(key, 230, C.label),
+      icon(key, 230, taxonColor(key)),
       h("div", { display: "flex", flexDirection: "column" },
         h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 96 }, TAXA[key]),
         h("div", { fontSize: 30, color: C.text2, marginTop: 12 }, `歷屆 ${n.toLocaleString()} 篇相關發表`),

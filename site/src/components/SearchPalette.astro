@@ -24,6 +24,8 @@ import { withBase } from "../lib/data";
   .sp-head { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
   .sp-head input { border: 0; box-shadow: none; background: transparent; height: 36px; padding: 0; font-size: 1.05rem; }
   .sp-head input:focus { box-shadow: none; }
+  /* 輸入框本身沒有外框：焦點改標在整個標頭列 */
+  .sp-head:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
   .sp-status { padding: 10px 16px 0; margin: 0; font-size: .88rem; }
   #sp-entities { padding: 10px 16px 0; }
   #sp-results { padding: 0 16px; }
@@ -44,8 +46,11 @@ import { withBase } from "../lib/data";
   const more = document.getElementById("sp-more") as HTMLAnchorElement;
   const searchPage = more.getAttribute("href")!;
 
+  // 關閉後焦點回到打開搜尋前的位置
+  let opener: HTMLElement | null = null;
+  dlg.addEventListener("close", () => { if (opener?.isConnected) opener.focus(); opener = null; });
   function open() {
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) { opener = document.activeElement as HTMLElement | null; dlg.showModal(); }
     input.select();
     // 索引第一次載入要一點時間：先顯示載入狀態
     if (!ready) {
@@ -103,5 +108,7 @@ import { withBase } from "../lib/data";
     if (e.key === "ArrowDown") { e.preventDefault(); mark(active + 1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); mark(active - 1); }
     else if (e.key === "Enter") { e.preventDefault(); location.href = active >= 0 ? links()[active].href : more.href; }
+    // 搜尋框的 Esc 預設只清空文字；這裡一律直接關閉面板
+    else if (e.key === "Escape") { e.preventDefault(); dlg.close(); }
   });
 </script>

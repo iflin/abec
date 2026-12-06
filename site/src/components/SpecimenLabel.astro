@@ -8,7 +8,7 @@ interface Props { p: Presentation }
 const { p } = Astro.props;
 const [no, total] = yearIndex(p);
 const conf = conferenceByYear(p.year);
-const catalog = `ABEC · ${p.id.replace("-", " · ")}`; // 與網址中的編號一致
+const catalog = `CABE · ${p.id.replace("-", " · ")}`; // 與網域 cabe.tw 一致；編號與網址相同
 // 學名：題目或英文題目中括號內的二名法（例如「（Rhacophorus moltrechti）」）
 const sci = `${p.title} ${p.title_en ?? ""}`.match(/[（(]\s*([A-Z][a-z]+ [a-z]{3,}(?: [a-z]{3,})?)\s*[,，)）]/)?.[1];
 const thumb = pageThumb(p);
@@ -51,24 +51,24 @@ const thumb = pageThumb(p);
   }
   .sp-icon { color: var(--label); padding-left: 6px; }
   .cat { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px dashed var(--line); padding-bottom: 6px; margin-bottom: 8px; }
-  .cat .mono { font-size: .95rem; letter-spacing: .06em; }
+  .cat .mono { font-size: .95rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
   .cat .no { color: var(--text-2); font-size: .78rem; }
-  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 4px 18px; }
-  dt { font-family: var(--mono); font-size: .64rem; letter-spacing: .12em; color: var(--label); }
-  dd { margin: 0; font-size: .9rem; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: 4px 18px; }
+  dt { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
+  dd { margin: 0; font-size: .9rem; text-wrap: pretty; word-break: keep-all; overflow-wrap: anywhere; }
   dd a { text-decoration: none; }
   .field-note { margin: 10px 0 0; font-family: var(--serif); font-size: .88rem; color: var(--text-2); }
   .field-note i { color: var(--text); }
   .pinned {
-    position: relative; display: block; background: #fff; border: 1px solid var(--line); padding: 6px 6px 18px;
+    position: relative; display: block; background: var(--paper); border: 1px solid var(--line); padding: 6px 6px 18px;
     transform: rotate(2.2deg); box-shadow: 0 8px 16px -12px rgba(31, 58, 46, .5); text-decoration: none; margin-top: 6px;
   }
   .pinned:hover { transform: rotate(0deg) scale(1.03); transition: transform .25s; }
   /* 縮圖只取頁面上半部（題目與作者區），整頁縮太小會像一張白紙 */
   .pinned img { display: block; width: 100%; height: 132px; object-fit: cover; object-position: center 6%; }
   .pin { position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--label); transform: translateX(-50%); box-shadow: 0 2px 2px rgba(0,0,0,.25); }
-  .cap { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: .65rem; color: #6b6b6b; letter-spacing: .1em; }
-  :global(:root:not([data-theme="light"])) .pinned img { filter: brightness(.9); }
+  .cap { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: var(--fs-label); color: var(--paper-ink-2); letter-spacing: .06em; }
+  :global(:root:not([data-theme="light"])) .pinned img { filter: brightness(.92) sepia(.08); }
   @media (max-width: 640px) {
     /* 手機：縮圖釘在卡片右上角（剪影旁的空位），不另佔一列 */
     .specimen-wrap { position: relative; }

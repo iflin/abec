@@ -2,12 +2,15 @@
 
 合併規則（保守，寧可少合）：
 1. 姓名完全相同（已經過相容字、異體字正規化）。
-2. 英文名忽略大小寫、空白、連字號與姓名順序（「Yu-Che Lin」＝「Lin Yu-Che」＝「Yuche Lin」）。
+2. 英文名忽略大小寫、空白、連字號與姓名順序（「Yu-Che Lin」＝「Lin Yu-Che」＝「Yuche Lin」＝「Yu Che Lin」）。
 3. 中英文名對應：原稿同時列出中英文作者、且人數相同時，依順序配對；同一個英文名
    至少兩篇對到同一個中文名才採用。
 4. 只差一個字的中文名：差的那個字屬於已知的異體字或 OCR 易混字組（例如蕎／喬／橋、
    騏／麒／騎、溫／温），而且兩者有共同合作者，才合併；其餘只列入待審清單，不合併。
    （同一實驗室常有名字相近的不同人，例如邱郁文與邱品文，所以不能只看共同合作者。）
+   姓也可以是異體字（鍾／鐘）。
+5. 人工確認的合併：corrections/people_merge.tsv（同音字、誤字，且共同作者重疊、年份相近）。
+   只合併「人」，各篇作者欄仍保留原稿寫法；研究者頁的名稱取最常見的寫法。
 
 輸出：每位作者加上 pid；data/people.json；data/review/people_merge.csv。
 """
@@ -27,7 +30,7 @@ CJK = re.compile(r"[㐀-鿿]")
 # 已知的異體字、簡繁與 OCR 易混字組（同一組內的字視為可能同一人）
 CONFUSABLE = ["蕎喬橋僑", "騏麒騎", "温溫", "维維", "徳德", "岐歧", "銓詮", "姍珊", "穎潁頴", "群羣",
               "峰峯", "線綫", "裡裏", "眾衆", "為爲", "研硏", "鎮鎭", "真眞", "清淸", "青靑", "值値",
-              "傑杰", "台臺", "啟啓", "强強", "曉晓", "穗穂", "崑昆", "濬浚"]
+              "傑杰", "台臺", "啟啓", "鍾鐘", "强強", "曉晓", "穗穂", "崑昆", "濬浚"]
 _CONF = {c: i for i, grp in enumerate(CONFUSABLE) for c in grp}
 
 
@@ -109,6 +112,37 @@ def run(records: list[dict]) -> tuple[list[dict], list[dict], dict]:
                     uf.union(z, e)
                     zh_en += 1
 
+    # 2b. 英文名只差空格或連字號（「Yu Che Lin」＝「Yu-Che Lin」）：姓氏取第一個或最後一個字，
+    #     其餘併成名字，任一種組合相同就合併
+    variants: dict[str, list[str]] = defaultdict(list)
+    for k in names:
+        if not k.startswith("en:"):
+            continue
+        for n in names[k]:
+            toks = re.sub(r"[.’']", "", n.lower()).replace("-", " ").replace("‐", " ").split()
+            if len(toks) < 2:
+                continue
+            for sur, given in ((toks[-1], toks[:-1]), (toks[0], toks[1:])):
+                variants[sur + "|" + "".join(given)].append(k)
+    en_compact = 0
+    for ks in variants.values():
+        for k in ks[1:]:
+            if uf.find(k) != uf.find(ks[0]):
+                uf.union(ks[0], k)
+                en_compact += 1
+
+    # 3c. 人工確認的合併（corrections/people_merge.tsv；多為同音字、誤字，且共同作者重疊）
+    pm = Path(__file__).resolve().parents[2] / "corrections" / "people_merge.tsv"
+    manual = 0
+    if pm.exists():
+        for ln in pm.read_text(encoding="utf-8").splitlines()[1:]:
+            cols = ln.split("\t")
+            if len(cols) >= 2:
+                a, b = base_key(cols[0]), base_key(cols[1])
+                if a in names and b in names:
+                    uf.union(a, b)
+                    manual += 1
+
     # 4. 只差一字的中文名
     review = []
     zh_keys = [k for k in names if k.startswith("zh:")]
@@ -120,7 +154,7 @@ def run(records: list[dict]) -> tuple[list[dict], list[dict], dict]:
                 by_shape[(len(n), i, n[:i] + "＊" + n[i + 1:])].append(k)
     seen = set()
     for (_, i, shape), ks in by_shape.items():
-        if len(ks) < 2 or i == 0:  # 姓不同不比
+        if len(ks) < 2:
             continue
         for a in ks:
             for b in ks:
@@ -128,7 +162,10 @@ def run(records: list[dict]) -> tuple[list[dict], list[dict], dict]:
                     continue
                 seen.add((a, b))
                 shared = (coauth[a] & coauth[b]) - {a, b}
-                merge = len(shared) >= 1 and confusable(a[3:][i], b[3:][i])
+                conf = confusable(a[3:][i], b[3:][i])
+                if i == 0 and not conf:
+                    continue  # 姓不同不比（異體字的姓，例如鍾／鐘，才比）
+                merge = len(shared) >= 1 and conf
                 if merge:
                     uf.union(a, b)
                 if not shared and not confusable(a[3:][i], b[3:][i]):
@@ -194,6 +231,7 @@ def run(records: list[dict]) -> tuple[list[dict], list[dict], dict]:
         })
     out.sort(key=lambda p: (-p["count"], p["name"]))
     stats = {"name_forms": len(names), "people": len(out), "zh_en_links": zh_en,
+             "en_compact": en_compact, "manual": manual,
              "one_char_merged": sum(1 for x in review if x["decision"] == "合併"),
              "one_char_pending": sum(1 for x in review if x["decision"] != "合併")}
     return out, review, stats

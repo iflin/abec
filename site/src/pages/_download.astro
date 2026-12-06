@@ -88,7 +88,7 @@ const CITES = [
 <Base title="資料下載" description="台灣動物行為暨生態研討會歷屆發表的詮釋資料下載（CC BY 4.0）。">
   <script slot="head" type="application/ld+json" is:inline set:html={jsonLd} />
   <article class="wrap dl">
-    <p class="eyebrow">OPEN DATA</p>
+    <p class="eyebrow">OPEN DATA・開放資料</p>
     <h1>資料下載</h1>
     <p class="intro">歷屆研討會 {n.toLocaleString()} 篇發表的詮釋資料，以<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">創用 CC 姓名標示 4.0 國際</a>授權，歡迎研究、教學與再利用，請註明出處。</p>
 
@@ -263,7 +263,7 @@ const CITES = [
   .file { display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 18px; }
   .f-head { display: flex; gap: 14px; align-items: center; }
   .f-ic { position: relative; flex: none; color: var(--accent); display: inline-flex; }
-  .f-ic b { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); font-size: .58rem; letter-spacing: .04em; padding: 0 3px; border-radius: 2px; background: var(--accent); color: var(--bg); }
+  .f-ic b { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); font-size: var(--fs-label-sm); letter-spacing: .04em; padding: 0 3px; border-radius: 2px; background: var(--accent); color: var(--bg); }
   .f-name { margin: 0; font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; }
   .f-note { margin: 0; font-size: .84rem; }
   .f-meta { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 24px; margin: 0; padding: 10px 0 0; border-top: 1px dashed var(--line); }

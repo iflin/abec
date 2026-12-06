@@ -10,7 +10,7 @@
     "preview:headers": "wrangler pages dev dist --port 8788",
     "deploy": "node scripts/deploy.mjs",
     "check": "astro check",
-    "prebuild": "node scripts/fonts.mjs && node scripts/audio.mjs",
+    "prebuild": "python3 ../pipeline/tools/check_data.py && node scripts/fonts.mjs && node scripts/audio.mjs",
     "predev": "node scripts/fonts.mjs && node scripts/audio.mjs"
   },
   "dependencies": {

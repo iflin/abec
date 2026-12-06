@@ -38,7 +38,12 @@ const affYears = team.filter((t) => t.affMean !== null);
 const gy = groupYears();
 const GW = 720 / gy.length;
 const gMax = Math.max(...gy.map((g) => g.topic_groups));
-const catColor = (i: number) => `var(--g${i})`;
+// 分組圖只凸顯總篇數最多的 5 類，其餘以灰階合併（15 色難以辨識）
+const gyAll = groupYears();
+const catTotal = GROUP_CATS.map((c) => gyAll.reduce((s, g) => s + (g.categories[c] ?? 0), 0));
+const TOP_CATS = GROUP_CATS.map((_, k) => k).sort((a, b) => catTotal[b] - catTotal[a]).slice(0, 5);
+const TOP_COLORS = ["var(--g0)", "var(--g6)", "var(--g7)", "var(--g9)", "var(--g5)"];
+const catColor = (i: number) => TOP_CATS.includes(i) ? TOP_COLORS[TOP_CATS.indexOf(i)] : "var(--muted-bg)";
 const firstSplit = gy.find((g) => g.topic_groups > 0)!;
 const peakG = [...gy].sort((a, b) => b.topic_groups - a.topic_groups)[0];
 
@@ -63,7 +68,7 @@ const snMax = sn.top[0].share;
 <Base title="數字裡的動行" description="台灣動物行為暨生態研討會的歷屆統計：舉辦時間與農曆新年、口頭報告時間、每篇研究的作者人數、關鍵字的興衰。">
   <div class="wrap insights">
     <header class="head measure">
-      <p class="eyebrow">FIELD NOTES IN NUMBERS</p>
+      <p class="eyebrow">FIELD NOTES IN NUMBERS・數字裡的研討會</p>
       <h1>數字裡的動行</h1>
       <p class="muted">把四十年的議程、題目與作者名單攤開來數一數。圖表依目前收錄的資料計算，缺漏的年份不列入。</p>
     </header>
@@ -72,6 +77,7 @@ const snMax = sn.top[0].share;
       <h2 id="h-date" class="hand">年前還是年後？</h2>
       <p class="lede">動行幾乎都在寒假舉辦，所以總會碰上農曆新年。{dates.length} 屆有確切日期，其中 <strong>{before} 屆在年前</strong>、{dates.length - before} 屆在年後；{twoDay} 屆是兩天的議程。</p>
       <figure class="chart">
+        <figcaption class="legend muted"><span class="sw oral"></span>年前　<span class="sw key"></span>年後　每一列是一屆，色塊長度是會期天數。1986 年第一屆在 12 月底舉辦，與隔年的農曆新年比較。</figcaption>
         <svg viewBox={`0 0 ${DW} ${dH}`} role="img" aria-label="各屆開幕日距離農曆新年的天數">
           <line class="zero" x1={dx(0)} x2={dx(0)} y1="14" y2={dH - 6} />
           <text class="axis" x={dx(0)} y="10" text-anchor="middle">農曆新年</text>
@@ -92,7 +98,6 @@ const snMax = sn.top[0].share;
             );
           })}
         </svg>
-        <figcaption class="legend muted"><span class="sw oral"></span>年前　<span class="sw key"></span>年後　每一列是一屆，色塊長度是會期天數。1986 年第一屆在 12 月底舉辦，與隔年的農曆新年比較。</figcaption>
       </figure>
       <div class="weekdays" aria-label="開幕日是星期幾">
         {wk.map((x) => (
@@ -110,6 +115,7 @@ const snMax = sn.top[0].share;
       <h2 id="h-att" class="hand">有多少人來？</h2>
       <p class="lede">從各屆的與會名單、報名清冊與主辦單位的報告，找到 {att.length} 屆的人數：從 1990 年代的一、兩百人，到 2015 年報名人數突破一千。</p>
       <figure class="chart">
+        <figcaption class="legend muted"><span class="sw att off"></span>主辦單位公布　<span class="sw att cnt"></span>依名單或報名清冊計數　<span class="sw att est"></span>推估或事前預估　「+」表示實際應更多（名單缺頁或不含現場報名）</figcaption>
         <svg viewBox="0 0 720 230" role="img" aria-label="各屆與會人數">
           {[250, 500, 750, 1000].map((v) => <>
             <line class="grid" x1="0" x2="720" y1={200 - (v / attMax) * 180} y2={200 - (v / attMax) * 180} />
@@ -128,7 +134,6 @@ const snMax = sn.top[0].share;
             );
           })}
         </svg>
-        <figcaption class="legend muted"><span class="sw att off"></span>主辦單位公布　<span class="sw att cnt"></span>依名單或報名清冊計數　<span class="sw att est"></span>推估或事前預估　「+」表示實際應更多（名單缺頁或不含現場報名）</figcaption>
       </figure>
       <p class="note muted">名單只用來計算人數，不公開個人資料。1990 年代的名單是看掃描影像逐列估算，誤差約 ±10 人；2015 年的數字轉錄自當年的研討會臉書專頁。</p>
     </section>
@@ -137,6 +142,7 @@ const snMax = sn.top[0].share;
       <h2 id="h-dur" class="hand">一場口頭報告有多長？</h2>
       <p class="lede">依議程表上的時段推算，口頭報告多半是 15 分鐘；專題演講自 2003 年起出現在議程上，多為 40 到 60 分鐘。2017 年以後的議程沒有逐篇時段，未列入。</p>
       <figure class="chart">
+        <figcaption class="legend muted"><span class="sw oral"></span>口頭報告　<span class="sw key"></span>專題演講（超過 60 分鐘以 60 計）　橫軸為年份後兩碼</figcaption>
         <svg viewBox={`0 0 720 190`} role="img" aria-label="各屆口頭報告與專題演講的時間">
           {[15, 30, 45, 60].map((m) => <>
             <line class="grid" x1="0" x2="720" y1={160 - (m / durMax) * 140} y2={160 - (m / durMax) * 140} />
@@ -151,7 +157,6 @@ const snMax = sn.top[0].share;
             </g>
           ))}
         </svg>
-        <figcaption class="legend muted"><span class="sw oral"></span>口頭報告　<span class="sw key"></span>專題演講（超過 60 分鐘以 60 計）　橫軸為年份後兩碼</figcaption>
       </figure>
     </section>
 
@@ -159,6 +164,9 @@ const snMax = sn.top[0].share;
       <h2 id="h-team" class="hand">一篇研究幾個人做？</h2>
       <p class="lede">{first.year} 年平均每篇 {first.mean.toFixed(1)} 位作者，{last.year} 年是 {last.mean.toFixed(1)} 位。獨立完成的研究越來越少，六人以上的團隊越來越多。</p>
       <figure class="chart">
+        <figcaption class="legend muted">
+          {TEAM_BINS.map((b, k) => <><span class={`sw b${k}`}></span>{b}　</>)}<span class="sw line"></span>平均作者數（最高 {meanMax} 人）。1990 年代的議程有時只列報告人，作者數可能偏低；2022 年的議程只記錄報告人，不列入。
+        </figcaption>
         <svg viewBox="0 0 720 220" role="img" aria-label="各屆每篇作者人數的分布">
           {team.map((t, i) => {
             let acc = 0;
@@ -172,9 +180,6 @@ const snMax = sn.top[0].share;
           })}
           <polyline class="mean" points={team.map((t, i) => `${i * TW + TW / 2},${190 - (t.mean / meanMax) * 170}`).join(" ")} />
         </svg>
-        <figcaption class="legend muted">
-          {TEAM_BINS.map((b, k) => <><span class={`sw b${k}`}></span>{b}　</>)}<span class="sw line"></span>平均作者數（最高 {meanMax} 人）。1990 年代的議程有時只列報告人，作者數可能偏低。
-        </figcaption>
       </figure>
       {affYears.length > 0 && (
         <p class="note muted">有完整單位資料的 {affYears.length} 屆，每篇平均涉及 {affYears.map((t) => `${t.year} 年 ${t.affMean!.toFixed(1)}`).join("、")} 個單位。</p>
@@ -185,6 +190,11 @@ const snMax = sn.top[0].share;
       <h2 id="h-grp" class="hand">分組越分越細</h2>
       <p class="lede">早年的議程只依時段或主持人分場；{firstSplit.year} 年開始按學科分組（{firstSplit.topic_groups} 組），到 {peakG.year} 年多達 {peakG.topic_groups} 組。色塊是各學科類別占該屆發表的比例，折線是學科分組數。</p>
       <figure class="chart">
+        <figcaption class="legend cats muted">
+          {TOP_CATS.map((k) => <span><i class="sw" style={`background:${catColor(k)}`}></i>{GROUP_CATS[k]}</span>)}
+          <span><i class="sw" style="background:var(--muted-bg)"></i>其他 {GROUP_CATS.length - TOP_CATS.length} 類（滑過色塊看類別）</span>
+          <span><i class="sw line"></i>學科分組數（最多 {gMax} 組；不含機關專場、專題演講）</span>
+        </figcaption>
         <svg viewBox="0 0 720 250" role="img" aria-label="各屆官方分組的學科類別比例與分組數">
           {gy.map((g, i) => {
             const total = Object.values(g.categories).reduce((a, b) => a + b, 0) || 1;
@@ -196,7 +206,7 @@ const snMax = sn.top[0].share;
                   const v = (g.categories[c] ?? 0) / total;
                   if (!v) return null;
                   const y = 10 + acc * 200; acc += v;
-                  return <rect x={i * GW + 1} y={y} width={GW - 2} height={v * 200} style={`fill:${catColor(k)}`} />;
+                  return <rect x={i * GW + 1} y={y} width={GW - 2} height={v * 200} style={`fill:${catColor(k)}`} stroke="var(--surface)" stroke-width="0.6"><title>{`${g.year}・${c}：${g.categories[c]} 篇`}</title></rect>;
                 })}
                 <text class="axis" x={i * GW + GW / 2} y="236" text-anchor="middle">{String(g.year).slice(2)}</text>
               </g>
@@ -205,10 +215,6 @@ const snMax = sn.top[0].share;
           <polyline class="mean thick" points={gy.map((g, i) => `${i * GW + GW / 2},${210 - (g.topic_groups / gMax) * 196}`).join(" ")} />
           {gy.map((g, i) => g.topic_groups > 0 && <circle class="pt" cx={i * GW + GW / 2} cy={210 - (g.topic_groups / gMax) * 196} r="3.5" />)}
         </svg>
-        <figcaption class="legend cats muted">
-          {GROUP_CATS.map((c, k) => <span><i class="sw" style={`background:${catColor(k)}`}></i>{c}</span>)}
-          <span><i class="sw line"></i>學科分組數（最多 {gMax} 組；不含機關專場、專題演講）</span>
-        </figcaption>
       </figure>
       <p class="note muted">類別依主辦單位當年的組名歸納，不是重新判斷每篇的主題。2001–2005 年常把兩三個學門併成一組，以組名第一個學科計，排在後面的學門會被低估。2021 年的組名依各組篇目推定。</p>
     </section>
@@ -317,7 +323,7 @@ const snMax = sn.top[0].share;
   }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
   .sw.line { height: 3px; background: var(--cmp-b); vertical-align: 3px; }
-  .legend, figcaption { font-size: .8rem; margin-top: 6px; }
+  .legend, figcaption { font-size: .8rem; margin: 0 0 8px; }
   .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; max-width: 420px; height: 110px; margin: 14px 0 4px; }
   .wd { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: end; }
   .wd .bar { width: 100%; height: var(--h); min-height: 2px; background: var(--seq); border-radius: 2px 2px 0 0; }
@@ -328,7 +334,7 @@ const snMax = sn.top[0].share;
   .chips { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: baseline; }
   .chips a { font-size: var(--s); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
   .chips a:hover { border-color: var(--label); }
-  .chips .mono { font-size: .68rem; color: var(--text-2); margin-left: 6px; }
+  .chips .mono { font-size: var(--fs-label); color: var(--text-2); margin-left: 6px; }
   .trend { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
   .trend h3 { margin: 8px 0 0; font-size: 1.05rem; }
   .kwlist { padding-left: 1.4em; margin: 6px 0; }
@@ -338,8 +344,10 @@ const snMax = sn.top[0].share;
   .att.est, .sw.att.est { fill: var(--muted-bg); stroke: var(--text-2); stroke-dasharray: 3 2; background: var(--muted-bg); outline: 1px dashed var(--text-2); }
   .axis.v { font-size: 10px; }
   .ch { font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
-  .insights { --env0: #5fbf7a; --env1: #62a8ee; --env2: #f2c14e; --level0: #b892f5; --level1: #ffb547; --level2: #5fbf7a; --level3: #9fd67a; --level4: #3fa89c; }
-  :global([data-theme="light"]) .insights { --env0: #4f7a35; --env1: #4d7a96; --env2: #b08a2e; --level0: #7b5ea7; --level1: #c98a4b; --level2: #4f7a35; --level3: #7fa35a; --level4: #2f6f6a; }
+  /* 研究場域、研究層級：用圖表色（--seq、--cmp-a、--cmp-b），不借分類群色，以免被讀成分類群；層級是順序尺度，用同一色相由淺到深 */
+  .insights { --env0: var(--seq); --env1: var(--cmp-a); --env2: var(--cmp-b);
+    --level0: color-mix(in srgb, var(--seq) 22%, var(--surface)); --level1: color-mix(in srgb, var(--seq) 42%, var(--surface));
+    --level2: color-mix(in srgb, var(--seq) 62%, var(--surface)); --level3: color-mix(in srgb, var(--seq) 82%, var(--surface)); --level4: var(--seq); }
   .names { list-style: none; padding: 0; margin: 14px 0; max-width: 620px; }
   .names li { display: grid; grid-template-columns: 2em 2.4em 1fr 7.5em 5.5em; gap: 8px; align-items: center; padding: 3px 0; }
   .names .rk { font-size: .75rem; color: var(--text-2); text-align: right; }

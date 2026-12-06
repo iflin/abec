@@ -22,7 +22,7 @@ const sections = body.map((s) => ({ ...s, items: s.items.map((p) => ({ p, k: TAG
 const span = (k: number) => (au && k >= 0 ? paraSpan(au, k) : null);
 const byClips = !!au?.clips[0]?.label.startsWith("片段");
 ---
-<Base title={`口述歷史：${o.name}教授`} description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
+<Base crumbs={[{ label: "口述歷史", href: "history/" }, { label: `${o.name}教授` }]} title={`口述歷史：${o.name}教授`} description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
   <article class="wrap oral">
     <header class="tagcard head">
       <p class="eyebrow">ORAL HISTORY・口述歷史</p>
@@ -231,10 +231,10 @@ const byClips = !!au?.clips[0]?.label.startsWith("片段");
   h1 .sub { font-size: .55em; margin-left: 12px; color: var(--text-2); font-weight: 400; }
   .lead { font-size: 1rem; line-height: 1.8; }
   dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0 0; }
-  dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--label); }
+  dt { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
   dd { margin: 0; }
   .pull { margin: 32px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 980px; }
-  .pull blockquote { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.25rem; line-height: 1.5; border-left: 3px solid var(--label); padding: 6px 0 6px 16px; }
+  .pull blockquote { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.25rem; line-height: 1.5; border-left: 3px solid var(--label); padding: 6px 0 6px 16px; hanging-punctuation: first; }
   .toc ol { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; list-style: none; counter-reset: t; margin: 0 0 12px; font-size: .9rem; }
   .toc li { counter-increment: t; }
   .toc li::before { content: counter(t) "．"; color: var(--label); font-family: var(--mono); font-size: .8rem; }

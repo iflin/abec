@@ -20,7 +20,7 @@ const top = mapped.slice(0, 40);
 <Base title="研究地點" description="台灣動物行為暨生態研討會歷屆發表的研究地點地圖：墾丁、蘭嶼、東沙、南仁山……四十年來研究者走過的野外。">
   <div class="wrap">
     <header class="head measure">
-      <p class="eyebrow">FIELD SITES</p>
+      <p class="eyebrow">FIELD SITES・研究地點</p>
       <h1>研究地點</h1>
       <p class="muted">從題目與摘要中抽出研究地點，共 {paperCount.toLocaleString()} 篇、{all.length} 個地點。圓圈越大，在那裡做的研究越多；點一下看有哪些發表。</p>
     </header>
@@ -32,12 +32,15 @@ const top = mapped.slice(0, 40);
           <button type="button" data-era="0" aria-pressed="false">2009 年以前</button>
           <button type="button" data-era="1" aria-pressed="false">2010 年以後</button>
         </div>
+        <p class="map-legend small"><span><i class="lg site"></i>明確的研究地點（保護區、山、溪流、測站等）</span><span><i class="lg town"></i>只寫到鄉鎮或村里（畫在行政區中心）</span></p>
+        <a class="skip-map small" href="#place-rank">跳過地圖，看地點排行</a>
         <figure class="map">
           <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" />
           <svg viewBox="0 0 720 1353" role="group" aria-label="研究地點">
             {/* 大圓先畫、小圓後畫：小圓疊在上面，滑鼠才碰得到被大圓蓋住的地點 */}
-            {mapped.map((p) => (
-              <a href="#" data-name={p.name} data-n={p.n}><circle cx={Math.round(p.u * 720)} cy={Math.round(p.v * 1353)} r={r(p.n).toFixed(1)} class={p.level}><title>{`${p.name}：${p.n} 篇${p.approx ? "（約略位置）" : ""}`}</title></circle></a>
+            {/* 鍵盤：整張地圖只佔一個 Tab 停點，方向鍵切換地點（roving tabindex） */}
+            {mapped.map((p, i) => (
+              <a href="#" tabindex={i === 0 ? 0 : -1} data-name={p.name} data-n={p.n}><circle cx={Math.round(p.u * 720)} cy={Math.round(p.v * 1353)} r={r(p.n).toFixed(1)} class={p.level}><title>{`${p.name}：${p.n} 篇${p.approx ? "（約略位置）" : ""}`}</title></circle></a>
             ))}
             {mapped.filter((p) => p.n >= 40).map((p) => p.u > 0.62
               ? <text class="lb" text-anchor="end" x={p.u * 720 - r(p.n) - 6} y={p.v * 1353 + 7}>{p.name}</text>
@@ -47,7 +50,7 @@ const top = mapped.slice(0, 40);
               <text class="ih" x="12" y="24">地圖範圍外</text>
               {offGroups.map((g, i) => {
                 return (
-                  <a href="#" data-name={g.list.map((p) => p.name).join("|")} data-n={g.n}>
+                  <a href="#" tabindex="-1" data-name={g.list.map((p) => p.name).join("|")} data-n={g.n}>
                     <circle cx="26" cy={50 + i * 34} r={Math.min(14, r(g.n) * 0.6)} class="site" />
                     <text class="it" x="48" y={56 + i * 34}>{g.g}<tspan class="itn"> {g.n} 篇</tspan></text>
                   </a>
@@ -56,14 +59,13 @@ const top = mapped.slice(0, 40);
             </g>
           </svg>
         </figure>
-        <p class="map-legend small"><span><i class="lg site"></i>明確的研究地點（保護區、山、溪流、測站等）</span><span><i class="lg town"></i>只寫到鄉鎮或村里（畫在行政區中心）</span></p>
         <p class="muted small">另有 {new Set(counties.flatMap((p) => p.ids)).size.toLocaleString()} 篇只寫到縣市（例如{counties.slice(0, 3).map((p) => `${p.name} ${p.n} 篇`).join("、")}），未畫在地圖上。</p>
       </div>
 
       <aside class="panel tagcard" id="pm-panel" aria-live="polite">
         <div class="empty">
           <h2 class="hand">最常出現的地點</h2>
-          <ol class="rank">
+          <ol class="rank" id="place-rank">
             {top.map((p) => <li><a href={`#${encodeURIComponent(p.name)}`} data-name={p.name}>{p.name}</a><span class="mono">{p.n}</span></li>)}
           </ol>
         </div>
@@ -115,6 +117,19 @@ const top = mapped.slice(0, 40);
     show(a.dataset.name!.split("|"));
     history.replaceState(null, "", `#${encodeURIComponent(a.dataset.name!.split("|")[0])}`);
   });
+  // 地圖的方向鍵導覽：←↑ 上一個、→↓ 下一個（依篇數由多到少），Home／End 到頭尾
+  const pins = [...root.querySelectorAll<HTMLElement>(".map svg a[data-name]")];
+  root.querySelector(".map svg")!.addEventListener("keydown", (e) => {
+    const ev = e as KeyboardEvent;
+    const i = pins.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    const j = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? Math.min(pins.length - 1, i + 1)
+      : ev.key === "ArrowLeft" || ev.key === "ArrowUp" ? Math.max(0, i - 1)
+      : ev.key === "Home" ? 0 : ev.key === "End" ? pins.length - 1 : -1;
+    if (j < 0) return;
+    ev.preventDefault();
+    pins[i].tabIndex = -1; pins[j].tabIndex = 0; pins[j].focus();
+  });
   sel.querySelector(".back")!.addEventListener("click", () => { current = null; sel.hidden = true; empty.hidden = false; root.querySelectorAll("svg a.on").forEach((a) => a.classList.remove("on")); });
   // 年代切換：依各地點在該年代的篇數重設圓圈大小
   root.querySelectorAll<HTMLButtonElement>(".era button").forEach((b) => b.addEventListener("click", async () => {
@@ -146,8 +161,8 @@ const top = mapped.slice(0, 40);
   .layout { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 32px; align-items: start; }
   @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   .era { display: flex; gap: 6px; margin-bottom: 10px; }
-  .era button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
-  .era button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: #fff; }
+  .era button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid var(--control-line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .era button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: var(--bg); }
   .map { position: relative; margin: 0; }
   .map img { display: block; width: 100%; height: auto; }
   :global(:root:not([data-theme="light"])) .map img { filter: brightness(.5) saturate(.7); }
@@ -155,7 +170,9 @@ const top = mapped.slice(0, 40);
   /* 兩類地點用全站的「兩類比較」資料色（藍／橙，色弱可分） */
   .map circle { fill: var(--cmp-b); fill-opacity: .55; stroke: var(--cmp-b); stroke-width: 1.5; transition: r .3s; }
   .map circle.town, .map circle.village { fill: var(--cmp-a); stroke: var(--cmp-a); }
-  .map-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; color: var(--text-2); }
+  .map-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; color: var(--text-2); }
+  .skip-map { position: absolute; left: -9999px; }
+  .skip-map:focus { position: static; display: inline-block; margin-bottom: 6px; }
   .map-legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .map-legend .lg.site { background: var(--cmp-b); } .map-legend .lg.town { background: var(--cmp-a); }
   .map a:hover circle, .map a:focus circle, .map a.on circle { fill-opacity: .9; stroke: var(--text); stroke-width: 3; }
@@ -165,10 +182,11 @@ const top = mapped.slice(0, 40);
   .it { font: 22px var(--sans); fill: var(--text); }
   .itn { font-size: 17px; fill: var(--text-2); }
   .panel { padding: 20px 22px; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; }
-  .rank { padding-left: 1.6em; margin: 8px 0 0; columns: 2 200px; }
+  .rank { padding-left: 2.2em; margin: 8px 0 0; columns: 2 200px; }
   .rank li { padding: 3px 0; break-inside: avoid; }
+  .rank li::marker { font-variant-numeric: tabular-nums; }
   .rank li a { text-decoration: none; }
-  .rank .mono { font-size: .75rem; color: var(--text-2); margin-left: 8px; }
+  .rank .mono { float: right; margin-left: 8px; font-size: .75rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
   .back { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: .85rem; }
   .nm { margin: 8px 0 2px; }
   .papers { list-style: none; padding: 0; margin: 12px 0; }

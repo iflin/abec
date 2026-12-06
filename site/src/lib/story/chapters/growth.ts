@@ -86,10 +86,15 @@ export const growth: Chapter = {
       const yrs = from === to ? String(from) : `${from}–${String(to).slice(2)}`;
       const text = `${yrs}\n${[...Array(to - from + 1)].every((_, i) => NOT_HELD.has(from + i)) ? "未舉辦" : "徵集中"}`;
       // 空位的中心；標籤放在柱子頂端上方，不壓在相鄰的柱子上
-      const c = ((yearSlot[k] - (to - from + 2) / 2) * slotW + (COLS - 1) / 2) * s;
+      const c = ((yearSlot[k] - (to - from + 1) / 2 - 0.5) * slotW + (COLS - 1) / 2) * s;
+      // 只缺一年（例如 2025）的空位只有一根柱子寬：橫向畫面改成直排、從底線往上寫在空位裡，
+      // 否則放在最高柱的上方時會蓋到相鄰的柱子（2026 年正是最高的一根）
+      const one = from === to;
       out.push(ctx.portrait
         ? { text, cls: "gap side", at: [x0 + maxRows * s + 0.6, y0 - c, 0] }
-        : { text, cls: "gap", at: [x0 + c, y0 + maxRows * s + s * 3, 0] });
+        : one
+          ? { text: `${from} ${text.split("\n")[1]}`, cls: "gap vert", at: [x0 + c, y0 + s, 0] }
+          : { text, cls: "gap", at: [x0 + c, y0 + maxRows * s + s * 3, 0] });
     }
     return out;
   },

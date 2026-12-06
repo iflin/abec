@@ -68,7 +68,7 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
   /* 往下捲動閱讀時收到畫面上方外面 */
   .cp-btn.cp-away { transform: translateY(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
   .cp-btn-needle { transform-origin: 15px 15px; transform: rotate(var(--home)); animation: cp-settle 1.6s ease-out; }
-  .cp-btn-t { font-size: .56rem; letter-spacing: .14em; color: var(--accent); margin-top: -1px; }
+  .cp-btn-t { font-size: var(--fs-label-sm); letter-spacing: .06em; color: var(--accent); margin-top: -1px; }
   @keyframes cp-settle { 0% { transform: rotate(calc(var(--home) - 120deg)); } 45% { transform: rotate(calc(var(--home) + 25deg)); } 75% { transform: rotate(calc(var(--home) - 8deg)); } 100% { transform: rotate(var(--home)); } }
 
   .cp-dial {
@@ -98,7 +98,7 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
   .cp-e { grid-area: 2 / 3; align-items: flex-end; padding-right: 26px; text-align: right; }
   .cp-w { grid-area: 2 / 1; align-items: flex-start; padding-left: 28px; }
   .cp-e, .cp-w { margin: -40px 0; }
-  .cp-h { display: inline-flex; gap: 6px; align-items: baseline; font-size: .62rem; letter-spacing: .14em; color: var(--text-2); margin-bottom: 3px; white-space: nowrap; }
+  .cp-h { display: inline-flex; gap: 6px; align-items: baseline; font-size: var(--fs-label-sm); letter-spacing: .06em; color: var(--text-2); margin-bottom: 3px; white-space: nowrap; }
   .cp-h b { color: var(--label); font-size: .8rem; font-weight: 700; }
   .cp-q.on .cp-h { color: var(--accent); }
   .cp-q a { text-decoration: none; color: var(--text-2); padding: 1px 6px; border-radius: 4px; white-space: nowrap; line-height: 1.55; }
@@ -115,7 +115,7 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
     position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; width: 62px; height: 62px; border-radius: 50%;
     display: grid; place-items: center; align-content: center; gap: 1px; border: 1px solid var(--accent); background: var(--bg); color: var(--text); cursor: pointer;
   }
-  .cp-hub span { font-size: .56rem; letter-spacing: .12em; color: var(--accent); }
+  .cp-hub span { font-size: var(--fs-label-sm); letter-spacing: .06em; color: var(--accent); }
   .cp-hub:hover { box-shadow: var(--glow); }
   .cp-top { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 8px; }
   .cp-brand { margin-right: auto; font-family: var(--display); font-weight: 900; font-size: 1.02rem; text-decoration: none; color: var(--text); white-space: nowrap; }

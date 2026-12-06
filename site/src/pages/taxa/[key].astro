@@ -1,9 +1,10 @@
 ---
+import { titleHTML } from "../../lib/typeset";
 import { ogTaxon } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import { presentations, authorNames, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, taxonSvg } from "../../lib/taxa";
-import { species as allSpecies, SPECIES_PAGE_MIN } from "../../lib/species";
+import { species as allSpecies, speciesOf, SPECIES_PAGE_MIN } from "../../lib/species";
 
 export function getStaticPaths() {
   return TAXA_ORDER.map((key) => ({ params: { key } }));
@@ -29,7 +30,8 @@ const totalBins = new Map<number, number>();
 for (const p of all) { const b = Math.floor(p.year / 5) * 5; totalBins.set(b, (totalBins.get(b) ?? 0) + 1); }
 
 const sp = new Map<string, number>();
-for (const p of list) for (const s of p.species) sp.set(s, (sp.get(s) ?? 0) + 1);
+// 名錄正式名（與物種頁同口徑），不用原始物種欄位（台／臺、俗名混雜，且 2016 年後多為空白）
+for (const p of list) for (const s of speciesOf(p.id)) sp.set(s.name, (sp.get(s.name) ?? 0) + 1);
 const species = [...sp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24);
 const tp = new Map<string, number>();
 for (const p of list) if (p.topic) tp.set(p.topic, (tp.get(p.topic) ?? 0) + 1);
@@ -42,8 +44,8 @@ const spPage = new Map(allSpecies().filter((s) => s.ids.length >= SPECIES_PAGE_M
 const spUrl = (q: string) => spPage.has(q) ? withBase(`species/${spPage.get(q)}/`) : searchUrl(q);
 const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&taxa=${encodeURIComponent(TAXA[key])}`);
 ---
-<Base title={TAXA[key]} ogImage={ogTaxon(key)} description={`${TAXA[key]}：台灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
-  <div class="wrap taxon-page">
+<Base crumbs={[{ label: "分類群", href: "taxa/" }, { label: TAXA[key] }]} title={TAXA[key]} ogImage={ogTaxon(key)} description={`${TAXA[key]}：台灣動物行為暨生態研討會歷屆 ${list.length} 篇相關發表。`}>
+  <div class="wrap taxon-page" data-taxon={key}>
     <header class="drawer-label tagcard">
       <span class="ic" set:html={taxonSvg(key, 72)} />
       <div>
@@ -85,7 +87,7 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
     {species.length > 0 && (
       <section aria-labelledby="h-sp">
         <h2 id="h-sp" class="hand">常研究的物種</h2>
-        <p class="muted small">物種欄位只有部分年份有整理（主要是 2015 年以前）。</p>
+        <p class="muted small">依題目學名與物種欄位對照臺灣物種名錄，以名錄正式名統計，與物種頁同口徑；題目沒寫出物種名的發表不會計入。</p>
         <ul class="species">
           {species.map(([s, n]) => <li><a href={spUrl(s)}>{s}</a><span class="mono">{n}</span></li>)}
         </ul>
@@ -100,7 +102,7 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
           <ul class="result-list">
             {items.map((p) => (
               <li class="result">
-                <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+                <a class="t" href={withBase(`p/${p.id}/`)} set:html={titleHTML(p.title)} />
                 <div class="meta"><span>{authorNames(p)}</span><span class="tag type">{TYPE_LABEL[p.type]}</span></div>
               </li>
             ))}
@@ -117,17 +119,18 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
     display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center;
     border: 1px solid var(--label); border-radius: 3px; background: var(--surface); padding: 24px; max-width: 860px; position: relative;
   }
-  .drawer-label::before { content: ""; position: absolute; top: 10px; left: 10px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--label); }
-  .drawer-label .ic { color: var(--label); }
+  .drawer-label::before { content: ""; position: absolute; top: 10px; left: 10px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--taxon, var(--label)); }
+  .drawer-label .ic { color: var(--taxon, var(--label)); }
   .drawer-label p { margin: 4px 0; }
   .eyebrow a { color: inherit; text-decoration: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px 48px; margin-top: 40px; }
   section { margin-top: 40px; }
   .grid section { margin-top: 0; }
   .bins { list-style: none; padding: 0; margin: 0; }
-  .bins li { display: grid; grid-template-columns: 9em minmax(0, 1fr) 8.5em; gap: 10px; align-items: center; padding: 3px 0; font-size: .9rem; }
-  .bar { height: 8px; width: var(--w); background: var(--accent); border-radius: 2px; opacity: .75; }
-  .n { font-size: .8rem; color: var(--text-2); text-align: right; }
+  .bins li { display: grid; grid-template-columns: minmax(9em, max-content) minmax(0, 1fr) 8.5em; gap: 10px; align-items: center; padding: 3px 0; font-size: .9rem; }
+  .bins li > :first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 8px; width: var(--w); background: var(--taxon, var(--accent)); border-radius: 2px; opacity: .85; }
+  .n { font-size: .8rem; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
   .species { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .species li { border: 1px solid var(--line); border-radius: 99px; padding: 2px 4px 2px 12px; display: inline-flex; gap: 8px; align-items: center; background: var(--surface); }
   .species a { text-decoration: none; }
@@ -140,6 +143,6 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
   details .result:first-child { border-top: 0; }
   @media (max-width: 640px) {
     .drawer-label { grid-template-columns: minmax(0, 1fr); }
-    .bins li { grid-template-columns: 6.5em minmax(0, 1fr) 7.5em; }
+    .bins li { grid-template-columns: minmax(6.5em, 9em) minmax(0, 1fr) 7.5em; }
   }
 </style>

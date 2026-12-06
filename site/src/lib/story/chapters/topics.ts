@@ -14,7 +14,10 @@ const COLORS = ["#7CF5B4", "#5FD3B5", "#4FB06D", "#62A8EE", "#B892F5", "#EC7FAE"
 
 function grid(ctx: Ctx) {
   const rows = ctx.data.topics.length, cols = ctx.data.years.length;
-  const left = ctx.portrait ? -ctx.visW * 0.02 : -ctx.visW * 0.08; // 直向畫面左側留給主題名稱
+  // 直向畫面左側留給主題名稱；橫向畫面從文字欄右緣再留出主題名稱的寬度（約 130px）開始，不被文字面板蓋住
+  const px = ctx.visW / ctx.W;
+  const textRight = (ctx.assets.textRight ?? 0) * px - ctx.visW / 2;
+  const left = ctx.portrait ? -ctx.visW * 0.02 : Math.max(-ctx.visW * 0.08, textRight + 130 * px);
   const right = ctx.portrait ? ctx.visW * 0.46 : ctx.visW * 0.46;
   const top = ctx.portrait ? ctx.visH * 0.16 : ctx.visH * 0.36;
   const bottom = ctx.portrait ? -ctx.visH * 0.42 : -ctx.visH * 0.36;

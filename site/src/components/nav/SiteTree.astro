@@ -119,12 +119,12 @@ const lit = hg && hi >= 0 ? `M${X_STEM} ${rootY}H${X_ROOT}V${hg.node}H${X_CLADE}
   html[data-tree="closed"] .nt-chev { transform: none; }
   .nt-brand { display: grid; text-decoration: none; min-width: 0; }
   .nt-rootname { font-family: var(--display); font-weight: 900; font-size: 1.05rem; line-height: 1.25; white-space: nowrap; }
-  .nt-rootsub { font-size: .62rem; letter-spacing: .12em; color: var(--accent); white-space: nowrap; }
+  .nt-rootsub { font-size: var(--fs-label-sm); letter-spacing: .06em; color: var(--accent); white-space: nowrap; }
   .nt-search { margin: 14px 16px 16px 11px; }
   .nt-search kbd { margin-left: auto; }
   .nt-foot { margin-top: auto; padding-top: 18px; }
   .nt-theme { display: inline-flex; font-size: .76rem; }
-  .nt-where { margin: 16px 16px 0 11px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .66rem; letter-spacing: .06em; color: var(--text-2); white-space: nowrap; }
+  .nt-where { margin: 16px 16px 0 11px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: var(--fs-label-sm); letter-spacing: .06em; color: var(--text-2); white-space: nowrap; }
 
   /* 樹：線條在左邊窄軌裡（SVG），名稱從窄軌右邊開始 */
   .nt-tree { position: relative; flex: none; }
@@ -149,7 +149,7 @@ const lit = hg && hi >= 0 ? `M${X_STEM} ${rootY}H${X_ROOT}V${hg.node}H${X_CLADE}
   .nt-fly kbd { font-size: .7rem; color: var(--text-2); }
   .nt-clades, .nt-clades ul { list-style: none; margin: 0; padding: 0; }
   .nt-clade + .nt-clade { margin-top: var(--gap); }
-  .nt-cname { display: flex; align-items: flex-end; height: var(--head); padding: 0 0 3px calc(var(--rail-w) + 2px); font-size: .68rem; letter-spacing: .14em; color: var(--text-2); }
+  .nt-cname { display: flex; align-items: flex-end; height: var(--head); padding: 0 0 3px calc(var(--rail-w) + 2px); font-size: var(--fs-label-sm); letter-spacing: .06em; color: var(--text-2); }
   .nt-clade.on .nt-cname { color: var(--accent); }
   .nt-clades a {
     position: relative; display: flex; align-items: center; height: var(--row); padding-left: calc(var(--rail-w) + 2px);

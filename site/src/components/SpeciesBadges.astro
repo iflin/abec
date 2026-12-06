@@ -10,7 +10,7 @@ const { s } = Astro.props;
 {s.alien && s.alien !== "native" && <span class="sb al">{ALIEN_LABEL[s.alien] ?? s.alien}</span>}
 
 <style>
-  .sb { display: inline-block; font-size: .68rem; line-height: 1; padding: 3px 6px; border-radius: 3px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; font-family: var(--sans); font-weight: 500; font-style: normal; }
+  .sb { display: inline-block; font-size: var(--fs-label); line-height: 1; padding: 3px 6px; border-radius: 3px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; font-family: var(--sans); font-weight: 500; font-style: normal; }
   .en { background: var(--accent-bg); color: var(--accent-ink); }
   .pr { background: var(--tag-bg); color: var(--tag); }
   .al { background: var(--muted-bg); color: var(--text-2); }

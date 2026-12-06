@@ -1,4 +1,5 @@
 ---
+import { titleHTML } from "../../lib/typeset";
 import { ogConference } from "../../lib/og";
 import Base from "../../layouts/Base.astro";
 import { taxonSvg } from "../../lib/taxa";
@@ -14,7 +15,11 @@ export function getStaticPaths() {
 }
 const { c } = Astro.props as { c: Conference };
 const list = presentations().filter((p) => p.year === c.year);
-const groups = TYPE_ORDER.map((t) => ({ t, items: list.filter((p) => p.type === t) })).filter((g) => g.items.length);
+// 依議程編號排序（數字部分照數值：FR-2 排在 FR-10 前面）；沒有編號的維持原順序
+const byCode = (a: typeof list[number], b: typeof list[number]) =>
+  a.code && b.code ? a.code.localeCompare(b.code, "en", { numeric: true }) : a.code ? -1 : b.code ? 1 : 0;
+const groups = TYPE_ORDER.map((t) => ({ t, items: list.filter((p) => p.type === t).sort(byCode) })).filter((g) => g.items.length);
+const starred = list.filter((p) => p.code?.includes("*")).length;
 const all = conferences();
 const i = all.findIndex((x) => x.year === c.year);
 const prev = all[i - 1];
@@ -27,13 +32,28 @@ const title = c.year === 1986 ? "國家公園暨自然保留區野生動物保�
 // 大屆次（篇數多）的頁內工具列：形式目錄、分組篩選、文字篩選、黏性上下屆
 const sessions = [...new Set(list.map((p) => p.session).filter(Boolean))] as string[];
 const big = list.length > 60;
+// 每屆各自的頁面說明與結構化資料（Event）
+const where = [c.city, c.site].filter(Boolean).join("・");
+const desc = c.held === false
+  ? `${c.year} 年查無動物行為暨生態研討會的舉辦紀錄。`
+  : `${c.year} 年${c.edition ? `第 ${c.edition} 屆` : ""}動物行為暨生態研討會${where ? `（${where}）` : ""}${list.length ? `的 ${list.length} 篇發表：題目、作者、單位與摘要` : "：發表資料徵集中"}。`;
+const eventLd = c.held === false || !c.dates.length ? null : JSON.stringify({
+  "@context": "https://schema.org", "@type": "Event", name: title.startsWith(String(c.year)) ? title : `${c.year} ${title}`,
+  startDate: c.dates[0], endDate: c.dates.at(-1),
+  eventStatus: "https://schema.org/EventScheduled",
+  eventAttendanceMode: c.mode === "線上" ? "https://schema.org/OnlineEventAttendanceMode" : c.mode === "大部分線上" ? "https://schema.org/MixedEventAttendanceMode" : "https://schema.org/OfflineEventAttendanceMode",
+  ...(c.site || c.city ? { location: { "@type": "Place", name: c.site ?? c.city, address: { "@type": "PostalAddress", addressLocality: c.city ?? undefined, addressCountry: "TW" } } } : {}),
+  ...(c.organizer ? { organizer: c.organizer.split("、").map((n) => ({ "@type": "Organization", name: n })) } : {}),
+  url: new URL(withBase(`conferences/${c.year}/`), Astro.site).href,
+});
 const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates.at(-1)}` : c.dates[0]) : "日期待確認";
 ---
-<Base title={title.startsWith(String(c.year)) ? title : `${c.year} ${title}`} ogImage={ogConference(c.year)}>
+<Base crumbs={[{ label: "歷屆研討會", href: "conferences/" }, { label: String(c.year) }]} title={title.startsWith(String(c.year)) ? title : `${c.year} ${title}`} description={desc} ogImage={ogConference(c.year)}>
+  {eventLd && <script slot="head" type="application/ld+json" is:inline set:html={eventLd} />}
   <div class="wrap conf" id="top">
     <div class="top" class:list={[{ "has-cover": !!cover }]}>
     <header class="specimen-label tagcard">
-      <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : c.held === false ? "未舉辦" : "屆次待確認"}・{c.year}</p>
+      <p class="eyebrow">{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : c.held === false ? "未舉辦" : "屆次待確認"}{c.edition && c.edition_note.includes("待確認") && <abbr title={c.edition_note} class="est">（推算）</abbr>}・{c.year}</p>
       <h1>{title}</h1>
       <dl>
         <div><dt>日期</dt><dd class="mono">{date}</dd></div>
@@ -78,7 +98,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
     {big && (
       <div class="conf-bar" id="conf-bar">
         <nav class="toc" aria-label="本屆目錄">
-          {groups.map((g) => <a href={`#g-${g.t}`}>{TYPE_LABEL[g.t]}<span class="mono">{g.items.length}</span></a>)}
+          {groups.map((g) => <a href={`#g-${g.t}`} data-toc={g.t}>{TYPE_LABEL[g.t]}<span class="mono">{g.items.length}</span></a>)}
         </nav>
         <div class="flt">
           {sessions.length > 1 && (
@@ -106,7 +126,7 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
               <li class="result has-icon" data-s={p.session ?? ""} data-q={`${p.title} ${authorNames(p)} ${p.code ?? ""}`.toLowerCase()}>
                 <span class="r-icon" set:html={taxonSvg(p.taxa_primary, 26)} />
                 <div>
-                <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+                <a class="t" href={withBase(`p/${p.id}/`)} set:html={titleHTML(p.title)} />
                 <div class="meta">
                   {p.code && <span class="mono">{p.code}</span>}
                   <span>{authorNames(p) || "（作者缺漏）"}</span>
@@ -121,6 +141,9 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
       </section>
     ))}
 
+    <p id="cf-empty" class="muted empty" hidden>沒有符合篩選條件的發表。<button type="button" class="linkish" id="cf-clear">清除篩選</button></p>
+    {starred > 0 && <p class="muted small star-note">編號後的「*」沿用原始議程的標記；本屆 {starred} 篇有此標記，都是參加學生競賽的發表。</p>}
+
     {big && <a href="#top" class="to-top" id="to-top" aria-label="回到頁首" hidden>↑</a>}
     <nav class="pager" aria-label="上一屆、下一屆">
       {prev ? <a href={withBase(`conferences/${prev.year}/`)}>← {prev.year}</a> : <span />}
@@ -131,13 +154,16 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
 </Base>
 
 <style>
+  .est { text-decoration: underline dotted; cursor: help; }
+  .empty { padding: 24px 0; }
+  .linkish { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
   .conf { padding-top: 40px; }
   .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1040px; margin-bottom: 40px; }
   .top.has-cover { grid-template-columns: minmax(0, 820px) 180px; }
   .top .specimen-label { margin-bottom: 0; }
-  .cover { margin: 0; transform: rotate(1.8deg); background: #fff; padding: 6px 6px 22px; border: 1px solid var(--line); box-shadow: 0 10px 18px -14px rgba(31,58,46,.6); position: relative; }
+  .cover { margin: 0; transform: rotate(1.8deg); background: var(--paper); padding: 6px 6px 22px; border: 1px solid var(--line); box-shadow: 0 10px 18px -14px rgba(31,58,46,.6); position: relative; }
   .cover img { display: block; width: 100%; height: auto; }
-  .cover figcaption { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: .65rem; color: #6b6b6b; letter-spacing: .1em; }
+  .cover figcaption { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: var(--fs-label); color: var(--paper-ink-2); letter-spacing: .06em; }
   @media (max-width: 760px) { .top.has-cover { grid-template-columns: minmax(0, 1fr); } .cover { width: 150px; justify-self: end; margin-top: -10px; } }
   .src { font-size: .72rem; margin-left: 6px; }
   .groups { margin: -12px 0 32px; max-width: 820px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 8px 0; }
@@ -194,11 +220,18 @@ const date = c.dates.length ? (c.dates.length > 1 ? `${c.dates[0]} – ${c.dates
         li.hidden = !ok; if (ok) shown++;
       }
       document.querySelectorAll<HTMLElement>("section[data-sec]").forEach((sec) => {
-        sec.hidden = !sec.querySelector("li[data-q]:not([hidden])");
+        const vis = sec.querySelectorAll("li[data-q]:not([hidden])").length;
+        sec.hidden = !vis;
+        // 目錄上的篇數跟著篩選結果變
+        const t = sec.querySelector("h2")?.id.replace(/^g-/, "");
+        const tocN = t && document.querySelector(`[data-toc="${t}"] .mono`);
+        if (tocN) tocN.textContent = String(vis);
       });
       n.textContent = s || k ? `${shown} / ${items.length} 篇` : "";
+      document.getElementById("cf-empty")!.hidden = shown > 0;
     };
     sel?.addEventListener("change", apply);
+    document.getElementById("cf-clear")!.addEventListener("click", () => { q.value = ""; if (sel) sel.value = ""; apply(); q.focus(); });
     q.addEventListener("input", apply);
     const top = document.getElementById("to-top")!;
     addEventListener("scroll", () => { top.hidden = scrollY < 900; }, { passive: true });

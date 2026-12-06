@@ -100,7 +100,7 @@ const cellsSVG = order.map((i, r) => order.map((j, c) => i === j
   .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .8rem; margin: 10px 0 0; }
   .legend .k { color: var(--text); font-weight: 600; }
   .ramp { display: inline-flex; gap: 2px; align-items: center; }
-  .ramp > span { display: inline-flex; flex-direction: column; align-items: center; font-family: var(--mono); font-size: .68rem; min-width: 24px; }
+  .ramp > span { display: inline-flex; flex-direction: column; align-items: center; font-family: var(--mono); font-size: var(--fs-label); min-width: 24px; }
   .ramp i { display: block; width: 22px; height: 12px; background: var(--accent); border-radius: 1px; }
   .self-sw { display: inline-block; width: 12px; height: 12px; border: 1.2px dashed var(--label); margin-right: 5px; vertical-align: -2px; }
   .sw { display: inline-block; width: 4px; height: 12px; margin-right: 5px; vertical-align: -2px; }

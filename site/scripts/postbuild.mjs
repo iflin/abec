@@ -102,8 +102,11 @@ writeFileSync(join(distPath, "_headers"), `/*
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-/download/*
-  Cache-Control: public, max-age=3600
+/covers/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /fonts/files/*
   Cache-Control: public, max-age=31536000, immutable

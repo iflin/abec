@@ -258,6 +258,14 @@ def main():
                                    "slot": sch.get("session")}, r)
                 hit += 1
     print(f"2011 場地與時段：{hit} 篇")
+    # 編號寫明是專題演講（「KY1 專題演講」、KY 開頭）卻被標成口頭報告的，改為專題演講（2015）
+    n_ky = 0
+    for r in recs:
+        code = (r.get("code") or "").strip()
+        if r.get("type") == "oral" and (re.match(r"KY\d", code) or "專題演講" in code):
+            r["type"] = "keynote"
+            n_ky += 1
+    print(f"編號為專題演講而改正形式：{n_ky} 篇")
     triage.apply(srev, {y for y, s in ssum.items() if s["level"] == "ocr"})
     n_verdicts = triage.apply_verdicts(recs)
     # 早年摘要補齊（pipeline/tools/ocr_abstracts.py：掃描摘要集 OCR 後依題目對應），只補原本沒有摘要的篇

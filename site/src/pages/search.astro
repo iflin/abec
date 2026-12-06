@@ -1,4 +1,5 @@
 ---
+import { titleHTML } from "../lib/typeset";
 import Base from "../layouts/Base.astro";
 import { presentations, TYPE_LABEL, authorNames, quality, withBase } from "../lib/data";
 // 正式部署時搜尋索引在 R2（跨網域）：先建立連線，省下第一次搜尋的連線時間
@@ -15,10 +16,11 @@ for (const p of presentations()) perYear.set(p.year, (perYear.get(p.year) ?? 0) 
 const yMax = Math.max(...perYear.values());
 const total = presentations().length;
 ---
-<Base title="搜尋與瀏覽">
+<Base title="搜尋與瀏覽" description="搜尋動物行為暨生態研討會歷屆發表：可用題目、作者、物種、單位查詢，並依年份、形式與分類群篩選。">
   {pagefindOrigin && <link slot="head" rel="preconnect" href={pagefindOrigin} crossorigin />}
   <div class="wrap search-page">
-    <h1 class="search-h1">搜尋與瀏覽</h1>
+    <p class="eyebrow">SEARCH・搜尋</p>
+    <h1>搜尋與瀏覽</h1>
     <form id="sf" class="bar" role="search">
       <label class="sr-only" for="q">搜尋關鍵字</label>
       <input id="q" name="q" type="search" placeholder="搜尋題目、作者、單位、物種⋯　例如：臺灣獼猴、蛙類鳴叫、林思民" autocomplete="off" />
@@ -92,7 +94,7 @@ const total = presentations().length;
               <li class="result has-icon">
                 <span class="r-icon" set:html={taxonSvg(p.taxa_primary, 26)} />
                 <div>
-                  <a class="t" href={withBase(`p/${p.id}/`)}>{p.title}</a>
+                  <a class="t" href={withBase(`p/${p.id}/`)} set:html={titleHTML(p.title)} />
                   <div class="meta"><span class="mono">{p.year}</span><span>{authorNames(p)}</span>
                     <span class="tag type">{TYPE_LABEL[p.type]}</span><span class={`tag q-${q.key}`}>{q.label}</span></div>
                 </div>
@@ -141,14 +143,14 @@ const total = presentations().length;
   .bar { flex: 1; height: max(2px, calc(var(--h) * 100%)); background: var(--accent); border-radius: 1px 1px 0 0; opacity: .85; cursor: pointer; transition: height .35s ease, opacity .2s, background-color .2s; }
   .bar.out { background: var(--text-2); opacity: .25; }
   .bar:hover { opacity: 1; }
-  .dual { position: relative; height: 22px; }
-  .dual input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; height: 22px; }
+  .dual { position: relative; height: 30px; }
+  .dual input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; height: 30px; }
   .dual input::-webkit-slider-runnable-track { height: 3px; background: transparent; }
   .dual input::-moz-range-track { height: 3px; background: transparent; }
-  .dual::before { content: ""; position: absolute; left: 8px; right: 8px; top: 10px; height: 3px; border-radius: 3px; background: var(--line); }
-  .dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%;
+  .dual::before { content: ""; position: absolute; left: 8px; right: 8px; top: 14px; height: 3px; border-radius: 3px; background: var(--line); }
+  .dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 24px; height: 24px; margin-top: -10.5px; border-radius: 50%;
     background: var(--bg); border: 2px solid var(--accent); cursor: grab; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-  .dual input::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); cursor: grab; }
+  .dual input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); cursor: grab; }
   .dual input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--label); outline-offset: 2px; }
   .dual input:focus-visible::-moz-range-thumb { outline: 2px solid var(--label); outline-offset: 2px; }
   .y-ends { display: flex; justify-content: space-between; font-size: .72rem; color: var(--text-2); }
@@ -190,7 +192,7 @@ const total = presentations().length;
 </style>
 
 <script>
-  import { loadPagefind, resultHTML, toQuery, entityShortcuts, prefetchEntities, whenFiltersLoaded, hlTerms } from "../lib/pagefind";
+  import { loadPagefind, resultHTML, toQuery, entityShortcuts, prefetchEntities, whenFiltersLoaded, hlTerms, suggestions } from "../lib/pagefind";
   // 搜尋索引與名稱清單一開啟就並行下載，不等第一次搜尋
   loadPagefind();
   prefetchEntities();
@@ -417,6 +419,14 @@ const total = presentations().length;
     const res = await pf.search(s.query ? toQuery(s.query) : null, opts);
     if (my !== seq) return;
     results = res.results;
+    // 純英文查詢：索引會做前綴比對（亂打的「zzzz」也會對到 Z-DNA）；前幾筆都不含查詢詞時視為沒有結果
+    const words = (s.query ?? "").toLowerCase().match(/[a-z][a-z0-9-]{2,}/g);
+    if (words && !/[\u3400-\u9fff]/.test(s.query ?? "") && results.length) {
+      const sample = await Promise.all(results.slice(0, 10).map((r) => r.data()));
+      if (my !== seq) return;
+      const text = sample.map((d: any) => `${d.meta?.title ?? ""} ${d.excerpt ?? ""}`.toLowerCase().replace(/<[^>]+>/g, "")).join(" ");
+      if (!words.every((w) => text.includes(w.slice(0, 4)))) results = [];
+    }
     hl = hlTerms(s.query);
     // 第一次載入且沒有任何條件時，保留伺服器預先輸出的前 30 筆（內容相同），避免重繪
     const isDefault = firstRun && !s.query && !activeGroups(s).length && s.sort === "new";
@@ -441,6 +451,21 @@ const total = presentations().length;
     status.textContent = n
       ? `${s.query ? `「${s.query}」` : "全部發表"}${hasF ? "（已篩選）" : ""}：共 ${n.toLocaleString()} 筆`
       : `${s.query ? `找不到「${s.query}」` : "沒有符合條件的發表"}。${hasF ? "試試移除上方的篩選條件，或改用較短的關鍵字。" : "試試較短的關鍵字。"}`;
+    // 別名與錯字建議：「豹貓」→ 也搜「石虎」；沒有結果時「黑面批鷺」→「黑面琵鷺」
+    if (s.query) suggestions(s.query).then(({ alias, near }) => {
+      if (my !== seq) return;
+      const link = (t: string) => {
+        const a = document.createElement("a");
+        const u = new URLSearchParams(location.search); u.set("q", t);
+        a.href = `?${u}`; a.textContent = `「${t}」`;
+        a.addEventListener("click", (e) => { e.preventDefault(); q.value = t; run(); });
+        return a;
+      };
+      const pick = alias ? [alias] : n ? [] : near;
+      if (!pick.length) return;
+      status.append(alias ? "　這是別名，也可以搜尋" : "　你是不是要找：");
+      pick.forEach((t, i) => { if (i) status.append("、"); status.append(link(t)); });
+    });
     updateCounts(pf, s, my);
     if (!prerendered && n) await showMore();
   }
@@ -462,5 +487,11 @@ const total = presentations().length;
     toggle.setAttribute("aria-expanded", String(open));
   });
   paintYears();
+  // 網址帶關鍵字時，伺服器預先輸出的是「全部發表」：先換成搜尋中，避免閃一下全部結果
+  if (params.get("q")?.trim()) {
+    status.textContent = `搜尋「${params.get("q")!.trim()}」中…`;
+    list.innerHTML = skeleton(6);
+    more.hidden = true;
+  }
   run();
 </script>

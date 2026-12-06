@@ -3,6 +3,7 @@
 import { presentations } from "../lib/data";
 import { TAXA, TAXA_ORDER, TOPICS, TOPIC_ORDER } from "../lib/taxa";
 import { network } from "../lib/people";
+import { topSpecies } from "../lib/species";
 
 const TYPE_CODE = { oral: 0, poster: 1, keynote: 2, unknown: 3 } as const;
 
@@ -13,9 +14,7 @@ export function GET() {
   const years = [...new Set(ps.map((p) => p.year))];
   const taxa = TAXA_ORDER.map((key) => {
     const list = ps.filter((p) => p.taxa_primary === key);
-    const sp = new Map<string, number>();
-    for (const p of list) for (const s of p.species) sp.set(s, (sp.get(s) ?? 0) + 1);
-    const top = [...sp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s);
+    const top = topSpecies(list.map((p) => p.id), 3);
     return { key, name: TAXA[key], count: list.length, top };
   });
   const net = network();

@@ -3,7 +3,7 @@
 import Base from "../../layouts/Base.astro";
 import Flyway from "../../components/conferences/Flyway.astro";
 import { timelineYears } from "../../components/conferences/timelineData";
-import { conferences, withBase } from "../../lib/data";
+import { conferences, presentations, withBase } from "../../lib/data";
 import { allCovers, COVER_KIND, attendanceText } from "../../lib/conf";
 
 const cs = conferences();
@@ -14,11 +14,15 @@ const cities = new Set(cs.map((c) => c.city).filter(Boolean));
 // 地點數：與航線相同，同一座標（取到千分位）算一個地點
 const places = new Set(rows.filter((r) => r.u != null && r.v != null).map((r) => `${r.u!.toFixed(3)},${r.v!.toFixed(3)}`));
 const covers = allCovers();
+// 全部屆次的文字清單（沒有封面的屆次也能直接進入）
+const nByYear = new Map<number, number>();
+for (const p of presentations()) nByYear.set(p.year, (nByYear.get(p.year) ?? 0) + 1);
+const allRows = [...cs].sort((a, b) => b.year - a.year);
 ---
 <Base title="歷屆研討會">
   <div class="wrap">
     <header class="intro">
-      <p class="eyebrow">1986–{last}</p>
+      <p class="eyebrow">CONFERENCES・1986–{last}</p>
       <h1>歷屆研討會</h1>
       <p class="muted measure">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{places.size} 個地點。下方地圖把每一屆的舉辦地點依年份連成航線，像候鳥一年一年移動的路線：拖動年份滑桿或按播放，航線會逐年畫出；點地圖上的地點或年份條，再從說明卡進入那一屆。</p>
       <p class="small"><a href={withBase("history/lin-yaw-sung/")}>口述歷史：林曜松教授談研討會的源頭 →</a></p>
@@ -48,6 +52,23 @@ const covers = allCovers();
         })}
       </ul>
     </section>
+
+    <section class="all" aria-labelledby="h-all">
+      <h2 id="h-all" class="hand">全部屆次</h2>
+      <table class="years-table">
+        <thead><tr><th scope="col">年份</th><th scope="col">屆次</th><th scope="col">地點</th><th scope="col" class="num">發表</th></tr></thead>
+        <tbody>
+          {allRows.map((c) => (
+            <tr class:list={[{ off: c.held === false }]}>
+              <th scope="row"><a href={withBase(`conferences/${c.year}/`)} class="mono">{c.year}</a></th>
+              <td>{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : c.held === false ? "未舉辦" : "—"}</td>
+              <td>{[c.city, c.site].filter(Boolean).join("・") || (c.held === false ? "" : "待確認")}</td>
+              <td class="num mono">{nByYear.get(c.year)?.toLocaleString() ?? (c.held === false ? "" : "徵集中")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   </div>
 </Base>
 
@@ -57,12 +78,18 @@ const covers = allCovers();
   .route h2 { margin-bottom: 14px; }
   .wall { margin-top: 48px; }
   .wall ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 28px 20px; }
-  .wall a { display: block; background: #fff; padding: 6px 6px 8px; border: 1px solid var(--line); text-decoration: none; transform: rotate(calc(var(--r) * .5)); box-shadow: 0 10px 16px -14px rgba(31,58,46,.6); transition: transform .25s; }
+  .wall a { display: block; background: var(--paper); padding: 6px 6px 8px; border: 1px solid var(--line); text-decoration: none; transform: rotate(calc(var(--r) * .5)); box-shadow: 0 10px 16px -14px rgba(31,58,46,.6); transition: transform .25s; }
   .wall a:hover, .wall a:focus { transform: rotate(0) translateY(-4px); }
   .wall img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 672; object-fit: cover; object-position: top; }
-  .wall .cap { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 6px; color: #333; }
+  .wall .cap { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--paper-ink); }
   .wall .cap .mono { font-weight: 600; }
-  .wall .att { font-size: .7rem; color: #6b6b6b; }
-  :global(:root:not([data-theme="light"])) .wall img { filter: brightness(.92); }
+  .wall .att { font-size: .7rem; color: var(--paper-ink-2); }
+  :global(:root:not([data-theme="light"])) .wall img { filter: brightness(.92) sepia(.08); }
+  .all { margin-top: 56px; }
+  .years-table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: .92rem; }
+  .years-table th, .years-table td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+  .years-table thead th { font-size: var(--fs-label); color: var(--text-2); font-weight: 400; }
+  .years-table .num { text-align: right; }
+  .years-table tr.off { color: var(--text-2); }
 </style>
 

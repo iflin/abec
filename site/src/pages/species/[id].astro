@@ -1,4 +1,5 @@
 ---
+import { titleHTML } from "../../lib/typeset";
 import Base from "../../layouts/Base.astro";
 import SpeciesBadges from "../../components/SpeciesBadges.astro";
 import { presentations, TYPE_LABEL, withBase } from "../../lib/data";
@@ -18,21 +19,21 @@ const REDLIST: Record<string, string> = { NCR: "嚴重瀕臨滅絕", NEN: "瀕�
 const IUCN: Record<string, string> = { CR: "極危", EN: "瀕危", VU: "易危", NT: "近危", LC: "無危", DD: "資料缺乏" };
 const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
 ---
-<Base title={`${s.name}（${s.sci}）`} description={`${s.name}（${s.sci}）在台灣動物行為暨生態研討會的 ${papers.length} 篇研究。`}>
+<Base crumbs={[{ label: "研究物種", href: "species/" }, { label: s.name }]} title={`${s.name}（${s.sci}）`} description={`${s.name}（${s.sci}）在台灣動物行為暨生態研討會的 ${papers.length} 篇研究。`}>
   <div class="wrap sp">
     <header class="tagcard head">
       <div class="ic" set:html={taxonSvg(taxon, 72)} />
       <div>
         <p class="eyebrow"><a href={withBase("species/")}>研究物種</a>・{classZh(s.cls)}</p>
         <h1>{s.name}<SpeciesBadges s={s} /></h1>
-        <p class="sci"><i>{s.sci}</i></p>
+        <p class="sci"><i>{s.sci}</i>{s.sub_sci && <span class="sub">臺灣族群：<i>{s.sub_sci}</i></span>}</p>
         <dl>
           {s.taicol && <div><dt>名錄中文名</dt><dd>{s.taicol}</dd></div>}
           <div><dt>分類</dt><dd>{[s.cls, s.order, s.family].filter(Boolean).join(" › ")}</dd></div>
           <div><dt>研究篇數</dt><dd class="mono">{papers.length} 篇（{papers.at(-1)!.year}–{papers[0].year}）</dd></div>
           {s.protected && <div><dt>保育等級</dt><dd>{PROTECTED_LABEL[s.protected]}</dd></div>}
           {s.redlist && REDLIST[s.redlist] && <div><dt>臺灣紅皮書</dt><dd>{REDLIST[s.redlist]}</dd></div>}
-          {s.iucn && IUCN[s.iucn] && <div><dt>IUCN</dt><dd>{IUCN[s.iucn]}（{s.iucn}）</dd></div>}
+          {s.iucn && IUCN[s.iucn] && <div><dt>IUCN</dt><dd>{IUCN[s.iucn]}（{s.iucn}）<span class="note">全球「種」層級的評估</span></dd></div>}
         </dl>
         <svg class="years" viewBox={`0 0 ${years.length * 6} 30`} preserveAspectRatio="none" role="img" aria-label="各屆研究篇數">
           {perYear.map((n, i) => <g><rect class="hit" x={i * 6} y="0" width="6" height="30" /><rect x={i * 6} y={30 - (n / maxY) * 28} width="4.5" height={n ? Math.max(2, (n / maxY) * 28) : 0} /><title>{`${years[i]}：${n} 篇`}</title></g>)}
@@ -44,7 +45,7 @@ const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
     <ul class="result-list">
       {papers.map((x) => (
         <li class="result">
-          <a class="t" href={withBase(`p/${x.id}/`)}>{x.title}</a>
+          <a class="t" href={withBase(`p/${x.id}/`)} set:html={titleHTML(x.title)} />
           <div class="meta"><span class="mono">{x.year}</span><span>{x.authors.map((a) => a.name).join("、")}</span><span class="tag type">{TYPE_LABEL[x.type]}</span></div>
         </li>
       ))}
@@ -60,8 +61,11 @@ const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
   .eyebrow a { color: inherit; text-decoration: none; }
   h1 { margin-bottom: 0; }
   .sci { margin: 2px 0 10px; font-family: var(--serif); font-size: 1.1rem; color: var(--text-2); }
+  .sci .sub { display: block; font-size: .85rem; margin-top: 2px; }
+  .sci .sub i { font-family: var(--italic, var(--serif)); }
+  dd .note { display: block; font-size: .78rem; color: var(--text-2); }
   dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 20px; margin: 8px 0 12px; }
-  dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--label); }
+  dt { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
   dd { margin: 0; font-size: .92rem; }
   .years { width: 100%; height: 32px; display: block; }
   .years rect { fill: var(--accent); opacity: .8; }

@@ -121,11 +121,35 @@ export function yearIndex(p: Presentation): [number, number] {
 
 export const authorNames = (p: Presentation) => p.authors.map((a) => a.name).join("、");
 
+const SITE = "https://cabe.tw";
+const pageUrl = (p: Presentation) => `${SITE}/p/${p.id}/`;
+const form = (p: Presentation) => [p.type !== "unknown" ? TYPE_LABEL[p.type] : "", (p.code ?? "").replace(/\s*專題演講$/, "")].filter(Boolean).join(" ");
+/** 中文引用格式：作者（年）。題目［形式 編號］。研討會名稱，地點。網址 */
 export function citation(p: Presentation): string {
   const c = conferenceByYear(p.year);
   const who = p.authors.length ? authorNames(p) : "（作者不詳）";
-  const where = [c?.name ?? `${p.year} 動物行為暨生態研討會`, c?.site].filter(Boolean).join("，");
-  return `${who}（${p.year}）。${p.title}。${where}。`;
+  const where = [c?.name ?? `${p.year} 動物行為暨生態研討會`, c?.city, c?.site].filter(Boolean).join("，");
+  const f = form(p);
+  return `${who}（${p.year}）。${p.title}${f ? `［${f}］` : ""}。${where}。${pageUrl(p)}`;
+}
+const TYPE_EN: Record<string, string> = { oral: "Oral presentation", poster: "Poster presentation", keynote: "Keynote speech", unknown: "Conference presentation" };
+/** APA 第 7 版（研討會發表） */
+export function citationAPA(p: Presentation): string {
+  const c = conferenceByYear(p.year);
+  const who = p.authors.length ? p.authors.map((a) => a.name).join("、") : "（作者不詳）";
+  const conf = c?.name ?? `${p.year} 動物行為暨生態研討會`;
+  return `${who}（${p.year}）。${p.title}［${TYPE_EN[p.type] ?? TYPE_EN.unknown}］。${conf}${c?.city ? `，${c.city}` : ""}，台灣。${pageUrl(p)}`;
+}
+/** BibTeX（@inproceedings） */
+export function citationBibTeX(p: Presentation): string {
+  const c = conferenceByYear(p.year);
+  const esc = (s: string) => s.replace(/[{}\\]/g, "");
+  const fields = [
+    ["author", p.authors.map((a) => a.name).join(" and ") || "Unknown"],
+    ["title", p.title], ["booktitle", c?.name ?? `${p.year} 動物行為暨生態研討會`], ["year", String(p.year)],
+    ["address", [c?.city, "Taiwan"].filter(Boolean).join(", ")], ["note", form(p)], ["url", pageUrl(p)],
+  ].filter(([, v]) => v);
+  return `@inproceedings{cabe${p.id.replace(/[^A-Za-z0-9]/g, "")},\n${fields.map(([k, v]) => `  ${k} = {${esc(v)}}`).join(",\n")}\n}`;
 }
 
 export const withBase = (p: string) => `${import.meta.env.BASE_URL}${p.replace(/^\//, "")}`;
@@ -147,3 +171,6 @@ export function cjkGrams(text: string): string {
   }
   return [...out].join(" ");
 }
+
+/** 這一篇只記錄了報告人（例如 2022 年的議程），作者名單不完整：作者數、合作統計要排除。 */
+export const presenterOnly = (p: { flags?: string[] }) => !!p.flags?.includes("authors_from_presenter_only");

@@ -8,3 +8,6 @@
 /bar/*          /about/           301
 /line/*         /about/           301
 /gmap/*         /places/          301
+# 資料下載頁暫不開放（見 src/lib/sitemap.ts）：舊連結先導到資料說明
+/download    /about/  302
+/download/*  /about/  302

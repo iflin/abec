@@ -10,12 +10,17 @@ export const TAXA: Record<string, string> = {
   insect: "昆蟲",
   invertebrate: "其他無脊椎動物",
   plant: "植物",
-  other: "微生物",
+  other: "真菌與微生物",
 };
 export const TAXA_ORDER = Object.keys(TAXA);
 /** 全站固定的分類群資料色（依 TAXA_ORDER）：暗色是首頁粒子故事的配色，亮色為同色系加深以維持對比 */
-export const TAXON_DARK = ["#F2C14E", "#E8743B", "#A6D55B", "#5FD3B5", "#62A8EE", "#EC7FAE", "#B892F5", "#4FB06D", "#C9CFCB"];
-export const TAXON_LIGHT = ["#b9870f", "#c4561f", "#5f8a22", "#22917a", "#2f6fb3", "#bf4a80", "#7656c0", "#2f7d48", "#7d8580"];
+// 2026-12 依色覺模擬（Machado 2009，紅色盲、綠色盲）調整：任兩類在一般、紅色盲、綠色盲下 ΔE 都 ≥ 13；
+// 暗色版對 #0b1f1a 對比 ≥ 5.6，亮色版對 #eef3ee ≥ 3（圖形元素門檻）
+export const TAXON_DARK = ["#E5B431", "#E8743B", "#A6D55B", "#5FD3B5", "#67A9E9", "#DA71A4", "#A48CFE", "#4FB06D", "#C9CFCB"];
+export const TAXON_LIGHT = ["#B58300", "#C15321", "#638E37", "#269179", "#346DAF", "#B74B90", "#7258C9", "#2D7D48", "#7d8580"];
+/** 分類群色的 CSS 變數：[data-taxon] 元素可用 var(--taxon) 取得該類的顏色（依主題切換） */
+export const taxonCss = () => TAXA_ORDER.map((k, i) =>
+  `[data-taxon="${k}"]{--taxon:${TAXON_DARK[i]}}:root[data-theme="light"] [data-taxon="${k}"]{--taxon:${TAXON_LIGHT[i]}}`).join("");
 
 export const TOPICS: Record<string, string> = {
   behavior: "動物行為",
@@ -52,5 +57,5 @@ const ICONS: Record<string, string> = {
 export function taxonSvg(key: string | null | undefined, size = 22, title?: string): string {
   const k = key && ICONS[key] ? key : "none";
   const label = title ?? (key ? TAXA[key] : "未標註分類群");
-  return `<svg class="taxon-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><title>${label}</title>${ICONS[k]}</svg>`;
+  return `<svg class="taxon-icon"${key && ICONS[key] ? ` data-taxon="${key}"` : ""} viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><title>${label}</title>${ICONS[k]}</svg>`;
 }

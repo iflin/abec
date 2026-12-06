@@ -11,7 +11,7 @@ import SpecimenLabel from "../../components/SpecimenLabel.astro";
 import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
 import { hasPage } from "../../lib/people";
 import {
-  presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, withBase, cjkGrams,
+  presentations, conferenceByYear, TYPE_LABEL, quality, authorNames, citation, citationAPA, citationBibTeX, withBase, cjkGrams,
   hasAbstract, pageImages, type Presentation,
 } from "../../lib/data";
 
@@ -23,6 +23,11 @@ const { p } = Astro.props as { p: Presentation };
 const conf = conferenceByYear(p.year);
 const q = quality(p);
 const cite = citation(p);
+const citeAPA = citationAPA(p);
+const citeBib = citationBibTeX(p);
+// 題目以拉丁字母為主（英文發表）時標 lang="en"，套用拉丁字型與英文斷字
+const isLatin = (t: string) => { const l = (t.match(/[A-Za-z]/g) ?? []).length, c = (t.match(/[\u3400-\u9fff]/g) ?? []).length; return l > c * 3; };
+const titleLang = isLatin(p.title) ? "en" : undefined;
 
 // 相關研究：同物種或同作者的其他發表（最多 6 筆）
 const names = new Set(p.authors.map((a) => a.pid ?? a.name));
@@ -63,11 +68,15 @@ const jsonLd = JSON.stringify({
   ...(p.species.length ? { about: p.species.map((s) => ({ "@type": "Thing", name: s })) } : {}),
 }).replace(/</g, "\\u003c");
 const src = p.source_original;
+// 原稿註明取消發表；同一屆另有同題的發表（多半是同一研究以口頭與海報各發表一次）
+const cancelled = p.flags.some((f) => f.startsWith("cancelled_in_"));
+const sameTitle = p.flags.includes("same_title_in_year")
+  ? presentations().filter((x) => x.year === p.year && x.id !== p.id && x.title.trim() === p.title.trim()) : [];
 const damaged = p.flags.includes("abstract_damaged_in_source");
 const missingBook = p.year >= 2002 && p.year <= 2015 && ![2009, 2011, 2012].includes(p.year);
 const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一屆的摘要集尚未取得，歡迎提供。" : "摘要整理中。"}`;
 ---
-<Base title={p.title} ogType="article" ogImage={ogPaper(p.id)} ogAlt={`標本卡：${p.title}`} description={`${p.year} 年動物行為暨生態研討會${TYPE_LABEL[p.type]}：${p.title}。${authorNames(p)}`}>
+<Base title={p.title} crumbs={[{ label: "歷屆研討會", href: "conferences/" }, { label: String(p.year), href: `conferences/${p.year}/` }, { label: p.code?.replace(/\s*專題演講$/, "") || p.id }]} ogType="article" ogImage={ogPaper(p.id)} ogAlt={`標本卡：${p.title}`} description={`${p.year} 年動物行為暨生態研討會${TYPE_LABEL[p.type]}：${p.title}。${authorNames(p)}`}>
   <Fragment slot="head">
     <meta name="citation_title" content={p.title} />
     {p.authors.map((a) => <meta name="citation_author" content={a.name} />)}
@@ -80,7 +89,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
     <div class="layout">
       <div class="main measure">
         <div data-pagefind-ignore><SpecimenLabel p={p} /></div>
-        <h1 data-pagefind-meta="title" class="title" set:html={titleHTML(p.title)} />
+        <h1 data-pagefind-meta="title" class="title" lang={titleLang} set:html={titleHTML(p.title)} />
+        {cancelled && <p class="warn" data-pagefind-ignore>{p.flags.includes("cancelled_in_agenda") ? "議程" : "摘要集"}註明這篇取消發表。仍收錄在資料庫，但不一定有實際發表。</p>}
         {p.title_en && p.title_en !== p.title && <p class="title-en" lang="en" set:html={sciHTML(p.title_en)} />}
 
         <p class="authors">
@@ -104,6 +114,9 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         )}
         {fieldSites.length > 0 && (
           <p class="insts"><span class="lbl">研究地點</span>{fieldSites.map((x) => <a href={withBase(`places/#${encodeURIComponent(x.name)}`)}>{x.name}</a>)}</p>
+        )}
+        {sameTitle.length > 0 && (
+          <p class="muted small-note" data-pagefind-ignore>同一屆另有同題的發表：{sameTitle.map((x, i) => <>{i > 0 && "、"}<a href={withBase(`p/${x.id}/`)}>{TYPE_LABEL[x.type]}{x.code ? ` ${x.code}` : ""}</a></>)}（多半是同一研究以不同形式各發表一次，兩篇分開計算）</p>
         )}
         {p.authors.some((a) => a.presenter || a.corresponding) && (
           <p class="legend-note muted" data-pagefind-ignore><small>
@@ -182,8 +195,16 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
         </dl>
         <div class="cite">
           <p class="muted"><small>引用格式</small></p>
-          <p class="cite-text"><small>{cite}</small></p>
+          <p class="cite-text" lang={titleLang}><small>{cite}</small></p>
           <button class="icon-btn" type="button" data-copy={cite}>複製引用</button>
+          <details class="cite-more">
+            <summary class="small">其他格式：APA、BibTeX</summary>
+            <p class="cite-text"><small>{citeAPA}</small></p>
+            <button class="icon-btn" type="button" data-copy={citeAPA}>複製 APA</button>
+            <pre class="cite-bib"><code>{citeBib}</code></pre>
+            <button class="icon-btn" type="button" data-copy={citeBib}>複製 BibTeX</button>
+          </details>
+          <p class="sr-only" aria-live="polite" id="copy-live"></p>
         </div>
       </aside>
     </div>
@@ -196,7 +217,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
             <li class="result has-icon">
               <span class="r-icon" set:html={taxonSvg(o.taxa_primary, 26)} />
               <div>
-                <a class="t" href={withBase(`p/${o.id}/`)}>{o.title}</a>
+                <a class="t" href={withBase(`p/${o.id}/`)} set:html={titleHTML(o.title)} />
                 <div class="meta"><span class="mono">{o.year}</span><span>{authorNames(o)}</span>
                   <span class="tag type">{TYPE_LABEL[o.type]}</span></div>
               </div>
@@ -233,7 +254,8 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
   h1 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); margin-top: 8px; }
   .eyebrow a { color: inherit; }
-  .title-en { font-family: var(--serif); font-style: italic; color: var(--text-2); font-size: 1.1rem; }
+  /* Noto Serif TC 沒有斜體字檔：英文副標用拉丁襯線、正體，裡面的 <i> 學名才有斜體對比 */
+  .title-en { font-family: var(--italic); font-style: normal; color: var(--text-2); font-size: 1.1rem; }
   .authors { font-size: 1.05rem; margin: 20px 0 4px; }
   .person-link { text-decoration: none; border-bottom: 1px dotted var(--text-2); }
   .person-link:hover { border-bottom-style: solid; color: var(--accent); }
@@ -242,7 +264,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .affil, .affils { font-size: .92rem; }
   .insts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: .85rem; margin: 6px 0 0; }
   .insts .sci { color: var(--text-2); font-size: .8rem; }
-  .insts .lbl { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--label); }
+  .insts .lbl { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
   .affils { padding-left: 1.4em; margin: 6px 0 0; }
   .affils.single { list-style: none; padding-left: 0; }
   .authors sup { font-size: .68em; color: var(--text-2); margin-left: 1px; }
@@ -253,6 +275,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .ocr-note { font-size: .85rem; line-height: 1.6; color: var(--text-2); background: var(--muted-bg); padding: 6px 10px; border-radius: var(--radius); text-align: left; }
   .ocr-note svg { vertical-align: -2px; margin-right: 4px; }
   .ocr-note :global(a) { color: var(--accent-ink); }
+  .small-note { font-size: .85rem; }
   .warn { font-size: .9rem; color: var(--tag); background: var(--tag-bg); padding: 8px 12px; border-radius: var(--radius); }
   .kw { font-size: .93rem; }
   .abs-en { margin-top: 28px; }
@@ -276,6 +299,7 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   .lb-nav.prev { left: 8px; } .lb-nav.next { right: 8px; }
   .lb-nav:disabled { opacity: .3; cursor: default; }
   .abstract { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .abstract p { max-width: 40em; }
   .abstract h2 { font-size: 1rem; font-family: var(--sans); letter-spacing: .1em; color: var(--text-2); }
   .abstract p { text-align: justify; }
   /* 英文：左齊、斷字，避免兩端對齊造成字間空洞 */
@@ -290,9 +314,13 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
   dd { margin: 0; font-size: .93rem; }
   .cite { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
   .cite p { margin: 0 0 6px; }
-  .cite-text { line-height: 1.6; }
+  .cite-text { line-height: 1.6; overflow-wrap: anywhere; }
+  .cite-more { margin-top: 10px; }
+  .cite-more summary { cursor: pointer; color: var(--text-2); }
+  .cite-bib { font-size: .78rem; background: var(--muted-bg); padding: 8px 10px; border-radius: 4px; overflow-x: auto; margin: 8px 0 6px; }
   .related { margin-top: 56px; }
-  .grams { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* 搜尋索引用的雙字代碼：仍須留在 DOM 讓 Pagefind 索引，但不可被選取、複製或讀出 */
+  .grams { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; user-select: none; -webkit-user-select: none; pointer-events: none; }
 </style>
 
 <script>
@@ -325,9 +353,23 @@ const noAbstract = `這一篇目前只有題目資料。${missingBook ? "這一�
     });
   }
 
-  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
+  // 複製：剪貼簿不能用時（權限、非安全環境），改成選取前面的引用文字，請讀者自己按 Ctrl＋C／⌘C
+  const live = document.getElementById("copy-live");
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) => {
+    const label = b.textContent!;
     b.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = "已複製"; } catch { b.textContent = "無法複製"; }
-      setTimeout(() => (b.textContent = "複製引用"), 1600);
-    }));
+      let msg: string;
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy!);
+        msg = "已複製";
+      } catch {
+        const box = b.previousElementSibling as HTMLElement | null;
+        if (box) { const r = document.createRange(); r.selectNodeContents(box); const sel = getSelection()!; sel.removeAllRanges(); sel.addRange(r); }
+        msg = /Mac|iPhone|iPad/.test(navigator.platform) ? "已選取，請按 ⌘C 複製" : "已選取，請按 Ctrl＋C 複製";
+      }
+      b.textContent = msg;
+      if (live) live.textContent = msg;
+      setTimeout(() => (b.textContent = label), 2400);
+    });
+  });
 </script>

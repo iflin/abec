@@ -1,5 +1,7 @@
 ---
+import { titleHTML } from "../../lib/typeset";
 import Base from "../../layouts/Base.astro";
+import Contact from "../../components/Contact.astro";
 import { presentations, TYPE_LABEL, withBase, type Presentation } from "../../lib/data";
 import { people, personById, hasPage, PAGE_MIN, type Person } from "../../lib/people";
 import { TAXA, TOPICS, taxonSvg } from "../../lib/taxa";
@@ -17,15 +19,22 @@ const maxY = Math.max(1, ...perYear);
 const coauthors = p.coauthors.slice(0, 16).map(([id, n]) => ({ q: personById(id), n })).filter((c) => c.q);
 const byYear = new Map<number, Presentation[]>();
 for (const x of papers) byYear.set(x.year, [...(byYear.get(x.year) ?? []), x]);
+const personLd = JSON.stringify({
+  "@context": "https://schema.org", "@type": "Person", name: p.name,
+  ...(p.name_en ? { alternateName: [p.name_en, ...p.aliases] } : p.aliases.length ? { alternateName: p.aliases } : {}),
+  url: new URL(withBase(`people/${p.id}/`), Astro.site).href,
+});
 const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id && a.presenter)).length;
 ---
-<Base title={p.name} description={`${p.name}在台灣動物行為暨生態研討會的 ${p.count} 篇發表（${p.first}–${p.last}）。`}>
+<Base crumbs={[{ label: "研究者", href: "people/" }, { label: p.name }]} title={p.name} description={`${p.name}在台灣動物行為暨生態研討會的 ${p.count} 篇發表（${p.first}–${p.last}）。`}>
+  <script slot="head" type="application/ld+json" is:inline set:html={personLd} />
   <div class="wrap person">
     <header class="card-label tagcard">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
       <h1>{p.name}</h1>
       {p.name_en && <p class="en">{p.name_en}</p>}
       {p.aliases.length > 0 && <p class="muted small">其他寫法：{p.aliases.join("、")}</p>}
+      <p class="muted small">姓名合併有誤、或同一人分成兩筆？<Contact subject={`動行資料庫：研究者姓名合併（${p.name}，${p.id}）`} label="回報姓名合併" /></p>
       <dl>
         <div><dt>發表</dt><dd class="mono">{p.count} 篇</dd></div>
         <div><dt>期間</dt><dd class="mono">{p.first === p.last ? p.first : `${p.first}–${p.last}`}</dd></div>
@@ -34,9 +43,10 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
       </dl>
       <p class="net-link"><a href={withBase(`people/network/#${p.id}`)}>在合作關係圖中查看 →</a></p>
       <svg class="years" viewBox={`0 0 ${years.length * 6} 40`} preserveAspectRatio="none" role="img" aria-label="各屆發表篇數">
-        {perYear.map((n, i) => <g><rect class="hit" x={i * 6} y="0" width="6" height="40" /><rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0} /><title>{`${years[i]}：${n} 篇`}</title></g>)}
+        {perYear.map((n, i) => <g><rect class="hit" x={i * 6} y="0" width="6" height="40" /><rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0} /><title>{years[i] === 2022 ? `2022：${n} 篇（該年只記錄報告人，非報告人的共同作者不會列入）` : `${years[i]}：${n} 篇`}</title></g>)}
       </svg>
       <p class="axis mono"><span>{years[0]}</span><span>{years[years.length - 1]}</span></p>
+      <p class="muted small">2022 年的議程只記錄報告人，這一年的篇數可能偏低。</p>
     </header>
 
     <div class="cols">
@@ -50,7 +60,7 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
                 <li class="result has-icon">
                   <span class="r-icon" set:html={taxonSvg(x.taxa_primary, 24)} />
                   <div>
-                    <a class="t" href={withBase(`p/${x.id}/`)}>{x.title}</a>
+                    <a class="t" href={withBase(`p/${x.id}/`)} set:html={titleHTML(x.title)} />
                     <div class="meta">
                       <span>{x.authors.map((a) => a.name).join("、")}</span>
                       <span class="tag type">{TYPE_LABEL[x.type]}</span>
@@ -105,7 +115,7 @@ const presenterCount = papers.filter((x) => x.authors.some((a) => a.pid === p.id
   .small { font-size: .85rem; }
   dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 20px; margin: 14px 0; }
   dl .wide { grid-column: 1 / -1; }
-  dt { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+  dt { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: .06em; color: var(--label); }
   dd { margin: 0; }
   .years { width: 100%; height: 44px; display: block; }
   .years rect { fill: var(--accent); opacity: .8; }

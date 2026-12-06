@@ -4,7 +4,7 @@ import data from "../data/species.json";
 export type Species = {
   id: string; name: string; sci: string; cls: string; order: string; family: string;
   endemic: "species" | "subspecies" | null; protected: "I" | "II" | "III" | null;
-  taicol?: string | null; alien: string | null; redlist: string | null; iucn: string | null; ids: string[];
+  taicol?: string | null; sub_sci?: string | null; alien: string | null; redlist: string | null; iucn: string | null; ids: string[];
 };
 export const species = () => data as Species[];
 /** 有個別頁面的門檻 */
@@ -12,7 +12,7 @@ export const SPECIES_PAGE_MIN = 2;
 export const TAICOL_DATE = "2026-10-21";
 
 export const CLASS_ZH: Record<string, string> = {
-  Aves: "鳥類", Mammalia: "哺乳類", Reptilia: "爬行類", Amphibia: "兩棲類", Actinopteri: "魚類", Chondrichthyes: "魚類",
+  Aves: "鳥類", Mammalia: "哺乳類", Reptilia: "爬行類", Amphibia: "兩棲類", Actinopteri: "魚類", Chondrichthyes: "魚類", Elasmobranchii: "魚類", Holocephali: "魚類",
   Insecta: "昆蟲", Arachnida: "蛛形類", Malacostraca: "甲殼類", Copepoda: "甲殼類", Thecostraca: "甲殼類", Branchiopoda: "甲殼類",
   Gastropoda: "軟體動物", Bivalvia: "軟體動物", Cephalopoda: "軟體動物",
   Hexacorallia: "珊瑚與刺胞動物", Octocorallia: "珊瑚與刺胞動物",
@@ -41,4 +41,11 @@ export function sciHTML(text: string): string {
     _genera = new RegExp(`\\b((?:${gs.join("|")})(?: \\([A-Z][a-z]+\\))? (?:[a-z]{3,}(?: [a-z]{3,})?|spp?\\.))(?![A-Za-z])`, "g");
   }
   return esc.replace(_genera, '<i class="sci">$1</i>');
+}
+
+/** 一組發表中最常研究的物種（名錄正式名，與物種頁同口徑）。 */
+export function topSpecies(ids: string[], n: number): string[] {
+  const c = new Map<string, number>();
+  for (const id of ids) for (const sp of speciesOf(id)) c.set(sp.name, (c.get(sp.name) ?? 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")).slice(0, n).map(([s]) => s);
 }

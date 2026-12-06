@@ -1,7 +1,7 @@
 // 「數字裡的動行」頁的統計：舉辦日期、報告時間、作者與單位數、關鍵字。只在建置時執行。
 import fs from "node:fs";
 import path from "node:path";
-import { presentations, conferences, type Presentation } from "./data";
+import { presenterOnly, presentations, conferences, type Presentation } from "./data";
 
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 const DAY = 86400000;
@@ -60,7 +60,8 @@ export const TEAM_BINS = ["1 人", "2–3 人", "4–5 人", "6 人以上"];
 /** 每篇的作者人數與單位數 */
 export function teamRows(): TeamRow[] {
   const by = new Map<number, Presentation[]>();
-  for (const p of presentations()) if (p.authors.length) by.set(p.year, [...(by.get(p.year) ?? []), p]);
+  // 只記錄報告人的發表（2022）作者數不完整，不列入
+  for (const p of presentations()) if (p.authors.length && !presenterOnly(p)) by.set(p.year, [...(by.get(p.year) ?? []), p]);
   return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, ps]) => {
     const bins = [0, 0, 0, 0];
     for (const p of ps) { const k = p.authors.length; bins[k <= 1 ? 0 : k <= 3 ? 1 : k <= 5 ? 2 : 3]++; }

@@ -17,7 +17,7 @@ const tMax = top[0].ids.length;
 <Base title="研究物種" description={`台灣動物行為暨生態研討會歷屆發表研究過的 ${all.length} 個物種，對照臺灣物種名錄：特有種、保育類與外來種。`}>
   <div class="wrap">
     <header class="head measure">
-      <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a>・SPECIES</p>
+      <p class="eyebrow">SPECIES・<a href={withBase("taxa/")}>分類群</a></p>
       <h1>研究物種</h1>
       <p class="muted">把題目與物種欄位中的名稱對照臺灣物種名錄，{papers.toLocaleString()} 篇發表對到 {all.length} 個物種（亞種併入所屬的種）：其中台灣特有種 {nEndemic} 種、保育類 {nProt} 種、入侵或歸化的外來種 {nAlien} 種。</p>
     </header>
@@ -99,15 +99,15 @@ const tMax = top[0].ids.length;
   .top .bar span { display: block; height: 100%; background: var(--accent); }
   .n { font-size: .78rem; color: var(--text-2); text-align: right; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
-  .filters button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
-  .filters button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: #fff; }
+  .filters button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid var(--control-line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .filters button[aria-pressed="true"] { border-color: var(--label); background: var(--label); color: var(--bg); }
   .grp { border-top: 1px dashed var(--line); padding: 8px 0; }
   .grp summary { cursor: pointer; }
   .ct { font-size: .78rem; color: var(--text-2); margin-left: 8px; }
   .sl { list-style: none; padding: 0; margin: 8px 0 0; columns: 2 320px; column-gap: 32px; }
   .sl li { break-inside: avoid; padding: 3px 0; font-size: .93rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
   .sl li[hidden] { display: none; }
-  .m { font-size: .66rem; font-weight: 500; padding: 1px 4px; border-radius: 3px; }
+  .m { font-size: var(--fs-label); font-weight: 500; padding: 1px 4px; border-radius: 3px; }
   .m.en { background: var(--accent-bg); color: var(--accent-ink); }
   .m.pr { background: var(--tag-bg); color: var(--tag); }
   .m.al { background: var(--muted-bg); color: var(--text-2); }

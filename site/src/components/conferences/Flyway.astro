@@ -73,7 +73,7 @@ const decadeTicks = rows.filter((r) => r.year % 10 === 0).map((r) => r.year);
   <div class="stage">
     <figure class="map" aria-label="歷屆舉辦地點與遷徙航線">
       <svg viewBox={`${X0} 0 ${VBW} ${H}`} role="img" aria-label={`${first} 到 ${last} 年各屆舉辦地點，依年份連成航線`} id="fw-svg">
-        <image href={withBase("story/terrain-paper.webp")} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
+        <image class="terrain" href={withBase("story/terrain-paper.webp")} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
         <g class="segs">
           {segs.map((s) => (
             <g class:list={["seg", { gap: s.gap }]} data-to={s.to}>
@@ -163,6 +163,8 @@ const decadeTicks = rows.filter((r) => r.year % 10 === 0).map((r) => r.year);
   .loc.here .v.dot.seen { fill: var(--accent); stroke: var(--bg); }
   .cnt { font: 700 26px var(--mono); fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
   .map :global(.loc.tip-on) { filter: none; }
+  /* 夜間森林版：地形圖壓暗，與 /places/ 一致 */
+  :global(:root:not([data-theme="light"])) .terrain { filter: brightness(.5) saturate(.7); }
   .pulse { fill: none; stroke: var(--accent); stroke-width: 4; opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; }
   .pulse.on { opacity: .9; }
   .lbl { font: 700 30px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
