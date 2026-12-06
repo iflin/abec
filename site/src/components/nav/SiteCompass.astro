@@ -1,6 +1,6 @@
 ---
 // 手機與平板導覽：野外羅盤（寬度 1100px 以下；電腦版改用 SiteTree.astro 的親緣樹側欄）。
-// 右下角一顆羅盤按鈕，指針指向所在的分組。點開後是一面羅盤：北＝查資料、東＝人與地方、南＝故事與數字、西＝關於；
+// 右上角一顆羅盤按鈕（往下捲動閱讀時暫時收起，往上捲或回到頁首時再出現，不擋內容），指針指向所在的分組。點開後是一面羅盤：北＝查資料、東＝人與地方、南＝故事與數字、西＝關於；
 // 中心是搜尋。滑過或聚焦某個方位時，指針會轉過去。羅盤上方一列是站名（回首頁）、亮暗切換與關閉（沒有頁首）。
 import { withBase } from "../../lib/data";
 import ThemeToggle from "./ThemeToggle.astro";
@@ -57,12 +57,16 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
   .cp-btn { display: none; }
   @media (max-width: 1100px) { .cp-btn { display: grid; } }
   .cp-btn {
-    position: fixed; z-index: 40; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
-    width: 64px; height: 64px; border-radius: 50%; place-items: center; align-content: center; gap: 0; padding: 0;
+    position: fixed; z-index: 40; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top));
+    width: 52px; height: 52px; border-radius: 50%; place-items: center; align-content: center; gap: 0; padding: 0;
     border: 1px solid color-mix(in oklab, var(--accent) 60%, var(--line)); background: var(--surface); color: var(--text);
-    box-shadow: var(--shadow), 0 0 0 6px color-mix(in oklab, var(--bg) 70%, transparent); cursor: pointer; transition: box-shadow .2s, transform .2s;
+    box-shadow: var(--shadow), 0 0 0 5px color-mix(in oklab, var(--bg) 70%, transparent); cursor: pointer;
+    transition: box-shadow .2s, transform .3s ease, opacity .3s;
   }
-  .cp-btn:hover { box-shadow: var(--glow); transform: translateY(-2px); }
+  .cp-btn svg { width: 26px; height: 26px; }
+  .cp-btn:hover { box-shadow: var(--glow); }
+  /* 往下捲動閱讀時收到畫面上方外面 */
+  .cp-btn.cp-away { transform: translateY(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
   .cp-btn-needle { transform-origin: 15px 15px; transform: rotate(var(--home)); animation: cp-settle 1.6s ease-out; }
   .cp-btn-t { font-size: .56rem; letter-spacing: .14em; color: var(--accent); margin-top: -1px; }
   @keyframes cp-settle { 0% { transform: rotate(calc(var(--home) - 120deg)); } 45% { transform: rotate(calc(var(--home) + 25deg)); } 75% { transform: rotate(calc(var(--home) - 8deg)); } 100% { transform: rotate(var(--home)); } }
@@ -70,7 +74,7 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
   .cp-dial {
     --d: min(440px, calc(100vw - 28px));
     width: var(--d); height: var(--d); max-width: none; max-height: none; padding: 0; border: 0; background: transparent; overflow: visible;
-    margin: auto 24px 96px auto; color: var(--text);
+    margin: 118px 16px auto auto; color: var(--text);
   }
   .cp-dial::backdrop { background: rgba(4, 12, 10, .62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   .cp-face {
@@ -80,7 +84,7 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
     display: grid; grid-template-columns: 1fr 27% 1fr; grid-template-rows: 1fr 27% 1fr;
   }
   .cp-dial[open] .cp-face { animation: cp-open .38s cubic-bezier(.2, .9, .25, 1.15); }
-  @keyframes cp-open { from { transform: scale(.4) rotate(-40deg); opacity: 0; transform-origin: 90% 100%; } }
+  @keyframes cp-open { from { transform: scale(.4) rotate(-40deg); opacity: 0; transform-origin: 90% 0%; } }
   .cp-rose { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .cp-rose .r0 { fill: none; stroke: color-mix(in oklab, var(--accent) 40%, transparent); }
   .cp-rose .r1 { fill: none; stroke: var(--line); }
@@ -118,7 +122,7 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
   .cp-tool { display: grid; place-items: center; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: .72rem var(--mono); cursor: pointer; }
   .cp-tool:hover { color: var(--text); border-color: var(--accent); }
   @media (max-width: 640px) {
-    .cp-dial { margin: auto auto 100px; }
+    .cp-dial { margin: 108px auto auto; }
     .cp-q { font-size: .8rem; }
     .cp-n { padding-top: 22px; } .cp-s { padding-bottom: 20px; }
     .cp-e { padding-right: 16px; } .cp-w { padding-left: 18px; }
@@ -147,6 +151,16 @@ const homeDeg = DIRS[here?.group ?? 0].deg;
     q.addEventListener("focusin", go);
   });
   face.addEventListener("pointerleave", () => face.style.setProperty("--rot", home));
+  // 往下捲動閱讀時把按鈕收起來（不擋內容），往上捲或接近頁首時再出現
+  let lastY = scrollY, acc = 0;
+  addEventListener("scroll", () => {
+    const y = scrollY, d = y - lastY;
+    lastY = y;
+    acc = Math.sign(d) === Math.sign(acc) ? acc + d : d; // 同一方向累積，避免小幅抖動就切換
+    if (y < 80 || acc < -24) btn.classList.remove("cp-away");
+    else if (acc > 48) btn.classList.add("cp-away");
+  }, { passive: true });
+  btn.addEventListener("focus", () => btn.classList.remove("cp-away"));
   // 中心的搜尋：先關羅盤，再由搜尋框的監聽開啟
   dial.querySelector(".cp-hub")!.addEventListener("click", () => dial.close());
 </script>

@@ -45,7 +45,7 @@ const here = locate(rel);
 const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === here.href)?.label : undefined;
 ---
 <!doctype html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-tree={rel === "" ? "closed" : "open"}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -78,6 +78,10 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
       // 2026-12 改版後換新鍵名，讓所有人先看到新的預設暗色
       try {
         if (localStorage.getItem("cabe-theme") === "light") document.documentElement.dataset.theme = "light";
+        // 電腦版親緣樹側欄：內頁記住使用者收合與否（首頁一律從收合開始，見 components/nav/SiteTree.astro）
+        // 還沒選過時，視窗寬 1280px 以下預設收合（展開的側欄會占去太多寬度）
+        var tree = localStorage.getItem("cabe-tree") || (innerWidth < 1280 ? "closed" : "open");
+        if (document.documentElement.dataset.tree === "open" && tree === "closed") document.documentElement.dataset.tree = "closed";
       } catch (e) {}
     </script>
   </head>
