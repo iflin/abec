@@ -67,6 +67,8 @@ const csp = [
   `script-src 'self' 'wasm-unsafe-eval'${pagefindSrc}${cfAnalytics.script} ${[...hashes].sort().join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data:${pagesOrigin}`,
+  // 口述歷史的原音（R2 的 /audio/），一樣只放行那個路徑
+  `media-src 'self'${R2_MODE ? `${pagesOrigin}/audio/` : ""}`,
   "font-src 'self'",
   `connect-src 'self'${pagefindSrc}${cfAnalytics.connect}`,
   "object-src 'none'",

@@ -35,7 +35,7 @@ const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
           {s.iucn && IUCN[s.iucn] && <div><dt>IUCN</dt><dd>{IUCN[s.iucn]}（{s.iucn}）</dd></div>}
         </dl>
         <svg class="years" viewBox={`0 0 ${years.length * 6} 30`} preserveAspectRatio="none" role="img" aria-label="各屆研究篇數">
-          {perYear.map((n, i) => <rect x={i * 6} y={30 - (n / maxY) * 28} width="4.5" height={n ? Math.max(2, (n / maxY) * 28) : 0}><title>{`${years[i]}：${n} 篇`}</title></rect>)}
+          {perYear.map((n, i) => <g><rect class="hit" x={i * 6} y="0" width="6" height="30" /><rect x={i * 6} y={30 - (n / maxY) * 28} width="4.5" height={n ? Math.max(2, (n / maxY) * 28) : 0} /><title>{`${years[i]}：${n} 篇`}</title></g>)}
         </svg>
       </div>
     </header>
@@ -65,6 +65,7 @@ const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
   dd { margin: 0; font-size: .92rem; }
   .years { width: 100%; height: 32px; display: block; }
   .years rect { fill: var(--accent); opacity: .8; }
+  .years .hit { fill: transparent; }
   .small { font-size: .8rem; margin-top: 24px; }
   @media (max-width: 640px) { .head { grid-template-columns: minmax(0, 1fr); } .ic { padding-top: 0; } }
 </style>

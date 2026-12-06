@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import SearchPalette from "../components/SearchPalette.astro";
+import ChartTip from "../components/ChartTip.astro";
 import { withBase } from "../lib/data";
 import { OG_DEFAULT } from "../lib/og";
 import { SITE_GROUPS, locate } from "../lib/sitemap";
@@ -105,6 +106,7 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
     </footer>
     <SiteCompass rel={rel} />
     <SearchPalette />
+    <ChartTip />
     <script>
       // 聯絡連結：點選時才組出 email（見 components/Contact.astro）
       document.addEventListener("click", (e) => {

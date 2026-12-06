@@ -37,7 +37,7 @@ const groups = [...byYear.entries()];
         {inst.depts.length > 0 && <div class="wide"><dt>常見系所</dt><dd>{inst.depts.map(([d, n]) => `${d}（${n}）`).join("、")}</dd></div>}
       </dl>
       <svg class="years" viewBox={`0 0 ${years.length * 6} 40`} preserveAspectRatio="none" role="img" aria-label="各屆發表篇數">
-        {perYear.map((n, i) => <rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0}><title>{`${years[i]}：${n} 篇`}</title></rect>)}
+        {perYear.map((n, i) => <g><rect class="hit" x={i * 6} y="0" width="6" height="40" /><rect x={i * 6} y={40 - (n / maxY) * 36} width="4.5" height={n ? Math.max(2, (n / maxY) * 36) : 0} /><title>{`${years[i]}：${n} 篇`}</title></g>)}
       </svg>
       <p class="axis mono"><span>{years[0]}</span><span>{years[years.length - 1]}</span></p>
     </header>
@@ -98,6 +98,7 @@ const groups = [...byYear.entries()];
   dd { margin: 0; }
   .years { width: 100%; height: 44px; display: block; }
   .years rect { fill: var(--accent); opacity: .8; }
+  .years .hit { fill: transparent; }
   .axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--text-2); margin: 2px 0 0; }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 48px; margin-top: 40px; }
   @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }

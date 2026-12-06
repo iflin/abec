@@ -19,6 +19,8 @@
   - 搜尋索引（data/pagefind/，同樣由 DEPLOY=1 建置產生）上傳到 pagefind/。有內容雜湊的檔
     （fragment/、index/、filter/、*.pf_meta）長期快取；入口檔與程式檔只快取 5 分鐘，新版上傳後很快生效。
     R2 需設定 CORS，允許網站網域讀取（見 docs/DEPLOY.md）。
+  - 口述歷史的原音（data/audio/*.m4a，由 build_oral_audio.py 產生，只含文字稿收錄的時段）上傳到 audio/，
+    檔名含內容雜湊，長期快取。
   - Content-Type 依副檔名（image/avif、image/jpeg）；Cache-Control 依設定。
   - 預設不刪除遠端物件；加 --prune 才刪除本機已不存在或已不能公開的物件（以上傳紀錄為準）。
   - 上傳前檢查每張原稿頁面圖都有塗白紀錄（data/pages/redactions.tsv），沒有的不上傳；
@@ -42,13 +44,16 @@ DATA = config.REPO / "data"
 PAGES = DATA / "pages"
 OG = DATA / "og" / "p"
 PAGEFIND = DATA / "pagefind"
+AUDIO = DATA / "audio"
 CONTENT_TYPE = {".avif": "image/avif", ".jpg": "image/jpeg", ".js": "text/javascript; charset=utf-8",
-                ".css": "text/css; charset=utf-8", ".json": "application/json"}
+                ".css": "text/css; charset=utf-8", ".json": "application/json", ".m4a": "audio/mp4"}
 IMMUTABLE = "public, max-age=31536000, immutable"
 WORKERS = 16  # 同時上傳的檔案數
 
 
 def _cache_control(p: Path, default: str) -> str:
+    if AUDIO in p.parents:
+        return IMMUTABLE  # 檔名含內容雜湊（build_oral_audio.py）
     if PAGEFIND in p.parents:
         hashed = p.parent.name in ("fragment", "index", "filter") or p.suffix == ".pf_meta"
         return IMMUTABLE if hashed else "public, max-age=300"
@@ -75,7 +80,8 @@ def plan():
     todo, skipped, unchanged = [], [], 0
     local = set()
     files = sorted(PAGES.rglob("*.avif")) + (sorted(OG.glob("*.jpg")) if OG.exists() else []) \
-        + (sorted(f for f in PAGEFIND.rglob("*") if f.is_file()) if PAGEFIND.exists() else [])
+        + (sorted(f for f in PAGEFIND.rglob("*") if f.is_file()) if PAGEFIND.exists() else []) \
+        + (sorted(AUDIO.glob("*.m4a")) if AUDIO.exists() else [])
     for p in files:
         rel = p.relative_to(DATA).as_posix()
         local.add(rel)

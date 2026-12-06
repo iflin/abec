@@ -3,7 +3,7 @@
 import Base from "../../layouts/Base.astro";
 import { withBase } from "../../lib/data";
 import { coverOf, COVER_KIND } from "../../lib/conf";
-import { ORALS, parseOral, inline, stripMarks, type Oral } from "../../lib/oral";
+import { ORALS, parseOral, inline, stripMarks, audioUrl, paraSpan, playable, TAGGED, type Oral } from "../../lib/oral";
 
 export function getStaticPaths() {
   return ORALS.map((o) => ({ params: { slug: o.slug }, props: { o } }));
@@ -11,7 +11,16 @@ export function getStaticPaths() {
 const { o } = Astro.props as { o: Oral };
 const { title, intro, note, body, quotes } = parseOral(o.raw);
 const covers = (o.covers ?? []).map((y) => ({ y, c: coverOf(y) })).filter((x) => x.c);
-const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(stripMarks) : [];
+const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean) : [];
+// 原音：音軌、各段落在音軌上的範圍、放大引句的播放位置
+const au = o.audio;
+const tl = (t: number) => `${Math.floor(t / 60)} 分鐘`;
+const quoteAt = (q: string) => (au && quotes ? au.quotes[quotes.items.indexOf(q)] ?? null : null);
+// 正文段落依序編號（只算有時間標記的段落），與音軌的段落序號一致（pipeline/tools/build_oral_audio.py）
+let n = -1;
+const sections = body.map((s) => ({ ...s, items: s.items.map((p) => ({ p, k: TAGGED.test(p) ? ++n : -1 })) }));
+const span = (k: number) => (au && k >= 0 ? paraSpan(au, k) : null);
+const byClips = !!au?.clips[0]?.label.startsWith("片段");
 ---
 <Base title={`口述歷史：${o.name}教授`} description={`${o.name}教授口述歷史：${intro.slice(0, 80)}`}>
   <article class="wrap oral">
@@ -24,6 +33,16 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
         <div><dt>日期</dt><dd class="mono">{o.date}</dd></div>
         <div><dt>來源</dt><dd>{o.media}</dd></div>
       </dl>
+      {au && (
+        <div class="listen-row">
+          <button type="button" class="listen" data-t="0">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 11a6 6 0 0 1 12 0v4a2 2 0 0 1-2 2h-1v-6h3M4 11v4a2 2 0 0 0 2 2h1v-6H4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <span class="listen-t">聆聽原音</span>
+            <span class="listen-d mono">約 {tl(au.duration)}</span>
+          </button>
+          <p class="listen-note muted">只收錄文字稿整理過的段落，依本頁順序接成一段；點文中的 <span class="tc-demo mono">▸ {byClips ? "片段" : "時間碼"}</span> 可從那一段開始聽。</p>
+        </div>
+      )}
     </header>
 
     {covers.length > 0 && (
@@ -42,7 +61,15 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
 
     {pick.length > 0 && (
       <figure class="pull">
-        {pick.map((q) => <blockquote set:html={inline(q)} />)}
+        {pick.map((q) => {
+          const t = quoteAt(q);
+          return (
+            <div class="pq">
+              <blockquote set:html={inline(stripMarks(q))} />
+              {t != null && <button type="button" class="pq-play" data-t={t} aria-label={`聽原音：${stripMarks(q)}`}>▶ 聽這句</button>}
+            </div>
+          );
+        })}
       </figure>
     )}
 
@@ -51,26 +78,145 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
     </nav>
 
     <div class="text measure">
-      {body.map((s, i) => (
+      {sections.map((s, i) => (
         <section id={`s${i}`}>
           <h2 class="hand">{s.h}</h2>
-          {s.items.map((p) => <p set:html={inline(p)} />)}
+          {s.items.map(({ p, k }) => { const sp = span(k); return <p data-t0={sp?.[0]} data-t1={sp?.[1]} set:html={playable(inline(p), au, { k })} />; })}
         </section>
       ))}
       {quotes && (
         <section>
           <h2 class="hand">引句</h2>
-          <ul class="ql">{quotes.items.map((q) => <li set:html={inline(q)} />)}</ul>
+          <ul class="ql">{quotes.items.map((q) => <li set:html={playable(inline(q), au, { t: quoteAt(q) })} />)}</ul>
         </section>
       )}
       <aside class="editor muted">
         <p set:html={inline(note)} />
+        {au && <p>原音：從原始{byClips ? "影片" : "錄音"}剪出文字稿有收錄的{byClips ? "句子" : "時段"}（共約 {tl(au.duration)}），依本頁段落順序接成一段，並做了音量平衡{byClips ? "；整理時調整過句子順序的地方，原音也照文字的順序播放" : ""}。文字中有略去內容的段落不提供原音。</p>}
         <p>本稿由錄音或影片自動轉寫（whisper）後整理，<strong>人名、地名與年代尚待核對</strong>，標 <abbr class="q">?</abbr> 處尤其需要確認。涉及第三方而未經查證的內容已暫時略去。發現錯誤或有補充，歡迎從<a href={withBase("about/")}>關於資料</a>頁聯絡我們。</p>
         {o.related && <p>延伸閱讀：<a href={withBase(o.related.href)}>{o.related.label}</a>。<a href={withBase("history/")}>所有口述歷史</a></p>}
       </aside>
     </div>
   </article>
+
+  {au && (
+    <div class="player" data-src={audioUrl(au, withBase)} data-key={`oral:${au.file}`} data-title={`${o.name}教授口述歷史`} hidden>
+      <audio preload="none"></audio>
+      <button type="button" class="pl-btn pl-back" aria-label="倒退 10 秒"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 5 4 8.5 8 12M4.5 8.5H12a4 4 0 0 1 0 8H9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="pl-btn pl-toggle" aria-label="播放"><svg class="i-play" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M6 4v12l10-6z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z" fill="currentColor"/></svg></button>
+      <button type="button" class="pl-btn pl-fwd" aria-label="快轉 10 秒"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 5l4 3.5-4 3.5M15.5 8.5H8a4 4 0 0 0 0 8h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="pl-mid">
+        <button type="button" class="pl-now" aria-label="捲到正在播放的段落"></button>
+        <div class="pl-bar">
+          <span class="pl-cur mono">0:00</span>
+          <input class="pl-seek" type="range" min="0" max={au.duration} step="1" value="0" aria-label="播放位置" />
+          <span class="pl-dur mono">{`${Math.floor(au.duration / 60)}:${String(Math.floor(au.duration % 60)).padStart(2, "0")}`}</span>
+        </div>
+      </div>
+      <button type="button" class="pl-btn pl-rate mono" aria-label="播放速度">1×</button>
+      <button type="button" class="pl-btn pl-close" aria-label="關閉播放器"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+  )}
 </Base>
+
+<script>
+  // 原音播放器：按下播放才開始下載（preload="none"）；拖曳時瀏覽器只抓需要的那一段。
+  const bar = document.querySelector<HTMLElement>(".player");
+  if (bar) {
+    const audio = bar.querySelector("audio")!;
+    const $ = <T extends Element>(s: string) => bar.querySelector<T>(s)!;
+    const toggle = $<HTMLButtonElement>(".pl-toggle"), seek = $<HTMLInputElement>(".pl-seek");
+    const cur = $<HTMLElement>(".pl-cur"), now = $<HTMLButtonElement>(".pl-now"), rate = $<HTMLButtonElement>(".pl-rate");
+    const key = bar.dataset.key!;
+    const paras = [...document.querySelectorAll<HTMLElement>(".oral p[data-t0]")].map((el) => ({
+      el, t0: +el.dataset.t0!, t1: +el.dataset.t1!, h: el.closest("section")?.querySelector("h2")?.textContent ?? "",
+    }));
+    const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    const RATES = [1, 1.25, 1.5, 0.8];
+    let seeking = false, active: (typeof paras)[number] | null = null;
+
+    function load() {
+      if (!audio.src) audio.src = bar!.dataset.src!;
+    }
+    function open() {
+      if (bar!.hidden) { bar!.hidden = false; document.body.classList.add("has-player"); }
+    }
+    function playAt(t: number | null) {
+      load(); open();
+      if (t != null) audio.currentTime = t;
+      audio.play().catch(() => {});
+    }
+    // 頁面上的播放按鈕：頁首「聆聽原音」、放大引句、文中的時間碼
+    document.addEventListener("click", (e) => {
+      const b = (e.target as Element).closest<HTMLElement>(".listen, .pq-play, .tc.play");
+      if (!b) return;
+      if (b.classList.contains("listen")) {
+        const saved = +(localStorage.getItem(key) ?? 0);
+        playAt(audio.src ? null : saved > 5 ? saved : 0);
+      } else playAt(+b.dataset.t!);
+    });
+    toggle.addEventListener("click", () => (audio.paused ? playAt(null) : audio.pause()));
+    $(".pl-back").addEventListener("click", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
+    $(".pl-fwd").addEventListener("click", () => { audio.currentTime = Math.min(audio.duration || 1e9, audio.currentTime + 10); });
+    rate.addEventListener("click", () => {
+      const r = RATES[(RATES.indexOf(audio.playbackRate) + 1) % RATES.length];
+      audio.playbackRate = r;
+      rate.textContent = `${r}×`;
+    });
+    $(".pl-close").addEventListener("click", () => {
+      audio.pause();
+      bar.hidden = true;
+      document.body.classList.remove("has-player");
+      mark(null);
+    });
+    seek.addEventListener("input", () => { seeking = true; cur.textContent = fmt(+seek.value); });
+    seek.addEventListener("change", () => { seeking = false; load(); audio.currentTime = +seek.value; });
+    now.addEventListener("click", () => active?.el.scrollIntoView({ behavior: "smooth", block: "center" }));
+
+    const inView = (el: Element) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+    // 標示正在播放的段落；讀者原本就看著上一段時，自動捲到下一段（自己捲去別處時不打擾）
+    function mark(p: (typeof paras)[number] | null) {
+      if (p === active) return;
+      const follow = !!active && inView(active.el);
+      active?.el.classList.remove("now");
+      active = p;
+      if (!p) { now.textContent = ""; return; }
+      p.el.classList.add("now");
+      now.textContent = p.h;
+      if (follow && !inView(p.el)) p.el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    let lastSave = 0;
+    audio.addEventListener("timeupdate", () => {
+      const t = audio.currentTime;
+      if (!seeking) { seek.value = String(t); cur.textContent = fmt(t); }
+      mark(paras.find((p) => t >= p.t0 && t < p.t1) ?? null);
+      if (Math.abs(t - lastSave) > 5) { localStorage.setItem(key, String(Math.floor(t))); lastSave = t; }
+    });
+    const sync = () => {
+      bar.classList.toggle("playing", !audio.paused);
+      toggle.setAttribute("aria-label", audio.paused ? "播放" : "暫停");
+    };
+    audio.addEventListener("play", sync);
+    audio.addEventListener("pause", () => { sync(); localStorage.setItem(key, String(Math.floor(audio.currentTime))); });
+    audio.addEventListener("ended", () => { sync(); localStorage.removeItem(key); mark(null); });
+    audio.addEventListener("waiting", () => bar.classList.add("loading"));
+    audio.addEventListener("playing", () => bar.classList.remove("loading"));
+    audio.addEventListener("error", () => { bar.classList.remove("loading"); now.textContent = "原音暫時無法載入，請稍後再試"; });
+
+    // 上次聽到一半：頁首按鈕改成「繼續聆聽」
+    const saved = +(localStorage.getItem(key) ?? 0);
+    if (saved > 5) {
+      const t = document.querySelector(".listen-t"), d = document.querySelector(".listen-d");
+      if (t && d) { t.textContent = "繼續聆聽"; d.textContent = `從 ${fmt(saved)}`; }
+    }
+    // 手機鎖定畫面與耳機的播放控制
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: bar.dataset.title, artist: "動物行為暨生態研討會資料庫", album: "口述歷史" });
+      navigator.mediaSession.setActionHandler("seekbackward", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
+      navigator.mediaSession.setActionHandler("seekforward", () => { audio.currentTime += 10; });
+    }
+  }
+</script>
 
 <style>
   .era { margin: 24px 0 8px; }
@@ -100,5 +246,56 @@ const pick = quotes ? o.pick.map((i) => quotes.items[i]).filter(Boolean).map(str
   .text :global(.unclear) { color: var(--text-2); font-size: .9em; }
   .ql { padding-left: 1.2em; }
   .ql li { padding: 4px 0; font-family: var(--serif); }
+  /* 原音 */
+  .listen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .listen {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--accent); background: color-mix(in oklab, var(--accent) 14%, transparent); color: var(--text); font: inherit; font-size: .95rem;
+  }
+  .listen:hover { box-shadow: var(--glow); }
+  .listen svg { color: var(--accent); }
+  .listen-d { font-size: .74rem; color: var(--text-2); }
+  .listen-note { flex: 1 1 260px; margin: 0; font-size: .8rem; line-height: 1.6; }
+  .tc-demo { font-size: .72rem; color: var(--accent); }
+  .pq { display: grid; align-content: start; gap: 6px; }
+  .pq-play { justify-self: start; margin-left: 19px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text-2); font: inherit; font-size: .74rem; cursor: pointer; }
+  .pq-play:hover { color: var(--text); border-color: var(--accent); }
+  .text :global(button.tc) { border: 0; background: none; padding: 1px 4px; border-radius: 4px; cursor: pointer; color: var(--accent); }
+  .text :global(button.tc:hover), .text :global(button.tc:focus-visible) { background: color-mix(in oklab, var(--accent) 16%, transparent); }
+  .text :global(p.now) { background: color-mix(in oklab, var(--accent) 9%, transparent); box-shadow: -10px 0 0 color-mix(in oklab, var(--accent) 9%, transparent), -13px 0 0 var(--accent); border-radius: 0 4px 4px 0; transition: background .3s; }
+  :global(body.has-player) .oral { padding-bottom: 96px; }
+
+  .player {
+    position: fixed; z-index: 45; left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom));
+    width: min(760px, calc(100vw - 24px)); display: flex; align-items: center; gap: 4px; padding: 8px 10px;
+    border-radius: 14px; border: 1px solid color-mix(in oklab, var(--accent) 45%, var(--line)); background: var(--surface);
+    box-shadow: var(--shadow), 0 0 0 6px color-mix(in oklab, var(--bg) 70%, transparent);
+  }
+  .player[hidden] { display: none; }
+  @media (max-width: 1100px) {
+    /* 讓出右下角的羅盤按鈕 */
+    .player { left: 12px; translate: none; width: auto; right: calc(max(18px, env(safe-area-inset-right)) + 76px); }
+  }
+  .pl-btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; color: var(--text); cursor: pointer; font: inherit; }
+  .pl-btn:hover, .pl-btn:focus-visible { background: color-mix(in oklab, var(--accent) 16%, transparent); }
+  .pl-toggle { width: 42px; height: 42px; background: var(--accent); color: var(--bg); }
+  .pl-toggle:hover { background: var(--accent); box-shadow: var(--glow); }
+  .pl-toggle .i-pause, .playing .pl-toggle .i-play { display: none; }
+  .playing .pl-toggle .i-pause { display: block; }
+  .loading .pl-toggle { animation: pl-pulse 1s ease-in-out infinite; }
+  @keyframes pl-pulse { 50% { opacity: .55; } }
+  .pl-rate { width: auto; min-width: 40px; padding: 0 6px; border-radius: 8px; font-size: .76rem; color: var(--text-2); }
+  .pl-mid { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 0 6px; }
+  .pl-now { justify-self: start; max-width: 100%; border: 0; background: none; padding: 0; color: var(--text-2); font: inherit; font-size: .74rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; min-height: 1.2em; }
+  .pl-now:hover { color: var(--text); }
+  .pl-bar { display: flex; align-items: center; gap: 8px; }
+  .pl-cur, .pl-dur { font-size: .7rem; color: var(--text-2); min-width: 2.6em; }
+  .pl-dur { text-align: right; }
+  .pl-seek { flex: 1; min-width: 0; accent-color: var(--accent); height: 18px; }
+  @media (max-width: 560px) {
+    .pl-back, .pl-fwd { display: none; }
+    .pl-cur, .pl-dur { display: none; }
+    .player { gap: 2px; padding: 6px 8px; }
+  }
   .editor { margin-top: 40px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: .85rem; }
 </style>

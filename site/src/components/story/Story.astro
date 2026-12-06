@@ -153,7 +153,7 @@ const pageBase = withBase("p/");
           <div class="map-box">
             <img src={withBase("story/terrain-fallback.webp")} alt="" width="720" height="1353" loading="lazy" />
             <svg viewBox="0 0 720 1353" aria-hidden="true">
-              {venues.map((v) => <circle cx={v.u * 720} cy={v.v * 1353} r="12" />)}
+              {venues.map((v) => <circle cx={v.u * 720} cy={v.v * 1353} r="12"><title>{`${v.year}：${v.site}`}</title></circle>)}
             </svg>
           </div>
           <figcaption class="small">地形：內政部 20 公尺網格數值地形模型（2025），政府資料開放授權條款第一版。</figcaption>
@@ -222,7 +222,7 @@ const pageBase = withBase("p/");
             <thead><tr><th></th>{bins5.map((b) => <th class="mono">{b}</th>)}</tr></thead>
             <tbody>
               {heat.map((h) => (
-                <tr><th>{h.name}</th>{h.cells.map((v) => <td style={`--a:${(v / heatMax).toFixed(2)}`} title={`${Math.round(v * 100)}%`}></td>)}</tr>
+                <tr><th>{h.name}</th>{h.cells.map((v, i) => <td style={`--a:${(v / heatMax).toFixed(2)}`} title={`${h.name}：${bins5[i]}–${Math.min(bins5[i] + 4, last.year)} 年，占該時期發表的 ${Math.round(v * 100)}%`}></td>)}</tr>
               ))}
             </tbody>
           </table>

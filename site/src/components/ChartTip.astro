@@ -1,0 +1,103 @@
+---
+// 全站圖表的滑過資訊框：圖表裡的 SVG <title> 或表格儲存格的 title 屬性，改成即時出現、有樣式的資訊框
+// （瀏覽器內建的 title 提示要停約 1 秒才出現、手機上也看不到）。
+// 不必在各頁面寫程式：圖表標記只要照常寫 <title>，第一次滑過時就會轉成 data-tip。
+// 也可以直接在元素上寫 data-tip="…"。文字裡第一個「：」之前當成小標。
+// 首頁故事（Story.astro）與合作關係圖（explorer.ts）有自己的資訊框，不經過這裡。
+---
+<div id="chart-tip" class="chart-tip" role="tooltip" hidden></div>
+
+<style is:global>
+  .chart-tip {
+    position: fixed; z-index: 60; pointer-events: none; max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 11px; border-radius: 8px; background: var(--surface); color: var(--text);
+    border: 1px solid var(--accent); box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+    font-size: .84rem; line-height: 1.5; white-space: pre-line;
+  }
+  .chart-tip small { display: block; color: var(--text-2); font-family: var(--mono); font-size: .72rem; margin-bottom: 1px; }
+  /* 目前指著的圖表標記 */
+  svg [data-tip] { cursor: default; }
+  svg a[data-tip], svg a [data-tip] { cursor: pointer; }
+  svg .tip-on { filter: brightness(1.35) drop-shadow(0 0 3px var(--accent)); }
+  td.tip-on { outline: 2px solid var(--accent); outline-offset: -1px; }
+</style>
+
+<script>
+  const tip = document.getElementById("chart-tip")!;
+  let on: Element | null = null;
+
+  // 只處理圖表裡的提示：SVG 內的元素，或 figure 裡帶 title 屬性的元素（例如熱度表格的儲存格）
+  function tipTarget(start: EventTarget | null): Element | null {
+    let el = start instanceof Element ? start : null;
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.hasAttribute("data-tip")) return el;
+      const t = [...el.children].find((c) => c.tagName.toLowerCase() === "title");
+      if (t && el.closest("svg") && el.tagName.toLowerCase() !== "svg") {
+        const text = t.textContent ?? "";
+        el.setAttribute("data-tip", text);
+        t.remove(); // 移除後瀏覽器就不會再跳出內建提示
+        // <title> 原本也是連結（例如地圖上的地點）的無障礙名稱：移除前補上 aria-label
+        const a = el.closest("a");
+        if (a && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", text);
+        return el;
+      }
+      if (el.hasAttribute("title") && el.closest("figure, svg")) {
+        el.setAttribute("data-tip", el.getAttribute("title")!);
+        el.removeAttribute("title");
+        return el;
+      }
+      if (el.tagName.toLowerCase() === "svg" || el.tagName.toLowerCase() === "figure") return null;
+    }
+    return null;
+  }
+
+  function show(el: Element, x: number, y: number) {
+    if (on !== el) {
+      on?.classList.remove("tip-on");
+      on = el;
+      el.classList.add("tip-on");
+      const text = el.getAttribute("data-tip") ?? "";
+      const k = text.indexOf("：");
+      tip.textContent = "";
+      if (k > 0 && k <= 24) {
+        const s = document.createElement("small");
+        s.textContent = text.slice(0, k);
+        tip.append(s, document.createTextNode(text.slice(k + 1)));
+      } else tip.textContent = text;
+      tip.hidden = false;
+    }
+    // 放在指標右下方；超出畫面就翻到左邊或上方
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = x + 14 + w > innerWidth - 8 ? x - 14 - w : x + 14;
+    const top = y + 16 + h > innerHeight - 8 ? y - 12 - h : y + 16;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+  }
+  function hide() {
+    on?.classList.remove("tip-on");
+    on = null;
+    tip.hidden = true;
+  }
+
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const el = tipTarget(e.target);
+    if (el) show(el, e.clientX, e.clientY); else if (on) hide();
+  }, { passive: true });
+  document.addEventListener("pointerleave", hide);
+  // 觸控：點一下顯示，點別處或捲動時收起
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    const el = tipTarget(e.target);
+    if (el) show(el, e.clientX, e.clientY); else hide();
+  }, { passive: true });
+  addEventListener("scroll", () => { if (on) hide(); }, { passive: true });
+  // 鍵盤：圖表裡可聚焦的元素（例如地圖上的地點連結）取得焦點時顯示
+  document.addEventListener("focusin", (e) => {
+    const el = tipTarget(e.target);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    show(el, r.left + r.width / 2, r.top + r.height / 2);
+  });
+  document.addEventListener("focusout", () => { if (on) hide(); });
+</script>

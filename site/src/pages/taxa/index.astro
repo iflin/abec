@@ -40,7 +40,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
             <span class="ct mono">{c.count.toLocaleString()} 篇</span>
             <span class="any muted">主要對象；含次要對象共 {c.any.toLocaleString()} 篇</span>
             <svg class="spark" viewBox={`0 0 ${years.length * 4} 30`} preserveAspectRatio="none" aria-hidden="true">
-              {c.byYear.map((n, i) => <rect x={i * 4} y={30 - (n / maxY) * 30} width="3" height={(n / maxY) * 30} />)}
+              {c.byYear.map((n, i) => <g><rect class="hit" x={i * 4} y="0" width="4" height="30" /><rect x={i * 4} y={30 - (n / maxY) * 30} width="3" height={(n / maxY) * 30} /><title>{`${years[i]}：${c.name} ${n} 篇`}</title></g>)}
             </svg>
             {c.species.length > 0 && <span class="sp">{c.species.join("、")}</span>}
             {c.topic && <span class="tp muted">最常見主題：{TOPICS[c.topic]}</span>}
@@ -68,6 +68,7 @@ const maxY = Math.max(...cards.flatMap((c) => c.byYear));
   .ct { font-size: .85rem; color: var(--text-2); }
   .spark { width: 100%; height: 30px; }
   .spark rect { fill: var(--accent); opacity: .7; }
+  .spark .hit { fill: transparent; }
   .sp { font-size: .88rem; }
   .tp { font-size: .8rem; }
 </style>
