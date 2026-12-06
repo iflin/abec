@@ -8,4 +8,5 @@ import { taxaClusters, taxaTime } from "./taxa";
 import { topics } from "./topics";
 import { finale } from "./finale";
 
-export const CHAPTERS = [cloud, growth, terrain, people, taxaClusters, taxaTime, topics, finale];
+// 地形章放在後段：地形貼圖較大（約 550 KB），讀者開始捲動後才在背景下載，到這一章時早已載好
+export const CHAPTERS = [cloud, growth, people, taxaClusters, taxaTime, topics, terrain, finale];

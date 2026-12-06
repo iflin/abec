@@ -102,18 +102,19 @@ const compShare = Math.round((ps.filter((p) => p.competition === true).length / 
 // 章節目錄（首屏標籤）與右側進度軌：id 對應下方各段的 data-chapter，順序與段落一致
 const TOC = [
   { id: "growth", no: "01", name: "投稿成長" },
-  { id: "terrain", no: "02", name: "走遍台灣" },
-  { id: "people", no: "03", name: "誰在研究" },
-  { id: "taxa", no: "04", name: "研究什麼" },
-  { id: "taxa-time", no: "05", name: "研究對象的消長" },
-  { id: "topics", no: "06", name: "研究主題的變遷" },
+  { id: "people", no: "02", name: "誰在研究" },
+  { id: "taxa", no: "03", name: "研究什麼" },
+  { id: "taxa-time", no: "04", name: "研究對象的消長" },
+  { id: "topics", no: "05", name: "研究主題的變遷" },
+  { id: "terrain", no: "06", name: "走遍台灣" },
 ];
 // 進度軌多一個終點「進入資料庫」；停在首屏時不亮任何一點
 const RAIL = [...TOC, { id: "finale", no: "→", name: "進入資料庫" }];
 const dataUrl = withBase("story-data.json");
+const titlesUrl = withBase("story-titles.json");
 const pageBase = withBase("p/");
 ---
-<section class="story" id="story" data-src={dataUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的資料故事">
+<section class="story" id="story" data-src={dataUrl} data-titles={titlesUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的資料故事">
   <div class="stage" aria-hidden="true">
     <canvas id="story-canvas"></canvas>
     <div class="labels" id="story-labels"></div>
@@ -173,28 +174,9 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s2" data-chapter="terrain" id="story-terrain" tabindex="-1">
-      <div class="wrap panel chapter">
-        <p class="kicker mono">第二章・走遍台灣</p>
-        <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
-        <p>故事從 1986 年墾丁青年活動中心的野生動物保育研討會說起。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
-        <p class="small">每一個光圈是一個縣市，像樹的年輪：每舉辦一屆就多長一圈，由內而外從早到晚，面積是發表篇數。<span class="gl-only">滑過光圈看是哪一屆，點一下進入那一屆。</span>2025 年查無舉辦紀錄。</p>
-        <p class="small">依區域分：{regions.map(([r, n]) => `${r} ${n} 屆`).join("、")}。</p>
-        <figure class="static-map" aria-label="歷屆舉辦地點地圖">
-          <div class="map-box">
-            <img src={withBase("story/terrain-fallback.webp")} alt="" width="720" height="1353" loading="lazy" />
-            <svg viewBox="0 0 720 1353" aria-hidden="true">
-              {venues.map((v) => <circle cx={v.u * 720} cy={v.v * 1353} r="12"><title>{`${v.year}：${v.site}`}</title></circle>)}
-            </svg>
-          </div>
-          <figcaption class="small">地形：內政部 20 公尺網格數值地形模型（2025），政府資料開放授權條款第一版。</figcaption>
-        </figure>
-      </div>
-    </article>
-
     <article class="step s3" data-chapter="people" id="story-people" tabindex="-1">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第三章・誰在研究</p>
+        <p class="kicker mono">第二章・誰在研究</p>
         <h2>{persons.length.toLocaleString()} 位作者，<br />織成一張網</h2>
         <p>四十年來，共有約 {persons.length.toLocaleString()} 位作者在研討會發表，其中 {many} 位發表 5 篇以上。畫面上的每一團光是一位發表 10 篇以上的研究者（共 {net.nodes.length} 位），連線代表兩人至少共同發表過兩篇；合作的篇數愈多，兩團光靠得愈近。</p>
         <p class="small">只發表過一篇的作者占 {onlyOne}%，發表 5 篇以上的約 {fivePlus}%；從來沒有和其他人共同發表過的「獨行俠」占 {solo}%（不含只出現在 2022 年的人：那一年只記錄報告人）。<a href={withBase("people/network/")}>打開互動合作關係圖 →</a></p>
@@ -213,7 +195,7 @@ const pageBase = withBase("p/");
 
     <article class="step s4" data-chapter="taxa" id="story-taxa" tabindex="-1">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第四章・研究什麼</p>
+        <p class="kicker mono">第三章・研究什麼</p>
         <h2>四十年來，<br />研究了哪些生物？</h2>
         <p>把題目裡的物種名對照臺灣物種名錄，{tagged.toLocaleString()} 篇發表可以歸到明確的分類群，研究過的物種至少 {spCount} 種。其餘研究對象跨越多個類群，或是方法、教育與經營管理，也有些題目沒寫出物種名而無法判斷，化成背景的星塵。</p>
         <p class="small"><span class="gl-only">每一團光點是一個分類群，面積代表篇數。點一下光點，可以看這個分類群的所有研究。</span>分類群為程式自動推定，可能有誤。</p>
@@ -234,7 +216,7 @@ const pageBase = withBase("p/");
 
     <article class="step s5" data-chapter="taxa-time" id="story-taxa-time" tabindex="-1">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第五章・研究對象的消長</p>
+        <p class="kicker mono">第四章・研究對象的消長</p>
         <h2>四十年來，<br />研究對象的消長</h2>
         <p>把每一年的發表依分類群分層上色。1990 年代以{top90s.slice(0, -1).join("、")}與{top90s.at(-1)}的研究最多；2000 年後，珊瑚、甲殼類等無脊椎動物成為最大宗（「其他無脊椎動物」合併了昆蟲以外的十幾個門，類別本來就大）。昆蟲從 {early.insect}% 增加到 {late.insect}%，植物從 {early.plant}% 增加到 {late.plant}%，兩棲類則從 {early.amphibian}% 降到 {late.amphibian}%（1990 年代 {n90} 篇、2010 年後 {n10.toLocaleString()} 篇；1990 年代篇數少，比例僅供參考）。</p>
         <p class="taxa-legend mono">{taxaCounts.map((t) => <span class="lg"><i style={`background:${t.color}`}></i>{t.name}</span>)}<span class="lg"><i style={`background:${OTHER_HEX}`}></i>{OTHER_NAME}</span></p>
@@ -244,7 +226,7 @@ const pageBase = withBase("p/");
 
     <article class="step s7" data-chapter="topics" id="story-topics" tabindex="-1">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第六章・研究主題的變遷</p>
+        <p class="kicker mono">第五章・研究主題的變遷</p>
         <h2>從觀察行為，<br />到經營與保育</h2>
         <p>動物行為與族群生態始終是研討會的主軸。保育與經營管理的比例從 2005 年以前的 {consEarly}% 增加到 2015 年以後的 {consLate}%；{newTopics.map((t) => t.name).join("、")}幾乎都在 2015 年之後才大量出現（{newTopics.map((t) => `${t.late}/${t.all}`).join("、")} 篇）。</p>
         <p class="small">每一列是一個主題，每一欄是一屆，光團面積代表篇數。主題由程式依題目與關鍵字推定。</p>
@@ -257,6 +239,25 @@ const pageBase = withBase("p/");
               ))}
             </tbody>
           </table>
+        </figure>
+      </div>
+    </article>
+
+    <article class="step s2" data-chapter="terrain" id="story-terrain" tabindex="-1">
+      <div class="wrap panel chapter">
+        <p class="kicker mono">第六章・走遍台灣</p>
+        <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
+        <p>最後，看看研討會走過的地方。1986 年，第一場野生動物保育研討會在墾丁青年活動中心舉行；之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
+        <p class="small">每一個光圈是一個縣市，像樹的年輪：每舉辦一屆就多長一圈，由內而外從早到晚，面積是發表篇數。<span class="gl-only">滑過光圈看是哪一屆，點一下進入那一屆。</span>2025 年查無舉辦紀錄。</p>
+        <p class="small">依區域分：{regions.map(([r, n]) => `${r} ${n} 屆`).join("、")}。</p>
+        <figure class="static-map" aria-label="歷屆舉辦地點地圖">
+          <div class="map-box">
+            <img src={withBase("story/terrain-fallback.webp")} alt="" width="720" height="1353" loading="lazy" />
+            <svg viewBox="0 0 720 1353" aria-hidden="true">
+              {venues.map((v) => <circle cx={v.u * 720} cy={v.v * 1353} r="12"><title>{`${v.year}：${v.site}`}</title></circle>)}
+            </svg>
+          </div>
+          <figcaption class="small">地形：內政部 20 公尺網格數值地形模型（2025），政府資料開放授權條款第一版。</figcaption>
         </figure>
       </div>
     </article>
@@ -655,6 +656,17 @@ const pageBase = withBase("p/");
       import("../../lib/story/chapters/terrain"),
       fetch(story.dataset.src!).then((r) => r.json() as Promise<StoryData>),
     ]);
+    // 題目（約 230 KB）晚一點才載入：滑鼠第一次在故事畫面上移動時（觸控裝置不會出現提示框，不需要）
+    data.title = new Array(data.id.length).fill("題目載入中⋯");
+    let titlesRequested = false;
+    const loadTitles = () => {
+      if (titlesRequested) return;
+      titlesRequested = true;
+      fetch(story.dataset.titles!).then((r) => r.json() as Promise<string[]>).then((t) => {
+        if (t.length === data.id.length) { data.title = t; updateHover(); }
+      }).catch(() => { titlesRequested = false; });
+    };
+    story.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") loadTitles(); }, { passive: true });
     const terrain = await loadTerrain(story.dataset.base!, story.dataset.confBase!);
     // 章節模組與 HTML 段落一一對應
     const steps = CHAPTERS.map((c) => story.querySelector<HTMLElement>(`[data-chapter="${c.id}"]`)!);
@@ -671,9 +683,9 @@ const pageBase = withBase("p/");
     const size = () => {
       const p = finPanel.getBoundingClientRect(), b = finBtn.getBoundingClientRect(), st = stage.getBoundingClientRect();
       assets.finaleBox = { cx: b.left - st.left + b.width / 2, cy: b.top - p.top + b.height / 2, w: b.width, h: b.height };
-      // 章節文字欄的右緣（相對於畫布左緣，px）：分類群、主題章的圖表從這裡往右排，不被文字面板蓋住
+      // 章節文字欄的右緣（相對於畫布左緣，px）：分類群、主題、地形章的圖從這裡往右排，不被文字面板蓋住
       const textKids = [...story.querySelectorAll<HTMLElement>(".s4 .chapter > *, .s7 .chapter > *")].map((k) => k.getBoundingClientRect()).filter((r) => r.width > 0);
-      const panels = [...story.querySelectorAll<HTMLElement>(".s4 .chapter, .s7 .chapter")].map((k) => k.getBoundingClientRect());
+      const panels = [...story.querySelectorAll<HTMLElement>(".s2 .chapter, .s4 .chapter, .s7 .chapter")].map((k) => k.getBoundingClientRect());
       // 平板的面板有底襯（整塊面板都會蓋住圖），電腦版只有文字本身
       const tablet = matchMedia("(max-width: 1100px)").matches;
       const rights = (tablet ? panels.filter((r) => r.width < stage.clientWidth * 0.8) : textKids).map((r) => r.right - st.left);
@@ -691,6 +703,8 @@ const pageBase = withBase("p/");
       const vh = innerHeight;
       target = steps.slice(1).reduce((sum, el) =>
         sum + Math.min(1, Math.max(0, (vh - el.getBoundingClientRect().top) / (vh * 0.9))), 0);
+      // 讀者離開首屏後，才開始在背景下載後段才用到的大檔（地形貼圖，見 chapters/terrain.ts）
+      if (target > 0.3) assets.scrolled = true;
     }
     // 終章面板實際停住的位置不一定貼齊畫面頂端：讀者捲到終章時，改用搜尋框相對於畫布的實際位置重新對準
     let finTimer = 0;

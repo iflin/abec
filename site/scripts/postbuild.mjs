@@ -120,6 +120,9 @@ writeFileSync(join(distPath, "_headers"), `/*
 /story-data.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+/story-titles.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /search-entities.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 

@@ -1,6 +1,6 @@
-// 第 4 章：研究什麼——粒子依分類群聚成星團（4a），再沿年代排開看組成的變化（4b）。
+// 第 3 章：研究什麼——粒子依分類群聚成星團（3a），再沿年代排開看組成的變化（3b）。
 // 分類群依題目、物種欄位中的物種名對照 TaiCOL 判斷，找不到時依題目與關鍵字推定（pipeline/abec/taxa.py）。標不出來的（跨類群、方法、教育、經營管理等）
-// 在故事裡稱為「其他」：4a 淡化成背景星塵，4b 當成一個類群疊在每根柱子最上面。
+// 在故事裡稱為「其他」：3a 淡化成背景星塵，3b 當成一個類群疊在每根柱子最上面。
 import type { Chapter, Ctx, LabelAnchor, Tip } from "../engine";
 import { chartGeometry, chartPointSize } from "./growth";
 import { TAXON_DARK } from "../../taxa";
@@ -11,8 +11,8 @@ const hex = (h: string): [number, number, number] => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 export const TAXON_COLORS: [number, number, number][] = TAXON_DARK.map(hex);  // 全站固定的分類群資料色（lib/taxa.ts）
-const NONE = hex("#4a6b60"); // 4a 背景星塵
-const OTHER = hex("#8FA39B"); // 4b「其他」
+const NONE = hex("#3a6b60"); // 3a 背景星塵
+const OTHER = hex("#8FA39B"); // 3b「其他」
 export const OTHER_HEX = "#8FA39B";
 export const OTHER_NAME = "其他";
 export const taxonColorHex = TAXON_DARK;
@@ -94,7 +94,7 @@ export const taxaClusters: Chapter = {
   },
 };
 
-/** 4b：與第 1 章相同的年份柱狀圖，但每根柱子依分類群分層、上色，看組成隨年代的變化。 */
+/** 3b：與第 1 章相同的年份柱狀圖，但每根柱子依分類群分層、上色，看組成隨年代的變化。 */
 export const taxaTime: Chapter = {
   id: "taxa-time",
   layout(ctx) {

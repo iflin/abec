@@ -1,4 +1,4 @@
-// 第 2 章：走遍臺灣——粒子依年份降落到 3D 臺灣地形上，每個舉辦過的縣市聚成一圈「年輪」：
+// 第 6 章：走遍臺灣——粒子依年份降落到 3D 臺灣地形上，每個舉辦過的縣市聚成一圈「年輪」：
 // 每舉辦一屆就多長一圈（由內而外、由早到晚），面積代表發表篇數。光圈依實際位置擺放，
 // 彼此重疊時稍微推開（Dorling 圖），臺北、臺中這些常辦的城市才不會疊成一團。
 // 橫向畫面把臺灣「打橫」：鏡頭從臺灣海峽上空往東看，北在左、南（墾丁）在右，整座島放得進畫面。
@@ -251,7 +251,8 @@ function pose(ctx: Ctx): CameraPose {
   }
   // 橫向：鏡頭在臺灣海峽上空往東看（畫面右方＝南方），左側留給文字，島嶼整個放進右側
   const th = tv * (ctx.W / ctx.H);
-  const textFrac = Math.min(0.42, 500 / ctx.W); // 左側文字欄約 500px
+  // 左側文字欄約 500px；平板的文字面板較寬時，依實際量到的右緣（Story.astro 的 assets.textRight）再讓開
+  const textFrac = Math.min(0.5, Math.max(Math.min(0.42, 500 / ctx.W), ((ctx.assets.textRight ?? 0) + 16) / ctx.W));
   const avail = 1 - textFrac - 0.03;
   const span = LENGTH + 4; // 南北長度＋兩端光圈
   const D = span / (2 * avail * th);
@@ -417,7 +418,9 @@ export const terrain: Chapter = {
         uLift: { value: 1 }, uSink: { value: 0 }, uFill: { value: 1 }, uSea: { value: 0 }, uLine: { value: 0 }, uLineCol: { value: vec("#5E9E7E") },
       },
     });
-    texUrl = `${a.base}story/terrain-tex.webp`; // 貼圖（約 570 KB）在第一章就先載入，進場時不會突然冒出來
+    // 貼圖（約 550 KB）不在首屏下載：讀者開始往下捲動後（Story.astro 設 assets.scrolled）才在背景載入，
+    // 地形章在故事後段，到這一章時早已載好；直接跳到地形章時，前一章就會開始載入
+    texUrl = `${a.base}story/terrain-tex.webp`;
     mesh = new Mesh(geo, material);
     mesh.matrixAutoUpdate = false; // 位置由 view() 決定（見 update）
     mesh.visible = false;
@@ -427,7 +430,7 @@ export const terrain: Chapter = {
 
   update(_presence, _time, ctx, rel) {
     if (!material || !mesh) return;
-    if (rel > -1.8 && !texRequested) {
+    if ((ctx.assets.scrolled || rel > -1.8) && !texRequested) {
       texRequested = true;
       new TextureLoader().load(texUrl, (tex) => {
         tex.flipY = true;

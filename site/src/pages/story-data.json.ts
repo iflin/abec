@@ -1,16 +1,12 @@
-// 首頁粒子故事用的精簡資料：每一篇發表一筆（年份、形式、分類群、id、題目），
+// 首頁粒子故事用的精簡資料：每一篇發表一筆（年份、形式、分類群、id；題目另存 story-titles.json，晚一點才載入），
 // 以及各分類群的摘要（篇數、最常研究的物種）。
-import { presentations } from "../lib/data";
+import { storyOrder, TYPE_CODE } from "../lib/story/order";
 import { TAXA, TAXA_ORDER, TOPICS, TOPIC_ORDER } from "../lib/taxa";
 import { network } from "../lib/people";
 import { topSpecies } from "../lib/species";
 
-const TYPE_CODE = { oral: 0, poster: 1, keynote: 2, unknown: 3 } as const;
-
 export function GET() {
-  const ps = [...presentations()].sort(
-    (a, b) => a.year - b.year || TYPE_CODE[a.type] - TYPE_CODE[b.type] || a.id.localeCompare(b.id),
-  );
+  const ps = storyOrder();
   const years = [...new Set(ps.map((p) => p.year))];
   const taxa = TAXA_ORDER.map((key) => {
     const list = ps.filter((p) => p.taxa_primary === key);
@@ -27,7 +23,6 @@ export function GET() {
     k: ps.map((p) => (p.topic ? TOPIC_ORDER.indexOf(p.topic) : -1)),
     topics: TOPIC_ORDER.map((t) => TOPICS[t]),
     id: ps.map((p) => p.id),
-    title: ps.map((p) => p.title),
     taxa,
     // 合作網路（第 3 章）：節點、連線，以及每篇發表所屬節點
     net: { nodes: net.nodes, edges: net.edges, r: net.r },
