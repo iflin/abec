@@ -1,0 +1,125 @@
+---
+// 合作的變化：從第一屆起每 5 年一段（periods()，見 data.ts），
+// 上：每段論文裡「單一機構／同類型的多個機構／跨類型合作」各占多少（100% 堆疊橫條）；
+// 下：跨類型組合中總篇數最多的幾種，各自占該段論文的比例（共用縱軸的小圖並排）。
+// 說明文字由資料算出，不寫死結論。
+import { periods } from "./data";
+
+interface Props { pairs?: number }
+const { pairs: NP = 6 } = Astro.props;
+
+const ps = periods();
+const pct = (a: number, b: number) => (b ? (a / b) * 100 : 0);
+const fmt = (v: number) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10).toString();
+const multi = (p: (typeof ps)[number]) => pct(p.sameType + p.crossType, p.n);
+
+// 跨類型組合：依全期總篇數取前幾名
+const totals = new Map<string, number>();
+for (const p of ps) for (const [k, v] of p.pairs) totals.set(k, (totals.get(k) ?? 0) + v);
+const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, NP).map(([k]) => k);
+const series = top.map((k) => ({ k, v: ps.map((p) => pct(p.pairs.get(k) ?? 0, p.n)), c: ps.map((p) => p.pairs.get(k) ?? 0) }));
+const yMax = Math.max(5, Math.ceil(Math.max(...series.flatMap((s) => s.v)) / 5) * 5);
+
+// 小圖的幾何
+const SW = 240, SH = 96, ML = 6, MR = 30, MT = 14, MB = 6;
+const sx = (i: number) => ML + (ps.length === 1 ? 0 : (i / (ps.length - 1)) * (SW - ML - MR));
+const sy = (v: number) => MT + (1 - v / yMax) * (SH - MT - MB);
+const r2 = (v: number) => Math.round(v * 10) / 10;
+
+// 一句話的重點：多機構比例的首尾變化，以及跨類型組合中占比增加最多的一種
+const first = ps[0], last = ps[ps.length - 1];
+const mA = multi(first), mB = multi(last);
+const moves = series.map((s) => ({ k: s.k, a: s.v[0], b: s.v[s.v.length - 1], d: s.v[s.v.length - 1] - s.v[0] }));
+const rise = [...moves].sort((a, b) => b.d - a.d)[0];
+const takeaway =
+  `有兩個以上機構的論文，${first.label} 占 ${fmt(mA)}%，${last.label} ${mB > mA ? "升到" : mB < mA ? "降到" : "仍是"} ${fmt(mB)}%` +
+  (rise && rise.d > 0 ? `；跨類型組合中占比增加最多的是「${rise.k}」，從 ${fmt(rise.a)}% 到 ${fmt(rise.b)}%。` : "。");
+const peak = ps.reduce((b, p) => (multi(p) > multi(b) ? p : b), ps[0]);
+---
+<div class="trend">
+  <p class="take"><strong>{takeaway}</strong>{peak !== last && peak !== first && <> 多機構比例最高的是 {peak.label}（{fmt(multi(peak))}%）。</>}</p>
+
+  <h3 class="sub">每一段時期的論文，有幾個機構參與</h3>
+  <div class="bars" role="list">
+    {ps.map((p) => (
+      <div class="row" role="listitem" aria-label={`${p.label}：共 ${p.n} 篇，單一機構 ${fmt(pct(p.single, p.n))}%、同類型的多個機構 ${fmt(pct(p.sameType, p.n))}%、跨類型合作 ${fmt(pct(p.crossType, p.n))}%`}>
+        <span class="yl mono">{p.label}</span>
+        <span class="bar" aria-hidden="true">
+          {([["s", p.single, "單一機構"], ["t", p.sameType, "同類型的多個機構"], ["x", p.crossType, "跨類型合作"]] as [string, number, string][]).map(([c, v, t]) => v > 0 && (
+            <span class={`seg ${c}`} style={`flex-basis:${r2(pct(v, p.n))}%`} data-tip={`${p.label}・${t}：${v} 篇，占 ${fmt(pct(v, p.n))}%`}>
+              {pct(v, p.n) >= 9 && <span class="pv">{fmt(pct(v, p.n))}%</span>}
+            </span>
+          ))}
+        </span>
+        <span class="n mono">{p.n.toLocaleString()} 篇</span>
+      </div>
+    ))}
+  </div>
+  <p class="legend muted">
+    <span><i class="sw s"></i>單一機構</span>
+    <span><i class="sw t"></i>同類型的多個機構（例如兩所大學）</span>
+    <span><i class="sw x"></i>跨類型合作（例如大學＋研究機構）</span>
+  </p>
+
+  <h3 class="sub">跨類型合作：哪些組合變多了</h3>
+  <p class="muted note">每張小圖是一種組合占該時期論文的比例，縱軸相同（0–{yMax}%），可以直接互相比較。</p>
+  <ul class="multi">
+    {series.map((s) => {
+      const line = s.v.map((v, i) => `${i ? "L" : "M"}${r2(sx(i))} ${r2(sy(v))}`).join("");
+      const area = `${line}L${r2(sx(s.v.length - 1))} ${r2(sy(0))}L${r2(sx(0))} ${r2(sy(0))}Z`;
+      return (
+        <li>
+          <h4>{s.k}</h4>
+          <svg viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label={`${s.k}：${ps.map((p, i) => `${p.label} ${fmt(s.v[i])}%`).join("、")}`}>
+            <line class="gl" x1={ML} x2={SW - MR} y1={sy(yMax)} y2={sy(yMax)} />
+            <line class="base" x1={ML} x2={SW - MR} y1={sy(0)} y2={sy(0)} />
+            <path class="ar" d={area} />
+            <path class="ln" d={line} />
+            {s.v.map((v, i) => (
+              <circle class="pt" cx={r2(sx(i))} cy={r2(sy(v))} r="3.2"><title>{`${s.k}，${ps[i].label}：${s.c[i]} 篇，占 ${fmt(v)}%`}</title></circle>
+            ))}
+            <text class="vl" x={r2(sx(s.v.length - 1) + 6)} y={r2(sy(s.v[s.v.length - 1]))} dy="0.35em">{fmt(s.v[s.v.length - 1])}%</text>
+          </svg>
+          <p class="ax mono"><span>{first.label}</span><span>{last.label}</span></p>
+        </li>
+      );
+    })}
+  </ul>
+  <p class="muted note">比例的分母是該時期有對應到機構的論文；一篇論文可能同時屬於好幾種組合。1990 年代的議程常只列報告人的單位，早期的合作比例可能偏低。</p>
+</div>
+
+<style>
+  .take { margin: 0 0 18px; line-height: 1.7; }
+  .take strong { color: var(--text); font-weight: 600; }
+  .sub { font-size: 1rem; margin: 18px 0 8px; }
+  .bars { display: grid; gap: 6px; }
+  .row { display: grid; grid-template-columns: 7.2em 1fr 5em; align-items: center; gap: 10px; font-size: .82rem; }
+  .yl { color: var(--text-2); white-space: nowrap; }
+  .n { color: var(--text-2); text-align: right; white-space: nowrap; font-size: .76rem; }
+  .bar { display: flex; height: 22px; border-radius: 3px; overflow: hidden; background: var(--line); }
+  .seg { display: flex; align-items: center; justify-content: center; min-width: 0; flex-grow: 0; flex-shrink: 0; cursor: default; }
+  .seg + .seg { box-shadow: inset 1px 0 0 var(--bg); }
+  .seg.s, .sw.s { background: color-mix(in oklab, var(--text-2) 30%, var(--bg)); }
+  .seg.t, .sw.t { background: color-mix(in oklab, var(--accent) 50%, var(--bg)); }
+  .seg.x, .sw.x { background: var(--accent); }
+  .pv { font-family: var(--mono); font-size: .72rem; color: var(--text); white-space: nowrap; overflow: hidden; }
+  .seg.x .pv { color: var(--bg); font-weight: 600; }
+  .bar > :global(.tip-on) { filter: brightness(1.2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .8rem; margin: 10px 0 0; }
+  .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .note { font-size: .8rem; margin: 4px 0 10px; }
+  .multi { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 18px; }
+  .multi h4 { margin: 0 0 2px; font-size: .86rem; font-weight: 600; }
+  .multi svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .gl { stroke: var(--line); stroke-dasharray: 2 3; }
+  .base { stroke: var(--line); }
+  .ar { fill: var(--accent); fill-opacity: .14; }
+  .ln { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  .pt { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+  .vl { font: 600 11px var(--mono); fill: var(--accent); }
+  .ax { display: flex; justify-content: space-between; margin: 2px 30px 0 0; font-size: .68rem; color: var(--text-2); }
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 6.6em 1fr 4.2em; gap: 6px; }
+    .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  }
+</style>

@@ -3,6 +3,9 @@
 import Base from "../../layouts/Base.astro";
 import { presentations, withBase } from "../../lib/data";
 import { institutions, INST_TYPES, INST_PAGE_MIN, instNetwork, shortName } from "../../lib/institutions";
+import ChordView from "../../components/collab-inst/ChordView.astro";
+import MatrixView from "../../components/collab-inst/MatrixView.astro";
+import TrendView from "../../components/collab-inst/TrendView.astro";
 
 const all = institutions();
 const ps = presentations();
@@ -61,7 +64,17 @@ for (const d of [...net.nodes].sort((a, b) => b.count - a.count)) {
   placed.push(ok.box as [number, number, number, number]);
   labelPos.set(d.id, ok);
 }
-const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政府機關: "g", 博物館與動物園: "m", 民間團體: "ng", 企業: "c", 中小學: "s", 其他: "o" };
+// 配色跟全站主視覺一致，只用三種顏色：大學＝螢光綠、研究機構與政府機關＝琥珀、其他（博物館、民間團體、企業⋯）＝淡綠灰
+const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政府機關: "r", 博物館與動物園: "o", 民間團體: "o", 企業: "o", 中小學: "o", 其他: "o" };
+const LEGEND: [string, string][] = [["u", "大學"], ["r", "研究機構、政府機關"], ["o", "博物館、民間團體與其他"]];
+// 合作圖的檢視方式（分頁）；網址以 ?view= 記住選擇，預設是網路圖
+const VIEWS = [
+  { id: "network", label: "網路圖" },
+  { id: "chord", label: "弦圖" },
+  { id: "matrix", label: "合作矩陣" },
+  { id: "trend", label: "合作的變化" },
+];
+const CHORD_N = 20, MATRIX_N = 30;
 ---
 <Base title="研究單位" description="臺灣動物行為暨生態研討會歷屆發表的研究單位：大學、研究機構、政府機關、博物館、民間團體，以及機構之間的合作網路。">
   <div class="wrap">
@@ -73,24 +86,59 @@ const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政
 
     <section aria-labelledby="h-net">
       <h2 id="h-net" class="hand">誰和誰一起做研究</h2>
-      <p class="muted measure">發表最多的 {net.nodes.length} 個機構。圓圈大小代表發表篇數，線越粗代表共同發表越多（4 篇以上才畫線）。</p>
-      <figure class="net">
-        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="機構合作網路">
-          {net.edges.map(([i, j, w]) => (
-            <line class="e" x1={at.get(net.nodes[i])!.x} y1={at.get(net.nodes[i])!.y} x2={at.get(net.nodes[j])!.x} y2={at.get(net.nodes[j])!.y}
-              stroke-width={0.6 + (w / wMax) * 6} opacity={0.25 + (w / wMax) * 0.5}><title>{`${net.nodes[i].name} × ${net.nodes[j].name}：${w} 篇`}</title></line>
-          ))}
-          {net.nodes.map((d) => (
-            <a href={withBase(`institutions/${d.id}/`)} aria-label={`${labelPos.get(d.id)?.text ?? shortName(d.name)}：${d.name}，${d.count} 篇`}>
-              <circle class={`nd ${TYPE_CLASS[d.type] ?? "o"}`} cx={at.get(d)!.x} cy={at.get(d)!.y} r={rN(d.count)}><title>{`${d.name}（${d.type}）：${d.count} 篇`}</title></circle>
-              {labelPos.has(d.id) && <text class:list={["lb", { in: labelPos.get(d.id)!.inside }]} x={labelPos.get(d.id)!.x} y={labelPos.get(d.id)!.y} text-anchor={labelPos.get(d.id)!.anchor}>{labelPos.get(d.id)!.text ?? shortName(d.name)}</text>}
-            </a>
-          ))}
-        </svg>
-        <figcaption class="legend muted">
-          {Object.entries(TYPE_CLASS).filter(([t]) => net.nodes.some((d) => d.type === t)).map(([t, c]) => <span><i class={`dot ${c}`}></i>{t}</span>)}
-        </figcaption>
-      </figure>
+      <p class="muted measure">同一篇發表出現兩個機構，就算兩者共同發表一次。下面幾種圖從不同角度看機構之間的合作。</p>
+      <div class="vtabs" role="tablist" aria-label="合作圖的檢視方式" hidden>
+        {VIEWS.map((v, i) => (
+          <button type="button" role="tab" id={`vt-${v.id}`} aria-controls={`vp-${v.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} data-view={v.id}>{v.label}</button>
+        ))}
+      </div>
+
+      <div class="vp" role="tabpanel" id="vp-network" aria-labelledby="vt-network">
+        <p class="muted measure read">發表最多的 {net.nodes.length} 個機構。圓圈大小代表發表篇數，線越粗代表共同發表越多（4 篇以上才畫線）。</p>
+        <figure class="net">
+          <div class="stage">
+          <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="機構合作網路">
+            {net.edges.map(([i, j, w]) => (
+              <line class="e" data-a={i} data-b={j} x1={at.get(net.nodes[i])!.x} y1={at.get(net.nodes[i])!.y} x2={at.get(net.nodes[j])!.x} y2={at.get(net.nodes[j])!.y}
+                style={`--w:${Math.round((0.6 + (w / wMax) * 6) * 100) / 100}`} opacity={0.25 + (w / wMax) * 0.5}><title>{`${net.nodes[i].name} × ${net.nodes[j].name}：${w} 篇`}</title></line>
+            ))}
+            {net.nodes.map((d, i) => (
+              <a href={withBase(`institutions/${d.id}/`)} data-i={i} aria-label={`${labelPos.get(d.id)?.text ?? shortName(d.name)}：${d.name}，${d.count} 篇`}>
+                <circle class={`nd ${TYPE_CLASS[d.type] ?? "o"}`} cx={at.get(d)!.x} cy={at.get(d)!.y} r={rN(d.count)}><title>{`${d.name}（${d.type}）：${d.count} 篇`}</title></circle>
+                {labelPos.has(d.id) && <text class:list={["lb", { in: labelPos.get(d.id)!.inside }]} x={labelPos.get(d.id)!.x} y={labelPos.get(d.id)!.y} text-anchor={labelPos.get(d.id)!.anchor}>{labelPos.get(d.id)!.text ?? shortName(d.name)}</text>}
+              </a>
+            ))}
+          </svg>
+          <div class="zoom" hidden>
+            <button id="net-in" type="button" aria-label="放大">＋</button>
+            <button id="net-out" type="button" aria-label="縮小">－</button>
+            <button id="net-fit" type="button" aria-label="回到全圖">⤢</button>
+          </div>
+          <button id="net-reset" class="reset" type="button" hidden>↺ 重設佈局</button>
+          <p id="net-wheel" class="wheel-hint" hidden>按住 Ctrl 或 ⌘ 再捲動，可以縮放網路圖</p>
+          </div>
+          <figcaption class="legend muted">
+            {LEGEND.filter(([c]) => net.nodes.some((d) => (TYPE_CLASS[d.type] ?? "o") === c)).map(([c, t]) => <span><i class={`dot ${c}`}></i>{t}</span>)}
+            <span>・圓越大發表越多，線越粗合作越多</span>
+            <span class="hint">點圓圈進入機構頁面；拖曳圓圈（手機請長按再拖）可以移開它，合作的機構會跟著動，放開後固定在原地，雙擊固定的圓圈可放回原位。<span class="js-only" hidden>用左下角的 ＋／－、按住 Ctrl 或 ⌘ 捲動滾輪，或在手機上用兩指縮放；放大後拖曳空白處可以移動畫面，⤢ 回到全圖。</span></span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="vp" role="tabpanel" id="vp-chord" aria-labelledby="vt-chord" hidden>
+        <p class="muted measure read">發表最多的 {CHORD_N} 個機構（不含國外機構）圍成一圈，依類型分段。弧越長，與圖中其他機構合作越多；兩個機構之間的帶子越寬，共同發表越多。滑過機構只看它的合作，點弧進入機構頁面。</p>
+        <figure class="vfig"><ChordView n={CHORD_N} /></figure>
+      </div>
+
+      <div class="vp" role="tabpanel" id="vp-matrix" aria-labelledby="vt-matrix" hidden>
+        <p class="muted measure read">發表最多的 {MATRIX_N} 個機構，每一格是兩個機構的共同發表篇數，顏色越深越多（對數刻度，少量合作也看得到）。常一起發表的機構排在相鄰位置，對角線附近的深色方塊就是合作圈。點名稱進入機構頁面。</p>
+        <figure class="vfig"><MatrixView n={MATRIX_N} /></figure>
+      </div>
+
+      <div class="vp" role="tabpanel" id="vp-trend" aria-labelledby="vt-trend" tabindex="0" hidden>
+        <p class="muted measure read">從第一屆起每 5 年一段：上方看論文有幾個機構參與，下方看哪些類型的機構一起發表、各占多少。滑過色塊或圓點可看篇數。</p>
+        <figure class="vfig"><TrendView /></figure>
+      </div>
     </section>
 
     {groups.map((g) => (
@@ -122,26 +170,412 @@ const TYPE_CLASS: Record<string, string> = { 大學: "u", 研究機構: "r", 政
   </div>
 </Base>
 
+<script>
+  // 機構網路的節點拖曳：拖曳圓圈移動機構，與它合作的機構以輕量彈簧跟著動（見 lib/node-drag.ts），放開後固定；
+  // 雙擊固定的圓圈放回原位，「重設佈局」全部放回。一般點擊、鍵盤操作照常跟隨連結。
+  // 縮放（手感比照合作關係圖 lib/explorer.ts）：＋／－／⤢ 以畫面中心縮放，約 300 ms、ease-out cubic、倍率以對數內插；
+  // Ctrl／⌘＋滾輪以指標為中心縮放（一般滾輪照常捲動頁面）、手機兩指縮放；放大後拖曳空白處平移（沒放大時背景不攔截，手機照常捲動）。
+  // 縮放是改 SVG 的 viewBox；拖曳節點以 getScreenCTM() 換算座標，任何倍率下圓圈都落在指標下。
+  import { NodeDrag, type Pt } from "../../lib/node-drag";
+
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const svg = document.querySelector<SVGSVGElement>(".net svg");
+  const resetBtn = document.getElementById("net-reset") as HTMLButtonElement | null;
+  if (svg && resetBtn) initNet(svg, resetBtn);
+  initTabs();
+
+  function initNet(svg: SVGSVGElement, resetBtn: HTMLButtonElement) {
+    const SVGNS = "http://www.w3.org/2000/svg";
+    // 原始畫布大小（縮放會改 viewBox，所以先記下來；節點的活動範圍以原始畫布為準）
+    const W0 = svg.viewBox.baseVal.width, H0 = svg.viewBox.baseVal.height;
+    const links = [...svg.querySelectorAll<SVGAElement>("a[data-i]")];
+    const n = links.length;
+    const pts: Pt[] = new Array(n), rs: number[] = new Array(n), circles: SVGCircleElement[] = new Array(n);
+    const labels: ({ el: SVGTextElement; dx: number; dy: number } | null)[] = new Array(n).fill(null);
+    const nb: number[][] = Array.from({ length: n }, () => []);
+    const ends: { el: SVGLineElement; k: 1 | 2 }[][] = Array.from({ length: n }, () => []);
+    for (const a of links) {
+      const i = +a.dataset.i!;
+      const c = a.querySelector("circle")!, t = a.querySelector("text");
+      const x = +c.getAttribute("cx")!, y = +c.getAttribute("cy")!;
+      pts[i] = { x, y, x0: x, y0: y };
+      rs[i] = +c.getAttribute("r")!;
+      circles[i] = c;
+      if (t) labels[i] = { el: t, dx: +t.getAttribute("x")! - x, dy: +t.getAttribute("y")! - y };
+    }
+    for (const l of svg.querySelectorAll<SVGLineElement>("line[data-a]")) {
+      const a = +l.dataset.a!, b = +l.dataset.b!;
+      nb[a].push(b); nb[b].push(a);
+      ends[a].push({ el: l, k: 1 }); ends[b].push({ el: l, k: 2 });
+    }
+    // 固定標記畫在最上層的獨立圖層（不放進連結裡，才不會吃到滑過連結的樣式）
+    const pinLayer = document.createElementNS(SVGNS, "g");
+    pinLayer.setAttribute("class", "pins");
+    pinLayer.setAttribute("aria-hidden", "true");
+    svg.append(pinLayer);
+    const pins = new Map<number, SVGGElement>();
+
+    const nd = new NodeDrag(pts, nb, (anyMoved) => { resetBtn.hidden = !anyMoved; }, (p, i) => {
+      p.x = Math.min(W0 - rs[i] - 2, Math.max(rs[i] + 2, p.x));
+      p.y = Math.min(H0 - rs[i] - 2, Math.max(rs[i] + 2, p.y));
+    });
+
+    // 只更新座標有變動的圓圈、標籤與連線端點
+    const render = () => {
+      for (const i of nd.changed) {
+        const p = pts[i], x = String(p.x), y = String(p.y);
+        circles[i].setAttribute("cx", x); circles[i].setAttribute("cy", y);
+        const lb = labels[i];
+        if (lb) { lb.el.setAttribute("x", String(p.x + lb.dx)); lb.el.setAttribute("y", String(p.y + lb.dy)); }
+        for (const e of ends[i]) { e.el.setAttribute(`x${e.k}`, x); e.el.setAttribute(`y${e.k}`, y); }
+      }
+      nd.changed.clear();
+      // 固定標記（拖曳中的也顯示）
+      const want = new Set(nd.pinned);
+      if (nd.dragging >= 0) want.add(nd.dragging);
+      for (const [i, g] of pins) if (!want.has(i)) { g.remove(); pins.delete(i); }
+      for (const i of want) {
+        let g = pins.get(i);
+        if (!g) {
+          g = document.createElementNS(SVGNS, "g");
+          const R = rs[i] + 3.5;
+          const ring = document.createElementNS(SVGNS, "circle");
+          ring.setAttribute("class", "ring"); ring.setAttribute("r", String(R));
+          const dot = document.createElementNS(SVGNS, "circle");
+          dot.setAttribute("class", "dot"); dot.setAttribute("r", "2.6");
+          dot.setAttribute("cx", String(R * 0.71)); dot.setAttribute("cy", String(-R * 0.71));
+          g.append(ring, dot);
+          pinLayer.append(g);
+          pins.set(i, g);
+        }
+        g.setAttribute("transform", `translate(${pts[i].x} ${pts[i].y})`);
+      }
+    };
+    let raf = 0;
+    const frame = (now: number) => {
+      raf = 0;
+      nd.step(now, 0.03);
+      render();
+      if (nd.busy) kick();
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+    const toSvg = (e: { clientX: number; clientY: number }) => {
+      const m = svg.getScreenCTM();
+      if (!m) return { x: 0, y: 0 };
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      return { x: p.x, y: p.y };
+    };
+
+    // ---- 縮放與平移 ----
+    const Z_MAX = 6;
+    const zoomed = () => view.s > 1.001;
+    const clampS = (s: number) => Math.min(Z_MAX, Math.max(1, s));
+    const view = { s: 1, cx: W0 / 2, cy: H0 / 2 };
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    const applyView = () => {
+      const v = view;
+      v.s = clampS(v.s);
+      const w = W0 / v.s, h = H0 / v.s;
+      // 視窗不超出原本的畫布：整張圖不會被拖到看不見
+      v.cx = Math.min(W0 - w / 2, Math.max(w / 2, v.cx));
+      v.cy = Math.min(H0 - h / 2, Math.max(h / 2, v.cy));
+      svg.setAttribute("viewBox", `${r2(v.cx - w / 2)} ${r2(v.cy - h / 2)} ${r2(w)} ${r2(h)}`);
+      // 線寬與外側標籤隨倍率的平方根縮小：放大 6 倍時字約大 2.4 倍，不會大到擠滿畫面
+      svg.style.setProperty("--k", String(Math.round((1 / Math.sqrt(v.s)) * 1000) / 1000));
+      svg.classList.toggle("zoomed", zoomed());
+    };
+    let anim: { s0: number; cx0: number; cy0: number; s1: number; cx1: number; cy1: number; t0: number } | null = null;
+    let zraf = 0;
+    const zframe = (now: number) => {
+      zraf = 0;
+      const a = anim;
+      if (!a) return;
+      const t = Math.min(1, (now - a.t0) / 300), e = 1 - (1 - t) ** 3;
+      view.s = Math.exp(Math.log(a.s0) + (Math.log(a.s1) - Math.log(a.s0)) * e);
+      view.cx = a.cx0 + (a.cx1 - a.cx0) * e;
+      view.cy = a.cy0 + (a.cy1 - a.cy0) * e;
+      applyView();
+      if (t >= 1) anim = null; else zraf = requestAnimationFrame(zframe);
+    };
+    const zoomTo = (s: number, cx: number, cy: number) => {
+      s = clampS(s);
+      if (reduceMotion.matches) { anim = null; Object.assign(view, { s, cx, cy }); applyView(); return; }
+      anim = { s0: view.s, cx0: view.cx, cy0: view.cy, s1: s, cx1: cx, cy1: cy, t0: performance.now() };
+      if (!zraf) zraf = requestAnimationFrame(zframe);
+    };
+    // 連按時從上一次的目標接著算
+    const zoomBy = (k: number) => {
+      const t = anim ? { s: anim.s1, cx: anim.cx1, cy: anim.cy1 } : view;
+      zoomTo(t.s * k, t.cx, t.cy);
+    };
+    /** 以螢幕上的一點為中心縮放到 ns 倍（那一點下的圖維持不動） */
+    const zoomAt = (x: number, y: number, ns: number) => {
+      ns = clampS(ns);
+      const p = toSvg({ clientX: x, clientY: y });
+      view.cx = p.x + (view.cx - p.x) * (view.s / ns);
+      view.cy = p.y + (view.cy - p.y) * (view.s / ns);
+      view.s = ns;
+      applyView();
+    };
+    const stage = svg.parentElement!;
+    stage.querySelector<HTMLElement>(".zoom")!.hidden = false;
+    document.querySelectorAll<HTMLElement>(".net .js-only").forEach((el) => { el.hidden = false; });
+    document.getElementById("net-in")!.addEventListener("click", () => zoomBy(1.5));
+    document.getElementById("net-out")!.addEventListener("click", () => zoomBy(1 / 1.5));
+    document.getElementById("net-fit")!.addEventListener("click", () => zoomTo(1, W0 / 2, H0 / 2));
+    // 滾輪：一般捲動留給頁面；按住 Ctrl／⌘（觸控板兩指縮放也會帶 ctrlKey）才縮放
+    const wheelHint = document.getElementById("net-wheel");
+    let hintTimer = 0;
+    svg.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) {
+        // 已放大時才提示（沒放大時只是路過捲動頁面，不打擾）
+        if (zoomed() && wheelHint) {
+          wheelHint.hidden = false;
+          clearTimeout(hintTimer); hintTimer = window.setTimeout(() => { wheelHint.hidden = true; }, 1400);
+        }
+        return;
+      }
+      e.preventDefault();
+      if (wheelHint) wheelHint.hidden = true;
+      anim = null;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      zoomAt(e.clientX, e.clientY, view.s * Math.exp(-dy * 0.0015));
+    }, { passive: false });
+
+    let drag: { id: number; i: number; x: number; y: number; dx: number; dy: number; active: boolean; moved: boolean; touch: boolean } | null = null;
+    let pan: { id: number; x: number; y: number; cx: number; cy: number; k: number; moved: boolean } | null = null;
+    let pinch: { d: number; s: number; p: { x: number; y: number } } | null = null;
+    const touches = new Map<number, { x: number; y: number }>();
+    let longPress = 0;
+    let suppressUntil = 0; // 拖曳或平移後緊接著的 click 不跟隨連結
+    let pending: { i: number; t: number } | null = null; // 固定圓圈的單擊：等等看是不是雙擊
+
+    const startPan = (id: number, x: number, y: number, moved = false) => {
+      anim = null;
+      // 螢幕像素 → 世界座標的比例（平移中倍率不變）
+      const k = svg.getScreenCTM()?.a || 1;
+      pan = { id, x, y, cx: view.cx, cy: view.cy, k, moved };
+      try { svg.setPointerCapture(id); } catch { /* 指標已經放開 */ }
+      svg.classList.add("panning");
+    };
+    const start = () => {
+      if (!drag) return;
+      drag.active = true;
+      try { svg.setPointerCapture(drag.id); } catch { /* 指標已經放開 */ }
+      svg.classList.add("dragging");
+      nd.grab(drag.i);
+      kick();
+    };
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        // 第二指放下（且沒有正在拖曳圓圈）：取消還沒開始的拖曳或平移，改成兩指縮放
+        if (touches.size === 2 && !drag?.active) {
+          clearTimeout(longPress);
+          drag = null; pan = null; anim = null;
+          svg.classList.remove("panning");
+          const [a, b] = [...touches.values()];
+          pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: view.s, p: toSvg({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) };
+          for (const id of touches.keys()) { try { svg.setPointerCapture(id); } catch { /* 指標已經放開 */ } }
+          return;
+        }
+        if (pinch || touches.size > 2) return;
+      }
+      if (drag || pan || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const a = (e.target as Element).closest<SVGAElement>("a[data-i]");
+      if (!a) {
+        // 背景：放大後拖曳可平移；沒放大時不做任何事（手機上照常捲動頁面）
+        if (zoomed()) { startPan(e.pointerId, e.clientX, e.clientY); if (e.pointerType === "mouse") e.preventDefault(); }
+        return;
+      }
+      const i = +a.dataset.i!, p = toSvg(e), touch = e.pointerType === "touch";
+      drag = { id: e.pointerId, i, x: e.clientX, y: e.clientY, dx: pts[i].x - p.x, dy: pts[i].y - p.y, active: false, moved: false, touch };
+      // 觸控：長按約 300 ms（期間沒有移動）才開始拖曳，其餘照舊（捲動頁面、點一下跟隨連結）
+      if (touch) longPress = window.setTimeout(() => { if (drag && drag.id === e.pointerId) start(); }, 300);
+      else e.preventDefault(); // 滑鼠：避免瀏覽器開始原生的連結拖放
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) {
+        if (touches.size < 2) return;
+        const [a, b] = [...touches.values()];
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        // 先以畫面中心縮放到新倍率，再平移，讓一開始兩指中點下的那一點維持在目前的兩指中點下
+        view.s = clampS(pinch.s * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+        applyView();
+        const q = toSvg({ clientX: mx, clientY: my });
+        view.cx += pinch.p.x - q.x; view.cy += pinch.p.y - q.y;
+        applyView();
+        return;
+      }
+      if (pan) {
+        if (e.pointerId !== pan.id) return;
+        const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
+        view.cx = pan.cx - dx / pan.k; view.cy = pan.cy - dy / pan.k;
+        applyView();
+        return;
+      }
+      if (!drag || e.pointerId !== drag.id) return;
+      const dist = Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+      if (!drag.active) {
+        // 觸控在長按完成前就移動：沒放大時交還給瀏覽器（捲動頁面）；放大時改成平移
+        if (drag.touch) {
+          if (dist > 10) {
+            clearTimeout(longPress);
+            const d = drag;
+            drag = null;
+            if (zoomed()) startPan(d.id, d.x, d.y, true);
+          }
+          return;
+        }
+        if (dist <= 3) return;
+        start();
+      }
+      if (dist > 3) drag.moved = true;
+      const p = toSvg(e);
+      nd.moveTo(drag.i, p.x + drag.dx, p.y + drag.dy);
+      kick();
+    });
+    const up = (e: PointerEvent) => {
+      touches.delete(e.pointerId);
+      if (pinch) {
+        if (touches.size < 2) { pinch = null; suppressUntil = performance.now() + 500; }
+        return;
+      }
+      if (pan && e.pointerId === pan.id) {
+        if (pan.moved) suppressUntil = performance.now() + 500;
+        pan = null;
+        svg.classList.remove("panning");
+        return;
+      }
+      if (!drag || e.pointerId !== drag.id) return;
+      clearTimeout(longPress);
+      const d = drag;
+      drag = null;
+      if (!d.active) return; // 一般點擊：照常跟隨連結
+      nd.release(d.moved);
+      svg.classList.remove("dragging");
+      suppressUntil = performance.now() + 500;
+      kick();
+    };
+    svg.addEventListener("pointerup", up);
+    svg.addEventListener("pointercancel", up);
+    svg.addEventListener("dragstart", (e) => e.preventDefault());
+    svg.addEventListener("contextmenu", (e) => { if (drag) e.preventDefault(); });
+    // 觸控拖曳、平移、兩指縮放中不讓頁面跟著捲動或縮放
+    svg.addEventListener("touchmove", (e) => { if (drag?.active || pan || pinch) e.preventDefault(); }, { passive: false });
+    svg.addEventListener("click", (e) => {
+      if (performance.now() < suppressUntil) { suppressUntil = 0; e.preventDefault(); e.stopPropagation(); return; }
+      const a = (e.target as Element).closest<SVGAElement>("a[data-i]");
+      if (!a) return;
+      const i = +a.dataset.i!;
+      // 只有固定的圓圈要分辨單擊／雙擊；鍵盤（detail 為 0）與按著修飾鍵的點擊照常
+      if (!nd.pinned.has(i) || e.detail === 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (pending && pending.i === i) { clearTimeout(pending.t); pending = null; nd.unpin(i); kick(); return; }
+      if (pending) clearTimeout(pending.t);
+      const href = a.getAttribute("href")!;
+      pending = { i, t: window.setTimeout(() => { pending = null; location.href = href; }, 320) };
+    }, true);
+    resetBtn.addEventListener("click", () => { nd.reset(); kick(); });
+  }
+
+  // 合作圖的分頁：方向鍵、Home／End 切換（自動啟用），選擇記在網址的 ?view=（預設的網路圖不寫）
+  function initTabs() {
+    const bar = document.querySelector<HTMLElement>(".vtabs");
+    if (!bar) return;
+    const tabs = [...bar.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const select = (t: HTMLButtonElement, focus = false, write = true) => {
+      for (const x of tabs) {
+        const on = x === t;
+        x.setAttribute("aria-selected", String(on));
+        x.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(x.getAttribute("aria-controls")!);
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) t.focus();
+      if (write) {
+        const u = new URL(location.href);
+        if (t === tabs[0]) u.searchParams.delete("view"); else u.searchParams.set("view", t.dataset.view!);
+        history.replaceState(history.state, "", u);
+      }
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(t));
+      t.addEventListener("keydown", (e) => {
+        const last = tabs.length - 1;
+        const j = e.key === "ArrowRight" ? (i === last ? 0 : i + 1) : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1)
+          : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
+        if (j < 0) return;
+        e.preventDefault();
+        select(tabs[j], true);
+      });
+    });
+    const want = new URLSearchParams(location.search).get("view");
+    const init = tabs.find((t) => t.dataset.view === want);
+    if (init) select(init, false, false);
+    bar.hidden = false;
+  }
+</script>
+
 <style>
   .head { padding: 40px 0 16px; }
+  /* 合作圖的分頁（沒有 JavaScript 時整列隱藏，只顯示網路圖） */
+  .vtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 4px; }
+  .vtabs button { font: inherit; font-size: .88rem; min-height: 36px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 99px;
+    background: none; color: var(--text-2); cursor: pointer; }
+  .vtabs button:hover { color: var(--text); border-color: var(--text-2); }
+  .vtabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+  .vtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vp:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .read { font-size: .9rem; margin: 10px 0 0; }
+  .vfig { margin: 14px 0 8px; }
   .net { margin: 12px 0 8px; }
-  .net svg { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
-  .e { stroke: var(--text-2); }
-  .nd { stroke: var(--surface); stroke-width: 1.5; }
+  .stage { position: relative; }
+  /* 夜間森林：深色底、中央一層淡螢光；合作線是淡綠細線、節點是發光的圓點（與合作關係圖、首頁粒子故事同一套語彙） */
+  .net svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px;
+    background: radial-gradient(ellipse at 50% 45%, color-mix(in oklab, var(--accent) 7%, var(--bg)), var(--bg) 70%); }
+  /* --k＝1/√縮放倍率（程式設定）：放大時線寬、外側標籤跟著縮一些，不會粗到、大到擠滿畫面 */
+  .e { stroke: var(--accent); mix-blend-mode: screen; stroke-width: calc(var(--w, 1) * var(--k, 1) * 1px); }
+  :global([data-theme="light"]) .e { stroke: var(--text-2); mix-blend-mode: normal; }
+  .nd { stroke: var(--bg); stroke-width: calc(1.5px * var(--k, 1)); transition: filter .15s; }
   .u, .dot.u { fill: var(--accent); background: var(--accent); }
   .r, .dot.r { fill: var(--label); background: var(--label); }
-  /* 單位類型色：夜間森林（預設）為提亮色，破曉沿用原色 */
-  .head, .net, .legend { --ig: #62a8ee; --im: #f2c14e; --ing: #b892f5; --ic: #8fa39a; --io: #6f857b; }
-  :global([data-theme="light"]) :is(.head, .net, .legend) { --ig: #4d7a96; --im: #b08a2e; --ing: #7b5ea7; --ic: #8a8a8a; --io: #a9a9a9; }
-  .g, .dot.g { fill: var(--ig); background: var(--ig); }
-  .m, .dot.m { fill: var(--im); background: var(--im); }
-  .ng, .dot.ng { fill: var(--ing); background: var(--ing); }
-  .c, .dot.c { fill: var(--ic); background: var(--ic); }
-  .s, .dot.s, .o, .dot.o { fill: var(--io); background: var(--io); }
-  .net a:hover circle, .net a:focus circle { stroke: var(--text); stroke-width: 2.5; }
+  .o, .dot.o { fill: var(--text-2); background: var(--text-2); }
+  :global(:root:not([data-theme="light"])) .nd { filter: drop-shadow(0 0 4px color-mix(in oklab, var(--accent) 40%, transparent)); }
+  :global(:root:not([data-theme="light"])) .nd.r { filter: drop-shadow(0 0 4px color-mix(in oklab, var(--label) 40%, transparent)); }
+  .net a:hover circle, .net a:focus circle { stroke: var(--text); stroke-width: calc(2.5px * var(--k, 1)); filter: drop-shadow(0 0 8px var(--accent)); }
   .lb.in { fill: var(--bg); stroke: none; font-size: 10.5px; font-weight: 600; }
   :global([data-theme="light"]) .lb.in { fill: #fff; }
-  .lb { font: 11px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+  /* 拖曳：圓圈上是「抓」，拖曳中是「抓住」；長按拖曳時不跳出連結選單、不選取文字 */
+  .net svg { -webkit-user-select: none; user-select: none; touch-action: pan-x pan-y; }
+  /* 放大後：拖曳空白處平移（手機上單指也用來平移，不再捲動頁面；按 ⤢ 回到全圖即恢復） */
+  .net svg.zoomed { touch-action: none; cursor: move; }
+  .net svg.panning, .net svg.panning * { cursor: grabbing !important; }
+  .net svg a { -webkit-touch-callout: none; touch-action: manipulation; }
+  .net svg a circle { cursor: grab; }
+  .net svg.dragging, .net svg.dragging * { cursor: grabbing !important; }
+  /* 固定的圓圈：琥珀色虛線環＋右上角小圖釘點（由下方程式產生） */
+  .net :global(.pins) { pointer-events: none; }
+  .net :global(.pins .ring) { fill: none; stroke: var(--label); stroke-width: calc(1.2px * var(--k, 1)); stroke-dasharray: 2.5 2; }
+  .net :global(.pins .dot) { fill: var(--label); stroke: var(--bg); stroke-width: 1.5; }
+  .reset { position: absolute; top: 10px; right: 10px; height: 32px; padding: 0 12px; border: 1px solid var(--label); border-radius: 4px;
+    background: var(--bg); color: var(--label); font: inherit; font-size: .82rem; cursor: pointer; }
+  .reset:hover { background: color-mix(in oklab, var(--label) 12%, var(--bg)); }
+  .zoom { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }
+  .zoom button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font-size: 1rem; cursor: pointer; }
+  .zoom button:hover { border-color: var(--label); }
+  .zoom button:focus-visible, .reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wheel-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; border-radius: 6px;
+    background: color-mix(in oklab, var(--text) 82%, transparent); color: var(--bg); font-size: .9rem; pointer-events: none; }
+  @media (max-width: 640px) {
+    .zoom button { width: 40px; height: 40px; }
+    .reset { height: 40px; }
+  }
+  .hint { flex-basis: 100%; }
+  .lb { font-family: var(--sans); font-size: calc(11px * var(--k, 1)); fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: calc(3px * var(--k, 1)); pointer-events: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; margin-top: 8px; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
   .grp { margin-top: 36px; }

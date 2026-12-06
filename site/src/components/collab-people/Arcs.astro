@@ -1,0 +1,54 @@
+---
+// 世代弧線圖：發表最多的 60 位研究者依第一次參加的年份排在橫軸上，弧線連起共同發表 2 篇以上的兩人。
+// 弧線顏色是兩人第一次參加年份的差距：相差 10 年以上多半是師生或跨世代的合作。定義見 lib/collab-people.ts 的 arcView。
+// 不寫 <style>（樣式在 views.css），理由同 Matrix.astro。
+import { withBase } from "../../lib/data";
+import { arcView, vname, pct, yearSpan } from "../../lib/collab-people";
+
+const v = arcView(60, 2);
+const STEP = 16, GAP = 12, M = 18, FS = 11, HA = 230;
+// 橫軸：依第一次參加年份排序、等距排列；換一個年份時多留一點空隙，年份底下畫括號標示
+const xs: number[] = [];
+let x = M;
+v.people.forEach((p, i) => { if (i > 0 && p.first !== v.people[i - 1].first) x += GAP; xs.push(x); x += STEP; });
+const Wd = x - STEP + M;
+const Y = HA + 14;
+const r = (c: number) => +(1.8 + Math.sqrt(c) * 0.38).toFixed(1);
+const labels = v.people.map((p, i) => vname(p.name, xs[i], Y + 12, FS));
+const AY = Y + 12 + Math.ceil(Math.max(...labels.map((l) => l.h))) + 10;
+const Ht = AY + 22;
+const maxRx = Math.max(1, ...v.arcs.map((a) => (xs[a.b] - xs[a.a]) / 2));
+const k = Math.min(1, (HA - 4) / maxRx);
+const sw = (n: number) => +(0.7 + 3.8 * Math.log1p(n) / Math.log1p(v.max)).toFixed(1);
+const years: { y: number; a: number; b: number }[] = [];
+v.people.forEach((p, i) => { const g = years[years.length - 1]; if (g && g.y === p.first) g.b = xs[i]; else years.push({ y: p.first, a: xs[i], b: xs[i] }); });
+const deg = v.people.map((_, i) => v.arcs.filter((a) => a.a === i || a.b === i).length);
+const CLS = ["同世代（相差 0–4 年）", "相差 5–9 年", "跨世代（相差 10 年以上）"];
+const byCls = [0, 1, 2].map((c) => v.arcs.filter((a) => a.cls === c).length);
+const sc = v.strongestCross;
+---
+<div class="cp-head">
+  <h2 class="cp-title">世代弧線圖</h2>
+  <p class="cp-how"><b>怎麼讀</b>發表最多的 {v.people.length} 位研究者，依第一次參加研討會的年份由左（早）到右（晚）排列；兩人共同發表 {v.minPair} 篇以上就畫一條弧線，越粗合作越多。弧線顏色越暖，兩人第一次參加的年份相差越多（常見於師生或跨世代的合作）。滑過姓名只看他的合作，點姓名到研究者頁。</p>
+  <p class="cp-take"><b>從圖中看到</b>{v.arcs.length} 組合作中，有 {v.cross} 組（{pct(v.cross, v.arcs.length)}%）兩人第一次參加相差 10 年以上{sc ? <>；最密切的跨世代合作是{sc.a.name} × {sc.b.name}（{sc.n} 篇，相差 {sc.gap} 年）</> : null}。</p>
+  <p class="cp-legend" aria-hidden="true">
+    {CLS.map((t, c) => <span><i class={`cp-ln g${c}`}></i>{t}・{byCls[c]} 組</span>)}
+    <span><i class="cp-ln g1 thin"></i><i class="cp-ln g1 thick"></i>線越粗，共同發表越多</span>
+  </p>
+</div>
+<figure class="cp-fig cp-scroll">
+  <svg class="cp-arcs" viewBox={`0 0 ${Wd} ${Ht}`} style={`--w:${Wd}px`} aria-label={`世代弧線圖：發表最多的 ${v.people.length} 位研究者依第一次參加年份排列，弧線為共同發表 ${v.minPair} 篇以上的合作`}>
+    <line class="a-base" x1={M - 6} x2={Wd - M + 6} y1={Y} y2={Y} />
+    <g class="a-arcs">
+      {v.arcs.map((a) => { const x1 = xs[a.a], x2 = xs[a.b], rx = (x2 - x1) / 2;
+        return <path class={`g${a.cls}`} data-a={a.a} data-b={a.b} stroke-width={sw(a.n)} d={`M${x1} ${Y}A${rx} ${+(rx * k).toFixed(1)} 0 0 1 ${x2} ${Y}`}><title>{`${v.people[a.a].name} × ${v.people[a.b].name}：共同發表 ${a.n} 篇（${a.years}）\n第一次參加相差 ${a.gap} 年`}</title></path>; })}
+    </g>
+    <g class="a-nodes">
+      {v.people.map((p, i) => <a class="a-n" href={withBase(`people/${p.id}/`)} data-i={i}><circle cx={xs[i]} cy={Y} r={r(p.count)} /><text {...labels[i].attrs}>{p.name}</text><title>{`${p.name}：發表 ${p.count} 篇（${p.first}–${p.last}）\n圖中合作對象 ${deg[i]} 人`}</title></a>)}
+    </g>
+    <g class="a-axis" aria-hidden="true">
+      {years.map((g) => <><path d={`M${g.a - 5} ${AY - 4}V${AY}H${g.b + 5}V${AY - 4}`} /><text x={(g.a + g.b) / 2} y={AY + 13} text-anchor="middle">{g.y}</text></>)}
+    </g>
+  </svg>
+  <figcaption class="cp-cap">全部年份（{yearSpan()}）的資料，不受網路圖的篩選影響。研究者依發表篇數取前 {v.people.length} 位；橫軸只排出有人第一次參加的年份。{v.firstYear} 年是資料中最早的一屆，當年已在發表的人也記為 {v.firstYear} 年。</figcaption>
+</figure>

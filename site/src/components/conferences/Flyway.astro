@@ -1,0 +1,372 @@
+---
+// 歷屆研討會的遷徙航線。把時間軸與地圖合在一起：依年份把歷屆舉辦地點連成一條彎曲的航線，
+// 下方的年份滑桿（可播放）讓航線逐年畫出，目前的會場會閃動，說明卡顯示那一屆。
+// 地圖沿用歷屆總覽的地形圖（public/story/terrain-paper.webp，720×1353 座標）與 terrain.json 的會場位置；
+// 圖幅外的澎湖依實際相對位置畫在地圖左側的海上。
+import { withBase } from "../../lib/data";
+import type { YearRow } from "./timelineData";
+import { countText, placeText, tipText } from "./timelineData";
+
+interface Props { rows: YearRow[] }
+const { rows } = Astro.props;
+
+const W = 720, H = 1353;
+const X0 = -230;                 // 往左延伸，放得下澎湖
+const VBW = W - X0;
+const first = rows[0].year, last = rows.at(-1)!.year;
+const f1 = (n: number) => n.toFixed(1);
+
+// 地點：同一位置（座標取到千分位，與歷屆總覽相同）合併成一個點
+type Loc = { key: string; x: number; y: number; site: string; years: number[] };
+const locs = new Map<string, Loc>();
+const located = rows.filter((r) => r.u != null && r.v != null);
+for (const r of located) {
+  const key = `${r.u!.toFixed(3)},${r.v!.toFixed(3)}`;
+  const l = locs.get(key) ?? { key, x: r.u! * W, y: r.v! * H, site: r.site ?? "", years: [] };
+  l.years.push(r.year);
+  l.site = r.site ?? l.site;
+  locs.set(key, l);
+}
+const locList = [...locs.values()];
+const locOf = (r: YearRow) => locs.get(`${r.u!.toFixed(3)},${r.v!.toFixed(3)}`)!;
+
+// 航線：依年份連接有座標的屆次；中間跳過資料缺或未舉辦的年份時畫虛線
+const segs = located.slice(1).map((b, i) => {
+  const a = located[i];
+  const A = locOf(a), B = locOf(b);
+  const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
+  // 弧線：控制點在弦的左側（行進方向），彎度隨距離增加但有上限，像候鳥的遷徙路線
+  const bend = Math.min(150, 0.24 * len);
+  const cx = (A.x + B.x) / 2 - (dy / len) * bend, cy = (A.y + B.y) / 2 + (dx / len) * bend;
+  return {
+    from: a.year, to: b.year, gap: b.year - a.year > 1,
+    d: `M${f1(A.x)} ${f1(A.y)}Q${f1(cx)} ${f1(cy)} ${f1(B.x)} ${f1(B.y)}`,
+  };
+});
+
+const maxN = Math.max(...rows.map((r) => r.n));
+// 給瀏覽器端的每年資料
+const clientRows = rows.map((r) => {
+  const l = r.u != null ? locOf(r) : null;
+  return {
+    y: r.year,
+    s: r.status,
+    ed: r.edition ?? "",
+    pl: placeText(r),
+    c: countText(r),
+    m: r.mode ?? "",
+    h: r.href ?? "",
+    x: l ? Math.round(l.x) : null,
+    yy: l ? Math.round(l.y) : null,
+    k: l ? l.key : null,
+    vi: l ? l.years.indexOf(r.year) + 1 : 0,
+    vt: l ? l.years.length : 0,
+  };
+});
+const missingYears = rows.filter((r) => r.status === "missing").map((r) => r.year);
+const missingSpan = missingYears.length ? `${missingYears[0]}–${missingYears.at(-1)}` : "";
+const visitRing = (j: number) => 9 + 7 * j;
+const last0 = rows.at(-1)!;
+const decadeTicks = rows.filter((r) => r.year % 10 === 0).map((r) => r.year);
+---
+<div class="fly" id="fw" data-rows={JSON.stringify(clientRows)} data-missing={missingSpan}>
+  <div class="stage">
+    <figure class="map" aria-label="歷屆舉辦地點與遷徙航線">
+      <svg viewBox={`${X0} 0 ${VBW} ${H}`} role="img" aria-label={`${first} 到 ${last} 年各屆舉辦地點，依年份連成航線`} id="fw-svg">
+        <image href={withBase("story/terrain-paper.webp")} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
+        <g class="segs">
+          {segs.map((s) => (
+            <g class:list={["seg", { gap: s.gap }]} data-to={s.to}>
+              <path class="case" d={s.d} pathLength="1" />
+              <path class="core" d={s.d} pathLength="1" />
+            </g>
+          ))}
+        </g>
+        <g class="locs">
+          {locList.map((l) => (
+            <g class="loc" data-key={l.key} data-years={l.years.join(" ")} data-tip={`${l.site}：${l.years.join("、")}（${l.years.length} 次）`}>
+              {[...l.years].reverse().map((y) => {
+                const j = l.years.indexOf(y);
+                return <circle class:list={["v", { dot: j === 0 }]} data-year={y} cx={f1(l.x)} cy={f1(l.y)} r={j === 0 ? 10 : visitRing(j)} />;
+              })}
+              <text class="cnt" x={f1(l.x + visitRing(l.years.length - 1) * 0.72 + 4)} y={f1(l.y - visitRing(l.years.length - 1) * 0.72 - 4)}></text>
+            </g>
+          ))}
+        </g>
+        <circle id="fw-pulse" class="pulse" cx="0" cy="0" r="16" aria-hidden="true" />
+        <text id="fw-label" class="lbl" x="0" y="0" aria-hidden="true"></text>
+        {locList.filter((l) => l.x < 0).map((l) => (
+          <text class="off" x={f1(l.x)} y={f1(l.y + 46)} text-anchor="middle" aria-hidden="true">澎湖</text>
+        ))}
+      </svg>
+      <figcaption class="legend">
+        <span><i class="sw line"></i>依年份連接的航線</span>
+        <span><i class="sw gap"></i>中間有資料缺／未舉辦的年份</span>
+        <span><i class="sw rings"></i>圈數＝在同一地點舉辦的次數</span>
+      </figcaption>
+    </figure>
+
+    <div class="controls">
+      <div class="card tagcard" id="fw-card">
+        <p class="line">
+          <span class="k" data-f="ed">{last0.edition}</span><span class="dot" aria-hidden="true">・</span><span class="y mono" data-f="year">{last0.year}</span>
+        </p>
+        <p class="place" data-f="place">{placeText(last0)}</p>
+        <p class="meta"><span class="mono" data-f="count">{countText(last0)}</span><span class="muted" data-f="visit"></span></p>
+        <a class="go" data-f="link" href={last0.href ?? undefined} hidden={!last0.href}>進入這一屆 →</a>
+      </div>
+
+      <div class="scrub">
+        <div class="strip" aria-hidden="true">
+          {rows.map((r) => (
+            <span class:list={["cell", r.status]} data-year={r.year} data-tip={tipText(r)} style={r.n ? `--h:${Math.max(10, Math.round((r.n / maxN) * 100))}%` : undefined}></span>
+          ))}
+        </div>
+        <label class="sr-only" for="fw-range">年份</label>
+        <input id="fw-range" type="range" min={first} max={last} step="1" value={last} aria-valuetext={tipText(last0).replace("：", "，")} />
+        <div class="ticks mono" aria-hidden="true">
+          <span>{first}</span>
+          {decadeTicks.map((y) => <span style={`left:calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${((y - first) / (last - first)).toFixed(4)})`} class:list={["mid", { near: y - first < 6 || last - y < 6 }]}>{y}</span>)}
+          <span>{last}</span>
+        </div>
+        <div class="btns">
+          <button type="button" class="b" id="fw-prev" aria-label="上一年">‹ 上一年</button>
+          <button type="button" class="b play" id="fw-play" aria-pressed="false">播放</button>
+          <button type="button" class="b" id="fw-next" aria-label="下一年">下一年 ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .stage { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .map { margin: 0; }
+  .map svg { display: block; width: 100%; height: auto; }
+  /* 航線：深色外框＋琥珀線，在淺色地形與深色海面上都看得到 */
+  .seg path { fill: none; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .seg .case { stroke: var(--bg); stroke-width: 8; opacity: .55; }
+  .seg .core { stroke: var(--label); stroke-width: 3.6; }
+  .seg.on path { stroke-dashoffset: 0; }
+  .seg.gap path { stroke-dashoffset: 0; opacity: 0; }
+  .seg.gap .core { stroke-dasharray: .018 .014; }
+  .seg.gap .case { stroke-dasharray: none; opacity: 0; }
+  .seg.gap.on .core { opacity: 1; }
+  .seg.gap.on .case { opacity: .35; }
+  .seg.cur .core { stroke: var(--accent); }
+  .loc { cursor: pointer; }
+  .loc .v { fill: none; stroke: var(--label); stroke-width: 2.6; opacity: 0; }
+  .loc .v.dot { fill: var(--surface); stroke: var(--text-2); stroke-width: 2; opacity: .75; }
+  .loc .v.seen { opacity: .95; }
+  .loc .v.dot.seen { fill: var(--label); stroke: var(--bg); stroke-width: 3; }
+  .loc.here .v.seen { stroke: var(--accent); }
+  .loc.here .v.dot.seen { fill: var(--accent); stroke: var(--bg); }
+  .cnt { font: 700 26px var(--mono); fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+  .map :global(.loc.tip-on) { filter: none; }
+  .pulse { fill: none; stroke: var(--accent); stroke-width: 4; opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; }
+  .pulse.on { opacity: .9; }
+  .lbl { font: 700 30px var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
+  .off { font: 600 26px var(--sans); fill: var(--text-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: .78rem; color: var(--text-2); }
+  .sw { display: inline-block; width: 24px; height: 0; vertical-align: middle; margin-right: 6px; }
+  .sw.line { border-top: 3px solid var(--label); }
+  .sw.gap { border-top: 3px dashed var(--label); }
+  .sw.rings { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--label); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 6px var(--label); }
+
+  .controls { position: sticky; top: 24px; display: grid; gap: 18px; }
+  .card { padding: 26px 18px 16px; display: grid; gap: 4px; }
+  .card p { margin: 0; }
+  .card .line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px; }
+  .card .k { font-size: .82rem; }
+  .card .dot { color: var(--text-2); }
+  .card .y { font-family: var(--display); font-weight: 900; font-size: 2.2rem; line-height: 1.1; }
+  .card .place { font-size: 1.02rem; line-height: 1.45; min-height: 1.45em; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .84rem; }
+  .card .go { font-size: .9rem; margin-top: 6px; }
+  .card .go[hidden] { display: none; }
+  .card.empty .y { color: var(--text-2); }
+
+  .scrub { --thumb: 18px; display: grid; gap: 6px; }
+  .strip { display: flex; align-items: flex-end; gap: 1px; height: 42px; padding: 0 calc(var(--thumb) / 2); }
+  .strip { cursor: pointer; }
+  .cell { flex: 1; height: var(--h, 4px); background: color-mix(in oklab, var(--accent) 45%, var(--surface)); border-radius: 1px 1px 0 0; }
+  .cell.missing, .cell.nodata { height: 6px; background: none; border: 1px dashed var(--text-2); opacity: .7; }
+  .cell.notheld { height: 100%; background: none; border-left: 2px dotted var(--label); flex: 1; }
+  .cell.now { background: var(--label); }
+  .cell.missing.now, .cell.nodata.now { border-color: var(--label); background: color-mix(in oklab, var(--label) 30%, transparent); opacity: 1; }
+  .cell.notheld.now { border-left-style: solid; }
+  .cell.past:not(.now):not(.missing):not(.nodata):not(.notheld) { background: color-mix(in oklab, var(--accent) 75%, var(--surface)); }
+  #fw-range { width: 100%; margin: 0; accent-color: var(--accent); height: 28px; cursor: pointer; }
+  .ticks { position: relative; display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-2); padding: 0 2px; height: 1.2em; }
+  .ticks .mid { position: absolute; top: 0; transform: translateX(-50%); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .b { font: inherit; font-size: .88rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+  .b:hover { border-color: var(--accent); }
+  .b.play { min-width: 6.5em; border-color: color-mix(in oklab, var(--accent) 60%, var(--line)); }
+  .b.play[aria-pressed="true"] { background: var(--accent-bg); }
+  .b.play[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .seg path { transition: stroke-dashoffset .7s ease-out, opacity .4s; }
+    .loc .v { transition: opacity .3s, stroke .3s, fill .3s; }
+    .pulse.on { animation: fw-pulse 1.6s ease-out infinite; }
+    @keyframes fw-pulse { 0% { transform: scale(.6); opacity: .95; } 100% { transform: scale(2.6); opacity: 0; } }
+  }
+  @media (max-width: 820px) {
+    .stage { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .map svg { max-height: 62vh; }
+    /* 手機：控制區黏在畫面下緣，拖滑桿時仍看得到地圖 */
+    .controls { position: sticky; top: auto; bottom: 0; z-index: 5; gap: 8px; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+    .card { padding: 20px 14px 10px; }
+    .card .y { font-size: 1.6rem; }
+    .card .place { min-height: 0; }
+    .strip { height: 28px; }
+    /* 窄螢幕：太靠近頭尾的十年刻度（例如 1990）會和 1986 疊在一起，先藏起來 */
+    .ticks .near { display: none; }
+    .lbl { font-size: 40px; }
+    .cnt { font-size: 34px; }
+  }
+</style>
+
+<script>
+  type Row = { y: number; s: "ok" | "nodata" | "missing" | "notheld"; ed: string; pl: string; c: string; m: string; h: string; x: number | null; yy: number | null; k: string | null; vi: number; vt: number };
+  const root = document.getElementById("fw");
+  if (root) {
+    const rows: Row[] = JSON.parse(root.dataset.rows ?? "[]");
+    const missingSpan = root.dataset.missing ?? "";
+    const byYear = new Map(rows.map((r) => [r.y, r]));
+    const first = rows[0].y, last = rows[rows.length - 1].y;
+    const range = document.getElementById("fw-range") as HTMLInputElement;
+    const play = document.getElementById("fw-play") as HTMLButtonElement;
+    const prev = document.getElementById("fw-prev") as HTMLButtonElement;
+    const next = document.getElementById("fw-next") as HTMLButtonElement;
+    const card = document.getElementById("fw-card")!;
+    const pulse = document.getElementById("fw-pulse")!;
+    const label = document.getElementById("fw-label")!;
+    const segs = [...root.querySelectorAll<SVGGElement>(".seg")];
+    const locs = [...root.querySelectorAll<SVGGElement>(".loc")];
+    const cells = [...root.querySelectorAll<HTMLElement>(".cell")];
+    const field = (f: string) => card.querySelector<HTMLElement>(`[data-f="${f}"]`)!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const valueText = (r: Row) =>
+      r.s === "missing" ? `${r.y} 年，資料缺` :
+      r.s === "notheld" ? `${r.y} 年，未舉辦` :
+      `${r.y} 年，${r.ed}，${r.pl || "地點待確認"}，${r.c}`;
+
+    function render(year: number) {
+      const r = byYear.get(year);
+      if (!r) return;
+      range.value = String(year);
+      range.setAttribute("aria-valuetext", valueText(r));
+      prev.disabled = year <= first;
+      next.disabled = year >= last;
+
+      // 航線：到這一年為止的線段畫出來，抵達這一年的那段標成目前
+      for (const s of segs) {
+        const to = Number(s.dataset.to);
+        s.classList.toggle("on", to <= year);
+        s.classList.toggle("cur", to === year);
+      }
+      // 地點：已到訪的圈數，與目前所在地
+      for (const l of locs) {
+        let seen = 0;
+        l.querySelectorAll<SVGCircleElement>(".v").forEach((c) => {
+          const on = Number(c.dataset.year) <= year;
+          c.classList.toggle("seen", on);
+          if (on) seen++;
+        });
+        l.classList.toggle("here", l.dataset.key === r.k && r.s !== "missing" && r.s !== "notheld");
+        const cnt = l.querySelector(".cnt");
+        if (cnt) cnt.textContent = seen >= 2 ? `×${seen}` : "";
+      }
+      // 目前所在地：閃動的圈與地名
+      if (r.x != null && r.yy != null && (r.s === "ok" || r.s === "nodata")) {
+        pulse.setAttribute("cx", String(r.x));
+        pulse.setAttribute("cy", String(r.yy));
+        pulse.classList.add("on");
+        const right = r.x < 420;
+        label.setAttribute("x", String(r.x + (right ? 30 : -30)));
+        label.setAttribute("y", String(r.yy + 10));
+        label.setAttribute("text-anchor", right ? "start" : "end");
+        label.textContent = r.pl.split("・").pop() ?? "";
+      } else {
+        pulse.classList.remove("on");
+        label.textContent = "";
+      }
+      // 年份條
+      for (const c of cells) {
+        const y = Number(c.dataset.year);
+        c.classList.toggle("now", y === year);
+        c.classList.toggle("past", y < year);
+      }
+      // 說明卡：第 N 屆・年份・地點・篇數
+      const empty = r.s === "missing" || r.s === "notheld";
+      card.classList.toggle("empty", empty);
+      field("ed").textContent = r.s === "missing" ? "資料缺" : r.s === "notheld" ? "未舉辦" : r.ed;
+      field("year").textContent = String(r.y);
+      field("place").textContent =
+        r.s === "missing" ? `${missingSpan || r.y} 年的議程與摘要集仍在徵集中` :
+        r.s === "notheld" ? "查無舉辦紀錄，航線直接跳到下一屆" :
+        (r.pl || "地點待確認") + (r.m ? `（${r.m}）` : "");
+      field("count").textContent = empty ? "" : r.c;
+      field("visit").textContent = !empty && r.vt > 1 ? `此地第 ${r.vi} 次舉辦（共 ${r.vt} 次）` : "";
+      const link = field("link") as HTMLAnchorElement;
+      if (r.h) { link.href = r.h; link.hidden = false; } else { link.removeAttribute("href"); link.hidden = true; }
+    }
+
+    // 播放：逐年前進；資料缺的年份走得快一些。已在最後一年時從頭開始。
+    let timer = 0;
+    const playing = () => play.getAttribute("aria-pressed") === "true";
+    function stop() {
+      clearTimeout(timer);
+      play.setAttribute("aria-pressed", "false");
+      play.textContent = "播放";
+    }
+    function tick() {
+      const y = Number(range.value);
+      if (y >= last) { stop(); return; }
+      render(y + 1);
+      const r = byYear.get(y + 1)!;
+      timer = window.setTimeout(tick, r.s === "ok" || r.s === "nodata" ? 1000 : 380);
+    }
+    function start() {
+      play.setAttribute("aria-pressed", "true");
+      play.textContent = "暫停";
+      if (Number(range.value) >= last) {
+        // 先清空航線再開始畫
+        render(first);
+        timer = window.setTimeout(tick, 900);
+      } else tick();
+    }
+    play.addEventListener("click", () => (playing() ? stop() : start()));
+    range.addEventListener("input", () => { stop(); render(Number(range.value)); });
+    prev.addEventListener("click", () => { stop(); render(Math.max(first, Number(range.value) - 1)); });
+    next.addEventListener("click", () => { stop(); render(Math.min(last, Number(range.value) + 1)); });
+
+    // 點年份條：跳到那一年
+    root.querySelector(".strip")?.addEventListener("click", (e) => {
+      const c = (e.target as Element).closest<HTMLElement>(".cell");
+      if (!c) return;
+      stop();
+      render(Number(c.dataset.year));
+    });
+
+    // 點地圖上的地點：跳到那裡在目前年份以前最近的一屆（還沒到過就跳到第一次）
+    root.querySelector(".locs")?.addEventListener("click", (e) => {
+      const l = (e.target as Element).closest<SVGGElement>(".loc");
+      if (!l) return;
+      const ys = (l.dataset.years ?? "").split(" ").map(Number);
+      const cur = Number(range.value);
+      const before = ys.filter((y) => y <= cur);
+      stop();
+      render(before.length ? before[before.length - 1] : ys[0]);
+    });
+
+    // 減少動態：不提供自動播放，只能逐年切換
+    const syncMotion = () => { if (reduce.matches) stop(); play.hidden = reduce.matches; };
+    reduce.addEventListener("change", syncMotion);
+    syncMotion();
+    render(Number(range.value));
+  }
+</script>

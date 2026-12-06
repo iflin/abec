@@ -1,0 +1,327 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/about/Icon.astro";
+import { presentations, withBase } from "../lib/data";
+const ps = presentations();
+const n = ps.length;
+const years = ps.map((p) => p.year);
+const abs = (path: string) => new URL(withBase(path), Astro.site).href;
+// 資料集的結構化資料（Google Dataset Search）
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org", "@type": "Dataset",
+  name: "臺灣動物行為暨生態研討會歷屆發表詮釋資料",
+  description: `動行研討會（臺灣動物行為暨生態研討會）${Math.min(...years)} 年至 ${Math.max(...years)} 年 ${n.toLocaleString()} 篇發表的詮釋資料：題目、作者、單位、發表形式、場次、研究物種、分類群與研究主題。不含摘要。`,
+  url: abs("download/"), license: "https://creativecommons.org/licenses/by/4.0/", isAccessibleForFree: true,
+  inLanguage: "zh-TW", temporalCoverage: `${Math.min(...years)}/${Math.max(...years)}`,
+  spatialCoverage: { "@type": "Place", name: "臺灣" },
+  keywords: ["動物行為", "生態學", "研討會", "動行研討會", "臺灣"],
+  includedInDataCatalog: { "@type": "DataCatalog", name: "動物行為暨生態研討會資料庫", url: abs("") },
+  distribution: [
+    { "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: abs("download/abec-presentations.csv") },
+    { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: abs("download/abec-presentations.json") },
+  ],
+}).replace(/</g, "\\u003c");
+
+// 下載檔：建置時讀 data/public/ 的實際檔案（scripts/postbuild.mjs 會複製到 dist/download/）。檔案不存在時不顯示大小。
+const PUB = path.resolve("../data/public");
+const stat = (f: string) => { try { return fs.statSync(path.join(PUB, f)); } catch { return null; } };
+const size = (b?: number) => b == null ? "—" : b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// 公開 JSON 的內容：欄位完整度、範例值與預覽都直接取自下載檔，與使用者拿到的一致
+type Rec = Record<string, string | number | boolean | null>;
+let pub: { generated?: string; records: Rec[] } = { records: [] };
+try { pub = JSON.parse(fs.readFileSync(path.join(PUB, "abec-presentations.json"), "utf-8")); } catch { /* 沒有下載檔時（尚未執行 pipeline）只顯示說明 */ }
+const recs = pub.records ?? [];
+const filled = (v: unknown) => v !== null && v !== undefined && v !== "";
+const share = (k: string, test: (r: Rec) => boolean = (r) => filled(r[k])) => recs.length ? recs.filter(test).length / recs.length : null;
+const updated = pub.generated ?? (stat("abec-presentations.json") ? ymd(stat("abec-presentations.json")!.mtime) : ymd(new Date()));
+
+const FILES = [
+  { file: "abec-presentations.csv", fmt: "CSV", note: "UTF-8（含 BOM，可直接用 Excel 開啟）" },
+  { file: "abec-presentations.json", fmt: "JSON", note: "JSON" },
+].map((f) => ({ ...f, size: size(stat(f.file)?.size) }));
+
+// 範例值：挑一筆欄位最齊全、最近的發表（排除任何像 email、電話的字串）
+const contactish = /@|\d{2,4}[-‐ ]\d{3,4}[-‐ ]\d{3,4}/;
+const example = [...recs]
+  .filter((r) => !Object.values(r).some((v) => typeof v === "string" && contactish.test(v)))
+  .sort((a, b) => Object.values(b).filter(filled).length - Object.values(a).filter(filled).length || Number(b.year) - Number(a.year))[0];
+const ex = (k: string) => (example && filled(example[k]) ? String(example[k]) : "—");
+
+// 欄位表：說明沿用原本的文字；完整度為該欄有值的篇數比例
+const FIELDS: { k: string; desc: string; cov: { k: string; label?: string; s: number | null }[] }[] = [
+  { k: "id", desc: "資料庫編號，也是網址 <code>/p/&lt;id&gt;/</code>", cov: [{ k: "id", s: share("id") }] },
+  { k: "year", desc: "研討會年份", cov: [{ k: "year", s: share("year") }] },
+  { k: "type", desc: "口頭報告、海報、專題演講、形式未定", cov: [{ k: "type", label: "形式已知", s: share("type", (r) => filled(r.type) && r.type !== "形式未定") }] },
+  { k: "code、session", desc: "原稿編號、場次或組別", cov: [{ k: "code", s: share("code") }, { k: "session", s: share("session") }] },
+  { k: "title、title_en", desc: "中文（或原文）題目、英文題目", cov: [{ k: "title", s: share("title") }, { k: "title_en", s: share("title_en") }] },
+  { k: "authors、affiliation", desc: "作者（以「、」分隔）、單位", cov: [{ k: "authors", s: share("authors") }, { k: "affiliation", s: share("affiliation") }] },
+  { k: "species", desc: "研究物種（部分年份）", cov: [{ k: "species", s: share("species") }] },
+  { k: "taxa、topic", desc: "分類群與研究主題（依題目與關鍵字自動推定，僅供參考）", cov: [{ k: "taxa", s: share("taxa") }, { k: "topic", s: share("topic") }] },
+  { k: "has_abstract、url", desc: "網站上是否有摘要、該篇網址", cov: [{ k: "has_abstract", label: "有摘要", s: share("has_abstract", (r) => r.has_abstract === true) }, { k: "url", s: share("url") }] },
+];
+// 未滿 100% 的不四捨五入成 100%、有值的不顯示成 0%
+const pct = (s: number | null) => (s == null ? "—" : s === 1 ? "100%" : `${Math.max(s > 0 ? 1 : 0, Math.min(99, Math.round(s * 100)))}%`);
+
+// 資料預覽：前 5 筆
+const preview = recs.slice(0, 5);
+
+// 引用
+const site = Astro.site?.toString() ?? "";
+const year = new Date().getFullYear();
+const CITES = [
+  { id: "zh", label: "中文", text: `動物行為暨生態研討會資料庫（${year}）。臺灣動物行為暨生態研討會歷屆發表詮釋資料。${site}` },
+  { id: "apa", label: "APA", text: `動物行為暨生態研討會資料庫. (${year}). 臺灣動物行為暨生態研討會歷屆發表詮釋資料 [Data set]. ${abs("download/")}` },
+  { id: "bib", label: "BibTeX", text: `@misc{cabe${year},
+  author       = {{動物行為暨生態研討會資料庫}},
+  title        = {臺灣動物行為暨生態研討會歷屆發表詮釋資料},
+  year         = {${year}},
+  howpublished = {資料集},
+  url          = {${abs("download/")}},
+  note         = {CC BY 4.0；資料產生日期 ${updated}}
+}` },
+];
+---
+<Base title="資料下載" description="臺灣動物行為暨生態研討會歷屆發表的詮釋資料下載（CC BY 4.0）。">
+  <script slot="head" type="application/ld+json" is:inline set:html={jsonLd} />
+  <article class="wrap dl">
+    <p class="eyebrow">OPEN DATA</p>
+    <h1>資料下載</h1>
+    <p class="intro">歷屆研討會 {n.toLocaleString()} 篇發表的詮釋資料，以<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">創用 CC 姓名標示 4.0 國際</a>授權，歡迎研究、教學與再利用，請註明出處。</p>
+
+    <ul class="files">
+      {FILES.map((f) => (
+        <li class="tagcard file">
+          <div class="f-head">
+            <span class="f-ic" aria-hidden="true"><Icon name="file" size={44} /><b class="mono">{f.fmt}</b></span>
+            <div>
+              <p class="f-name mono">{f.file}</p>
+              <p class="f-note muted">{f.note}</p>
+            </div>
+          </div>
+          <dl class="f-meta">
+            <div><dt>大小</dt><dd class="mono">{f.size}</dd></div>
+            <div><dt>筆數</dt><dd class="mono">{n.toLocaleString()}</dd></div>
+            <div><dt>更新</dt><dd class="mono">{updated}</dd></div>
+          </dl>
+          <a class="btn f-btn" href={withBase(`download/${f.file}`)} download aria-label={`下載 ${f.file}（${f.size}）`}><Icon name="download" size={18} />下載 {f.fmt}</a>
+        </li>
+      ))}
+    </ul>
+    <p class="license-link"><Icon name="file" size={16} /><a href={withBase("download/LICENSE.txt")}>LICENSE.txt</a><span class="muted">授權與引用方式</span></p>
+
+    <h2 id="fields" class="hand">欄位</h2>
+    <p class="muted small">範例值取自 {ex("year")} 年的〈{ex("title")}〉（<a href={withBase(`p/${ex("id")}/`)}>{ex("id")}</a>）。完整度是該欄有值的篇數比例。</p>
+    <div class="scroll">
+      <table class="fields">
+        <thead><tr><th scope="col">欄位</th><th scope="col">說明</th><th scope="col">範例值</th><th scope="col">完整度</th></tr></thead>
+        <tbody>
+          {FIELDS.map((f) => (
+            <tr>
+              <th scope="row" class="mono">{f.k}</th>
+              <td set:html={f.desc} />
+              <td class="exv">{f.cov.map((c) => <span>{f.cov.length > 1 && <span class="mono k">{c.k}</span>}{ex(c.k)}</span>)}</td>
+              <td class="cov">
+                {f.cov.map((c) => (
+                  <div class="cv">
+                    {f.cov.length > 1 || c.label ? <span class="mono k">{c.label ?? c.k}</span> : null}
+                    <span class="bar" role="img" aria-label={`${c.label ?? c.k} 完整度 ${pct(c.s)}`}><i style={`width:${(c.s ?? 0) * 100}%`}></i></span>
+                    <span class="mono p">{pct(c.s)}</span>
+                  </div>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {preview.length > 0 && <>
+      <h2 id="preview" class="hand">資料預覽</h2>
+      <p class="muted small">下載檔的前 5 筆（只列出部分欄位）。</p>
+      <div class="scroll">
+        <table class="preview">
+          <thead><tr><th scope="col">id</th><th scope="col">year</th><th scope="col">type</th><th scope="col">title</th><th scope="col">authors</th></tr></thead>
+          <tbody>
+            {preview.map((r) => (
+              <tr>
+                <td class="mono"><a href={withBase(`p/${r.id}/`)}>{r.id}</a></td>
+                <td class="mono">{r.year}</td>
+                <td>{r.type}</td>
+                <td class="t">{r.title}</td>
+                <td>{r.authors}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>}
+
+    <h2 id="exclude" class="hand">不包含的內容</h2>
+    <p>摘要、關鍵字與原稿頁面圖的著作權屬於各篇作者，只在網站上逐篇展示，不提供整批下載，也請勿整批擷取或再散布。如需用於研究，請與我們聯絡。</p>
+
+    <h2 id="cite" class="hand">引用</h2>
+    <div class="cite-box">
+      <div class="cite-bar">
+        <div class="tabs" role="tablist" aria-label="引用格式">
+          {CITES.map((c, i) => <button type="button" role="tab" id={`tab-${c.id}`} aria-controls={`cite-${c.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{c.label}</button>)}
+        </div>
+        <button type="button" class="icon-btn copy" id="cite-copy"><Icon name="copy" size={16} /><span>複製</span></button>
+      </div>
+      {CITES.map((c, i) => (
+        <div class="cite-panel" role="tabpanel" id={`cite-${c.id}`} aria-labelledby={`tab-${c.id}`} hidden={i !== 0} tabindex="0">
+          {c.id === "bib" ? <pre class="cite mono">{c.text}</pre> : <p class="cite">{c.text}</p>}
+        </div>
+      ))}
+      <p class="sr-only" aria-live="polite" id="cite-status"></p>
+    </div>
+
+    <h2 id="license" class="hand">授權</h2>
+    <div class="lic">
+      <a class="cc" href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" aria-label="創用 CC 姓名標示 4.0 國際授權條款">
+        <span class="cc-l" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5" /><path d="M10.6 9.7a2.6 2.6 0 1 0 0 4.6M16.4 9.7a2.6 2.6 0 1 0 0 4.6" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="7.4" r="1.5" fill="currentColor" stroke="none" /><path d="M9.6 10.4h4.8v4.2h-1.4V18h-2v-3.4H9.6z" fill="currentColor" stroke="none" /></svg>
+        </span>
+        <span class="cc-t"><b>CC BY 4.0</b><small>姓名標示 4.0 國際</small></span>
+      </a>
+      <div class="lic-cols">
+        <div>
+          <h3><Icon name="check" size={18} />可以</h3>
+          <ul>
+            <li><b>分享</b>：以任何媒介或格式重製及散布</li>
+            <li><b>改作</b>：重混、轉換或依本資料再製作</li>
+            <li><b>商業利用</b>：包含商業目的的使用</li>
+          </ul>
+        </div>
+        <div>
+          <h3><Icon name="info" size={18} />需要</h3>
+          <ul>
+            <li><b>姓名標示</b>：註明出處（見上方引用格式）、提供授權條款連結，並說明是否修改過資料</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </article>
+</Base>
+
+<script>
+  // 引用格式分頁
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".cite-box [role=tab]")];
+  const select = (t: HTMLButtonElement, focus = false) => {
+    for (const x of tabs) {
+      const on = x === t;
+      x.setAttribute("aria-selected", String(on));
+      x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")!)!.hidden = !on;
+    }
+    if (focus) t.focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
+  });
+
+  // 複製目前分頁的引用文字；不支援剪貼簿 API 時退回 execCommand，再不行就選取文字讓使用者自己複製
+  const btn = document.getElementById("cite-copy") as HTMLButtonElement | null;
+  const status = document.getElementById("cite-status");
+  const label = btn?.querySelector("span");
+  let timer = 0;
+  btn?.addEventListener("click", async () => {
+    const panel = document.querySelector<HTMLElement>(".cite-panel:not([hidden]) .cite");
+    if (!panel || !label) return;
+    const text = panel.textContent ?? "";
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {
+      const sel = getSelection(); const range = document.createRange();
+      range.selectNodeContents(panel); sel?.removeAllRanges(); sel?.addRange(range);
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+      if (ok) sel?.removeAllRanges();
+    }
+    label.textContent = ok ? "已複製" : "已選取，請按 Ctrl＋C";
+    btn.classList.toggle("done", ok);
+    if (status) status.textContent = ok ? "引用文字已複製" : "無法自動複製，已選取引用文字";
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { label.textContent = "複製"; btn.classList.remove("done"); }, 1800);
+  });
+</script>
+
+<style>
+  .dl { padding-top: 40px; max-width: 920px; }
+  .intro, .dl > p { max-width: var(--measure); }
+  h2 { margin-top: 2em; }
+  .small { font-size: .85rem; }
+
+  /* 下載卡 */
+  .files { list-style: none; padding: 0; margin: 28px 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .file { display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 18px; }
+  .f-head { display: flex; gap: 14px; align-items: center; }
+  .f-ic { position: relative; flex: none; color: var(--accent); display: inline-flex; }
+  .f-ic b { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); font-size: .58rem; letter-spacing: .04em; padding: 0 3px; border-radius: 2px; background: var(--accent); color: var(--bg); }
+  .f-name { margin: 0; font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; }
+  .f-note { margin: 0; font-size: .84rem; }
+  .f-meta { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 24px; margin: 0; padding: 10px 0 0; border-top: 1px dashed var(--line); }
+  .f-meta dt { font-size: .72rem; color: var(--text-2); }
+  .f-meta dd { margin: 0; font-size: .92rem; }
+  .f-btn { align-self: flex-start; }
+  .license-link { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: .9rem; color: var(--text-2); }
+  .license-link a { font-family: var(--mono); color: var(--text); }
+
+  /* 表格 */
+  .scroll { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: var(--radius); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  thead th { background: var(--surface); color: var(--text-2); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+  .fields { min-width: 720px; }
+  .fields th[scope="row"] { font-weight: 500; font-size: .84rem; white-space: nowrap; }
+  .fields td { color: var(--text-2); }
+  .fields .exv { color: var(--text); max-width: 220px; }
+  .exv > span { display: block; overflow-wrap: anywhere; }
+  .k { font-size: .7rem; color: var(--text-2); margin-right: 6px; }
+  .cov { min-width: 170px; }
+  .cv { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
+  .cv + .cv { margin-top: 4px; }
+  .cv .k { margin: 0; }
+  .bar { display: block; height: 6px; min-width: 50px; border-radius: 3px; background: var(--muted-bg); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent-ink); }
+  .cv .p { font-size: .76rem; color: var(--text); min-width: 3.6em; text-align: right; }
+  .preview { min-width: 640px; }
+  .preview td.t { min-width: 220px; }
+  @media (max-width: 720px) {
+    .scroll::before { content: "← 左右滑動看完整表格 →"; display: block; position: sticky; left: 0; padding: 4px 12px 0; font-size: .72rem; color: var(--text-2); }
+  }
+
+  /* 引用 */
+  .cite-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .cite-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 2px; }
+  .tabs button { font: inherit; font-size: .85rem; padding: 4px 12px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--text-2); cursor: pointer; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); background: var(--accent-bg); }
+  .copy.done { color: var(--accent); border-color: var(--accent); }
+  .cite-panel { padding: 12px 14px; }
+  .cite { font-size: .93rem; margin: 0; }
+  pre.cite { font-size: .8rem; line-height: 1.6; white-space: pre; overflow-x: auto; }
+
+  /* 授權 */
+  .lic { display: grid; gap: 16px; }
+  .cc { display: inline-flex; align-items: center; gap: 10px; justify-self: start; padding: 6px 14px 6px 8px; border: 1px solid var(--text); border-radius: 99px; text-decoration: none; color: var(--text); }
+  .cc:hover { border-color: var(--accent); box-shadow: var(--glow); }
+  .cc-l { display: inline-flex; gap: 2px; }
+  .cc-t { display: flex; flex-direction: column; line-height: 1.25; }
+  .cc-t b { font-family: var(--mono); font-size: .9rem; }
+  .cc-t small { font-size: .72rem; color: var(--text-2); }
+  .lic-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .lic-cols > div { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .lic-cols h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 1rem; color: var(--accent); }
+  .lic-cols > div:last-child h3 { color: var(--label); }
+  .lic-cols ul { margin: 0; padding-left: 1.2em; font-size: .9rem; color: var(--text-2); }
+  .lic-cols b { color: var(--text); }
+</style>

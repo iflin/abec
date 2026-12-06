@@ -1,0 +1,117 @@
+/* 合作關係圖頁（pages/people/network.astro）的分頁與三張靜態圖（Matrix／Arcs／Scatter.astro）。
+   全部以 .cp- 開頭，不影響其他頁面；顏色只用全站變數，暗色（夜間森林）與亮色（破曉）自動跟著變。 */
+
+/* ---- 分頁 ---- */
+.cp-tabs {
+  display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 16px; padding: 4px;
+  border: 1px solid var(--line); border-radius: 99px; background: var(--surface);
+}
+.cp-tabs [role="tab"] {
+  font: inherit; font-size: .92rem; min-height: 36px; padding: 4px 16px; border: 1px solid transparent; border-radius: 99px;
+  background: none; color: var(--text-2); cursor: pointer;
+}
+.cp-tabs [role="tab"]:hover { color: var(--text); }
+.cp-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-color: var(--accent); background: var(--accent-bg); }
+
+.cp-views { position: relative; }
+/* 網路圖分頁不顯示時不用 display:none：畫布保持原本大小（explorer.ts 用 ResizeObserver 偵測尺寸，
+   尺寸變成 0 再恢復時會重新置中），切回來時縮放、拖曳與選取都還在。visibility:hidden 也讓它無法聚焦、不被螢幕報讀。 */
+.cp-views > [data-off] { position: absolute; top: 0; left: 0; right: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* ---- 每張圖的說明 ---- */
+.cp-head { max-width: 880px; }
+.cp-title { font-size: 1.2rem; margin: 0 0 6px; }
+.cp-how, .cp-take { font-size: .92rem; margin: 0 0 6px; }
+.cp-how { color: var(--text-2); }
+.cp-how b, .cp-take b { font-family: var(--mono); font-size: .68rem; font-weight: 400; letter-spacing: .1em; color: var(--label); margin-right: .8em; }
+.cp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 10px 0; font-size: .8rem; color: var(--text-2); }
+.cp-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.cp-key { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+.cp-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--accent); }
+.cp-sw-d { background: none; border: 1px solid var(--text-2); }
+.cp-ln { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--accent); border-radius: 2px; }
+.cp-ln.thin { width: 12px; border-top-width: 1px; }
+.cp-ln.thick { width: 12px; border-top-width: 4px; margin-right: 2px; }
+.cp-dash { display: inline-block; width: 22px; height: 0; border-top: 1.5px dashed var(--text-2); }
+.cp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.cp-ln.g0, .cp-arcs .g0 { --c: var(--cmp-a); }
+.cp-ln.g1, .cp-arcs .g1 { --c: var(--accent); }
+.cp-ln.g2, .cp-arcs .g2 { --c: var(--label); }
+.cp-ln.g0, .cp-ln.g1, .cp-ln.g2 { border-top-color: var(--c); }
+.cp-dot.s0 { background: var(--cmp-a); }
+.cp-dot.s1 { background: var(--accent); }
+.cp-dot.s2 { background: var(--label); }
+.cp-dot.grp { width: 12px; height: 12px; border: 1px solid var(--text-2); background: color-mix(in oklab, var(--text-2) 30%, transparent); }
+
+.cp-fig { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 8%, transparent); }
+.cp-fig > svg { display: block; width: 100%; height: auto; margin: 0 auto; font-family: var(--sans); }
+/* 矩陣與弧線圖：不放大超過原尺寸太多，文字才不會過大 */
+.cp-scroll > svg { max-width: calc(var(--w) * 1.25); }
+.cp-cap { margin-top: 10px; font-size: .78rem; color: var(--text-2); }
+
+/* ---- 合作矩陣 ---- */
+.cp-matrix text { font-size: 11px; fill: var(--text-2); }
+.cp-matrix .m-rows text { fill: var(--text); }
+.cp-matrix .m-rows a:hover text, .cp-matrix .m-rows a:focus-visible text { fill: var(--accent); text-decoration: underline; }
+.cp-matrix .m-bg { fill: var(--surface); opacity: .55; }
+.cp-matrix .m-gl { fill: none; stroke: var(--line); stroke-width: .5; }
+.cp-matrix .m-c { fill: var(--accent); }
+.cp-matrix .m-d { fill: none; stroke: var(--text-2); stroke-width: .8; opacity: .7; }
+.cp-matrix .m-band { fill: var(--label); opacity: 0; pointer-events: none; }
+.cp-matrix.hl .m-band { opacity: .16; }
+.cp-matrix .on text, .cp-matrix text.on { fill: var(--label); font-weight: 700; }
+
+/* ---- 世代弧線圖 ---- */
+.cp-arcs .a-base { stroke: var(--line); stroke-width: 1; }
+.cp-arcs .a-arcs path { fill: none; stroke: var(--c); stroke-linecap: round; opacity: .72; }
+.cp-arcs .a-n circle { fill: var(--accent); stroke: var(--bg); stroke-width: 1; }
+.cp-arcs .a-n text { font-size: 11px; fill: var(--text); }
+.cp-arcs .a-n:hover text, .cp-arcs .a-n:focus-visible text { fill: var(--accent); }
+.cp-arcs.focus .a-arcs path { opacity: .06; }
+.cp-arcs.focus .a-arcs path.on { opacity: 1; }
+.cp-arcs.focus .a-n { opacity: .3; }
+.cp-arcs.focus .a-n.on { opacity: 1; }
+.cp-arcs .a-n.on text { fill: var(--label); font-weight: 700; }
+.cp-arcs .a-axis path { fill: none; stroke: var(--text-2); stroke-width: .8; }
+.cp-arcs .a-axis text { font-family: var(--mono); font-size: 9.5px; fill: var(--text-2); }
+
+/* ---- 合作風格 ---- */
+.cp-style .s-bg { fill: var(--surface); opacity: .4; }
+.cp-style .s-grid line { stroke: var(--line); stroke-width: .6; }
+.cp-style .s-grid text { font-family: var(--mono); font-size: 10px; fill: var(--text-2); }
+.cp-style .s-grid text.s-ax { font-family: var(--sans); font-size: 11px; }
+.cp-style .s-ref line { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 4; }
+.cp-style .s-reft text { font-size: 10px; fill: var(--text-2); }
+.cp-style .s-reft text.s-zone { font-size: 13px; font-weight: 700; fill: var(--label); }
+.cp-style .s-dots circle { fill-opacity: .78; stroke: var(--bg); stroke-width: .6; }
+.cp-style .s-dots .s0 { fill: var(--cmp-a); }
+.cp-style .s-dots .s1 { fill: var(--accent); }
+.cp-style .s-dots .s2 { fill: var(--label); }
+.cp-style .s-dots .grp { fill: var(--text-2); fill-opacity: .3; stroke: var(--text-2); stroke-width: .8; }
+.cp-style .s-named circle { fill-opacity: 1; stroke: var(--text); stroke-width: 1; }
+.cp-style .s-named text { font-size: 11px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.cp-style a:hover circle, .cp-style a:focus-visible circle { stroke: var(--text); stroke-width: 1.4; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-arcs .a-arcs path, .cp-arcs .a-n, .cp-matrix .m-band { transition: opacity .15s; }
+}
+
+/* ---- 手機：矩陣與弧線圖維持可讀的寬度，改為橫向捲動（與全站 .insights figure.chart 的做法相同）；散布圖隨寬度縮放 ---- */
+@media (max-width: 640px) {
+  .cp-tabs { width: 100%; border-radius: 12px; }
+  .cp-tabs [role="tab"] { flex: 1 1 auto; min-height: 44px; padding: 4px 10px; }
+  .cp-fig { padding: 8px; }
+  .cp-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+  .cp-scroll > .cp-matrix { min-width: 600px; }
+  .cp-scroll > .cp-arcs { min-width: calc(var(--w) * .85); }
+  /* 散布圖隨寬度縮小（手機上約縮成 0.45 倍）：文字的使用者單位放大，實際顯示約 7–8px */
+  .cp-style .s-grid text { font-size: 17px; }
+  .cp-style .s-grid text.s-ax { font-size: 18px; }
+  .cp-style .s-reft text.s-zone { font-size: 20px; }
+  .cp-style .s-named text { font-size: 16px; stroke-width: 4px; }
+  .cp-scroll::before {
+    content: "← 左右滑動看完整圖表 →"; display: block; position: sticky; left: 0;
+    font-size: .72rem; color: var(--text-2); margin-bottom: 4px;
+  }
+}

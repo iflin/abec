@@ -87,6 +87,17 @@ const heatMax = Math.max(...heat.flatMap((h) => h.cells));
 // 第 1 章附註：學生競賽
 const compYears = [...new Set(ps.filter((p) => p.competition != null).map((p) => p.year))].sort();
 const compShare = Math.round((ps.filter((p) => p.competition === true).length / ps.filter((p) => p.competition != null).length) * 100);
+// 章節目錄（首屏標籤）與右側進度軌：id 對應下方各段的 data-chapter，順序與段落一致
+const TOC = [
+  { id: "growth", no: "01", name: "投稿成長" },
+  { id: "terrain", no: "02", name: "走遍臺灣" },
+  { id: "people", no: "03", name: "誰在研究" },
+  { id: "taxa", no: "04", name: "研究什麼" },
+  { id: "taxa-time", no: "05", name: "研究對象的消長" },
+  { id: "topics", no: "06", name: "研究主題的變遷" },
+];
+// 進度軌多一個終點「進入資料庫」；停在首屏時不亮任何一點
+const RAIL = [...TOC, { id: "finale", no: "→", name: "進入資料庫" }];
 const dataUrl = withBase("story-data.json");
 const pageBase = withBase("p/");
 ---
@@ -98,7 +109,7 @@ const pageBase = withBase("p/");
   </div>
 
   <div class="steps">
-    <article class="step s0" data-chapter="cloud">
+    <article class="step s0" data-chapter="cloud" id="story-cloud" tabindex="-1">
       <div class="wrap panel hero-copy">
         <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986–2026</p>
         <h1><span class="h1-a">歷屆動物行為暨生態研討會</span><span class="h1-b">紀錄與資料</span></h1>
@@ -110,11 +121,19 @@ const pageBase = withBase("p/");
           <input id="hero-q" name="q" type="search" placeholder="搜尋題目、作者、物種⋯" autocomplete="off" enterkeyhint="search" />
           <button type="submit" class="go">搜尋</button>
         </form>
-        <p class="scroll-hint mono">往下捲動，看光點排成四十年</p>
+        <nav class="toc" aria-label="故事章節">
+          <ol>
+            {TOC.map((c) => <li><a href={`#story-${c.id}`} data-jump={c.id}><span class="no mono">{c.no}</span>{c.name}</a></li>)}
+          </ol>
+        </nav>
+        <p class="begin">
+          <a class="start" href="#story-growth" data-jump="growth">開始看故事<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="m5 12 7 7 7-7"/></svg></a>
+          <span class="kbd-hint mono">或按 <kbd>↓</kbd> 逐章前進</span>
+        </p>
       </div>
     </article>
 
-    <article class="step s1" data-chapter="growth">
+    <article class="step s1" data-chapter="growth" id="story-growth" tabindex="-1">
       <div class="wrap panel chapter">
         <p class="kicker mono">第一章・投稿成長</p>
         <h2>從 {first.n} 篇<br />到 {last.n} 篇</h2>
@@ -142,7 +161,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s2" data-chapter="terrain">
+    <article class="step s2" data-chapter="terrain" id="story-terrain" tabindex="-1">
       <div class="wrap panel chapter">
         <p class="kicker mono">第二章・走遍臺灣</p>
         <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
@@ -161,7 +180,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s3" data-chapter="people">
+    <article class="step s3" data-chapter="people" id="story-people" tabindex="-1">
       <div class="wrap panel chapter">
         <p class="kicker mono">第三章・誰在研究</p>
         <h2>{persons.length.toLocaleString()} 位作者，<br />織成一張網</h2>
@@ -180,7 +199,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s4" data-chapter="taxa">
+    <article class="step s4" data-chapter="taxa" id="story-taxa" tabindex="-1">
       <div class="wrap panel chapter">
         <p class="kicker mono">第四章・研究什麼</p>
         <h2>四十年來，<br />研究了哪些生物？</h2>
@@ -201,7 +220,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s5" data-chapter="taxa-time">
+    <article class="step s5" data-chapter="taxa-time" id="story-taxa-time" tabindex="-1">
       <div class="wrap panel chapter">
         <p class="kicker mono">第五章・研究對象的消長</p>
         <h2>四十年來，<br />研究對象的消長</h2>
@@ -211,7 +230,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s7" data-chapter="topics">
+    <article class="step s7" data-chapter="topics" id="story-topics" tabindex="-1">
       <div class="wrap panel chapter">
         <p class="kicker mono">第六章・研究主題的變遷</p>
         <h2>從觀察行為，<br />到經營與保育</h2>
@@ -230,7 +249,7 @@ const pageBase = withBase("p/");
       </div>
     </article>
 
-    <article class="step s6" data-chapter="finale">
+    <article class="step s6" data-chapter="finale" id="story-finale" tabindex="-1">
       <div class="wrap panel finale">
         <div class="top">
           <p class="kicker mono">進入資料庫</p>
@@ -251,6 +270,13 @@ const pageBase = withBase("p/");
     </article>
   </div>
 </section>
+
+<!-- 右側進度軌：放在 section 外面，滑鼠移到這裡時不會觸發粒子的懸停與點選 -->
+<nav class="story-rail" id="story-rail" aria-label="故事進度">
+  <ol>
+    {RAIL.map((c) => <li><a href={`#story-${c.id}`} data-jump={c.id}><span class="dot" aria-hidden="true"></span><span class="lbl"><span class="no mono">{c.no}</span>{c.name}</span></a></li>)}
+  </ol>
+</nav>
 
 <style>
   .epigraph { margin: 28px auto 0; max-width: 34em; text-align: center; }
@@ -299,7 +325,70 @@ const pageBase = withBase("p/");
   .hero-search.big { width: min(560px, 100%); height: 60px; font-size: 1.05rem; }
   .gl-only { display: none; }
   .story.webgl .gl-only { display: inline; }
-  .scroll-hint { visibility: hidden; font-size: .75rem; color: var(--story-muted); letter-spacing: .08em; margin-top: 40px; }
+  /* 跳章後焦點會移到該段（方便鍵盤使用者接著按 Tab），段落本身不畫焦點框 */
+  .step:focus { outline: none; }
+  /* 首屏章節目錄：六個小標籤，點了平滑捲到該章 */
+  .toc { margin-top: 22px; }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; max-width: 36rem; }
+  .toc a {
+    display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 99px; font-size: .86rem; line-height: 1.4;
+    border: 1px solid rgba(124, 245, 180, .28); background: rgba(11, 31, 26, .5); color: var(--story-text); text-decoration: none;
+    backdrop-filter: blur(4px); transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  .toc .no { color: var(--story-glow); font-size: .7rem; letter-spacing: .06em; }
+  .toc a:hover, .toc a:focus-visible { border-color: var(--story-glow); background: var(--story-panel); box-shadow: 0 0 14px rgba(124, 245, 180, .22); }
+  /* 開始看故事：琥珀色次要按鈕，箭頭輕輕上下跳動（偏好減少動態時不動） */
+  .begin { margin: 26px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .start {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 20px; border-radius: 99px;
+    border: 1px solid var(--story-amber); background: rgba(255, 181, 71, .08); color: var(--story-amber);
+    font-weight: 700; letter-spacing: .06em; text-decoration: none; transition: background .2s, color .2s, box-shadow .2s;
+  }
+  .start:hover, .start:focus-visible { background: var(--story-amber); color: var(--story-bg); box-shadow: 0 0 20px rgba(255, 181, 71, .35); }
+  .start svg { animation: start-nudge 1.8s ease-in-out infinite; }
+  @keyframes start-nudge { 0%, 55%, 100% { transform: translateY(-2px); } 25% { transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .start svg { animation: none; } }
+  .kbd-hint { display: none; font-size: .74rem; color: var(--story-muted); letter-spacing: .06em; }
+  .kbd-hint kbd { border-color: rgba(159, 201, 182, .5); color: var(--story-text); }
+  /* 鍵盤逐章只在粒子版的電腦版面作用，提示也只在那時出現 */
+  @media (hover: hover) and (pointer: fine) and (min-width: 761px) { .story.webgl .kbd-hint { display: inline; } }
+  @media (max-width: 760px) {
+    .toc { margin-top: 18px; }
+    .toc ol { gap: 6px; }
+    .toc a { font-size: .8rem; padding: 4px 10px; }
+    .begin { margin-top: 20px; }
+  }
+
+  /* 右側進度軌：故事在畫面上時才出現；目前章節的點亮起，滑過顯示章名 */
+  .story-rail {
+    position: fixed; z-index: 20; right: max(10px, env(safe-area-inset-right)); top: 50%; translate: 0 -50%;
+    opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s;
+  }
+  .story-rail.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+  .story-rail ol { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .story-rail ol::before { content: ""; position: absolute; left: 50%; top: 13px; bottom: 13px; width: 1px; background: rgba(159, 201, 182, .22); }
+  .story-rail a { position: relative; display: grid; place-items: center; width: 28px; height: 26px; border-radius: 6px; text-decoration: none; }
+  .story-rail a:focus-visible { outline-offset: -2px; }
+  .story-rail .dot {
+    width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--story-muted); background: var(--story-bg);
+    transition: background .25s, border-color .25s, box-shadow .25s, transform .25s;
+  }
+  .story-rail a.done .dot { background: rgba(159, 201, 182, .55); border-color: rgba(159, 201, 182, .55); }
+  .story-rail a:hover .dot { border-color: var(--story-glow); }
+  .story-rail a[aria-current] .dot {
+    background: var(--story-glow); border-color: var(--story-glow); transform: scale(1.35);
+    box-shadow: 0 0 8px var(--story-glow), 0 0 18px rgba(124, 245, 180, .5);
+  }
+  .story-rail .lbl {
+    position: absolute; right: 100%; top: 50%; translate: 0 -50%; margin-right: 4px; display: flex; gap: 6px; align-items: baseline;
+    padding: 3px 10px; border-radius: 99px; white-space: nowrap; font-size: .8rem; color: var(--story-text);
+    background: rgba(11, 31, 26, .92); border: 1px solid rgba(124, 245, 180, .35); opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  .story-rail .lbl .no { color: var(--story-glow); font-size: .7rem; }
+  .story-rail a:hover .lbl, .story-rail a:focus-visible .lbl { opacity: 1; }
+  /* 手機與很矮的畫面不顯示；靜態版在平板寬度以下會壓到內文，也不顯示 */
+  @media (max-width: 760px), (max-height: 420px) { .story-rail { display: none; } }
+  @media (max-width: 1100px) { .story:not(.webgl) + .story-rail { display: none; } }
   .legend { font-size: .8rem; }
   .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .lo { background: var(--story-glow); } .lp { background: var(--story-amber); }
@@ -371,7 +460,6 @@ const pageBase = withBase("p/");
   .story.webgl .s1 .panel { position: sticky; top: 15vh; }
   .story.webgl .s1 .panel > * { max-width: 24rem; }
   .story.webgl .static-chart { display: none; }
-  .story.webgl .scroll-hint { visibility: visible; }
   .story.webgl .s6 { min-height: 150vh; align-items: flex-start; }
   /* 搜尋框固定在畫面正中央，與粒子收束成的光框重疊 */
   .story.webgl .finale { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; text-align: center; }
@@ -457,9 +545,97 @@ const pageBase = withBase("p/");
   const lite = !!nav.connection?.saveData || /(^|-)(2g|3g)$/.test(nav.connection?.effectiveType ?? "")
     || (nav.deviceMemory !== undefined && nav.deviceMemory <= 2);
 
+  // ===== 章節導覽：首屏目錄、開始按鈕、右側進度軌、鍵盤逐章（靜態版與粒子版共用） =====
+  // 每一段的「停靠點」是段落頂端對齊畫面頂端：粒子版此時剛好完整進入該章（見下方 readScroll），
+  // 靜態版則是一般的錨點位置。
+  const stops = [...story.querySelectorAll<HTMLElement>(".step[data-chapter]")];
+  const rail = document.getElementById("story-rail")!;
+  const railLinks = [...rail.querySelectorAll<HTMLAnchorElement>("a[data-jump]")];
+  const smoothOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pending = -1, pendingTimer = 0; // 平滑捲動途中又按了一次 ↓：從「正要去的那一章」往下算，不會卡在原地
+  function jumpTo(i: number, focus = false) {
+    const el = stops[i];
+    if (!el) return;
+    pending = i;
+    clearTimeout(pendingTimer);
+    pendingTimer = window.setTimeout(() => { pending = -1; }, 400); // 已經在目標位置、不會再有捲動事件時
+    scrollTo({ top: Math.round(el.getBoundingClientRect().top + scrollY), behavior: smoothOK() ? "smooth" : "auto" });
+    if (focus) el.focus({ preventScroll: true });
+  }
+  // 故事佔住畫面中線時才算「正在看故事」
+  function inStory() {
+    const r = story.getBoundingClientRect(), mid = innerHeight / 2;
+    return r.top <= mid && r.bottom >= mid;
+  }
+  // 目前章節：頂端已經捲過畫面 55% 高度的最後一段（粒子版約等於轉場過半）
+  function currentStop() {
+    const line = innerHeight * 0.55;
+    let k = 0;
+    stops.forEach((el, i) => { if (el.getBoundingClientRect().top <= line) k = i; });
+    return k;
+  }
+  // 目錄、開始按鈕、進度軌的連結：平滑捲到該章並把焦點移過去（沒有 JavaScript 時就是一般錨點）
+  document.addEventListener("click", (e) => {
+    const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[data-jump]") : null;
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const i = stops.findIndex((el) => el.dataset.chapter === a.dataset.jump);
+    if (i < 0) return;
+    e.preventDefault();
+    jumpTo(i, true);
+  });
+  // 進度軌：顯示與否、亮哪一點（首屏不亮；終章之後故事離開畫面中線就收起來）
+  let railRaf = 0;
+  function syncRail() {
+    railRaf = 0;
+    rail.classList.toggle("on", inStory());
+    const cur = currentStop();
+    railLinks.forEach((a) => {
+      const i = stops.findIndex((el) => el.dataset.chapter === a.dataset.jump);
+      if (i === cur) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
+      a.classList.toggle("done", i < cur);
+    });
+  }
+  const queueRail = () => { if (!railRaf) railRaf = requestAnimationFrame(syncRail); };
+  addEventListener("scroll", () => {
+    queueRail();
+    // 捲動停下約 150 毫秒，就當作這次跳章結束
+    clearTimeout(pendingTimer);
+    pendingTimer = window.setTimeout(() => { pending = -1; }, 150);
+  }, { passive: true });
+  addEventListener("resize", queueRail);
+  syncRail();
+  // 讀者自己用滾輪或手指捲動時，取消「正要去的那一章」
+  for (const ev of ["wheel", "touchstart"]) addEventListener(ev, () => { pending = -1; }, { passive: true });
+
+  // 鍵盤：↓／空白鍵／PageDown 下一章，↑／Shift+空白鍵／PageUp 上一章。
+  // 只在粒子版的電腦版面作用（靜態版與手機文字卡是一般頁面，逐章跳會跳過還沒讀到的內文）；
+  // 在輸入框裡、按著修飾鍵、有對話框開著，或已經在第一段之前／終章之後時，交給瀏覽器正常捲動。
+  const wideGL = matchMedia("(min-width: 761px)");
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    let dir = 0;
+    if (e.key === " ") dir = e.shiftKey ? -1 : 1;
+    else if (!e.shiftKey && (e.key === "ArrowDown" || e.key === "PageDown")) dir = 1;
+    else if (!e.shiftKey && (e.key === "ArrowUp" || e.key === "PageUp")) dir = -1;
+    if (!dir || !story.classList.contains("webgl") || !wideGL.matches) return;
+    const t = e.target instanceof Element ? e.target : document.body;
+    if (t.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") || document.querySelector("dialog[open]")) return;
+    // 會自己處理這些按鍵的元件（按鈕的空白鍵、清單與滑桿的方向鍵）不攔截
+    if (e.key === " " && t.closest("button, summary, [role='button'], [role='checkbox'], [role='switch'], [role='tab']")) return;
+    if (t.closest("[role='listbox'], [role='menu'], [role='slider'], [role='tablist'], [role='radiogroup'], [role='grid'], [role='tree']")) return;
+    if (!inStory()) return;
+    let i: number;
+    if (pending >= 0) i = pending + dir;
+    else if (dir > 0) i = stops.findIndex((el) => el.getBoundingClientRect().top > 4);
+    else i = stops.findLastIndex((el) => el.getBoundingClientRect().top < -4);
+    if (i < 0 || i >= stops.length) return;
+    e.preventDefault();
+    jumpTo(i);
+  });
+
   async function start() {
     if (reduce || lite || !webglOK()) return; // 保留靜態版本
-    const [{ createEngine }, { CHAPTERS }, { loadTerrain }, data] = await Promise.all([
+    const [{ createEngine, smooth }, { CHAPTERS }, { loadTerrain }, data] = await Promise.all([
       import("../../lib/story/engine"),
       import("../../lib/story/chapters"),
       import("../../lib/story/chapters/terrain"),
@@ -495,9 +671,31 @@ const pageBase = withBase("p/");
       target = steps.slice(1).reduce((sum, el) =>
         sum + Math.min(1, Math.max(0, (vh - el.getBoundingClientRect().top) / (vh * 0.9))), 0);
     }
-    addEventListener("scroll", () => { readScroll(); wake(); }, { passive: true });
+    addEventListener("scroll", () => { readScroll(); if (target > 0) stopTease(); wake(); }, { passive: true });
     readScroll();
     cur = target;
+
+    // 開場預告：讀者停在首屏約 5 秒沒有捲動，光點就朝第一章的柱狀圖（畫面下方）微微靠攏再退回，
+    // 暗示接下來會排成四十年的時間軸。做法是在畫給引擎的章節位置上加一個小偏移（target 不變，捲動邏輯不受影響）；
+    // 偏移 0.26 時只有出場順序最前面的光點動得比較明顯，標籤也還不會出現。
+    // 讀者一捲動、點擊、按鍵或聚焦到輸入框就永久取消；只是移動滑鼠則退回並重新計時。最多出現 3 次。
+    const TEASE_AMP = 0.26, TEASE_WAIT = 5000, TEASE_GAP = 9000, TEASE_MAX = 3;
+    const TEASE_IN = 1600, TEASE_HOLD = 1200, TEASE_OUT = 1800;
+    let tease = 0, teaseAt = -1, teaseCount = 0, teaseOff = false, teaseTimer = 0;
+    function armTease(delay = TEASE_WAIT) {
+      clearTimeout(teaseTimer);
+      if (teaseOff || teaseCount >= TEASE_MAX) return;
+      teaseTimer = window.setTimeout(() => {
+        if (teaseOff) return;
+        if (target > 0) { stopTease(); return; }
+        if (!visible || document.hidden) { armTease(); return; }
+        teaseAt = performance.now(); teaseCount++; wake();
+      }, delay);
+    }
+    function stopTease() { teaseOff = true; teaseAt = -1; clearTimeout(teaseTimer); }
+    function pauseTease() { if (teaseOff) return; teaseAt = -1; armTease(); }
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart", "focusin"]) addEventListener(ev, stopTease, { passive: true });
+    if (target > 0) stopTease(); else armTease();
 
     // 標籤
     let labelEls: HTMLSpanElement[] = [];
@@ -563,11 +761,12 @@ const pageBase = withBase("p/");
       const r = stage.getBoundingClientRect();
       px = e.clientX - r.left; py = e.clientY - r.top; dirty = true;
       eng.pointer((px / r.width) * 2 - 1, (py / r.height) * 2 - 1);
+      pauseTease();
       wake();
     });
     story.addEventListener("pointerleave", () => { px = -1; hover = -1; tip.hidden = true; });
     story.addEventListener("click", (e) => {
-      if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button, .panel input, .panel form")) return;
+      if (hover < 0 || (e.target as HTMLElement).closest(".panel a, .panel button, .panel input, .panel form, .panel nav")) return;
       location.href = eng.tip(hover)?.href || `${story.dataset.pageBase}${data.id[hover]}/`;
     });
 
@@ -575,7 +774,7 @@ const pageBase = withBase("p/");
       if (px < 0) return;
       const r = stage.getBoundingClientRect();
       const under = document.elementFromPoint(px + r.left, py + r.top);
-      if (under && (under as HTMLElement).closest(".panel h1, .panel h2, .panel p, .panel button, .panel a, .panel input, .panel form, .panel li")) {
+      if (under && (under as HTMLElement).closest(".panel h1, .panel h2, .panel p, .panel button, .panel a, .panel input, .panel form, .panel li, .panel nav")) {
         hover = -1; tip.hidden = true; story.style.cursor = ""; return;
       }
       const i = eng.pick(px, py);
@@ -609,9 +808,19 @@ const pageBase = withBase("p/");
       lastFrame = now;
       cur += (target - cur) * 0.08;
       if (Math.abs(target - cur) < 1e-4) cur = target;
+      // 開場預告的偏移：淡入、停留、淡出；中途取消時平滑退回 0
+      let teaseGoal = 0;
+      if (teaseAt >= 0) {
+        const t = now - teaseAt;
+        if (t >= TEASE_IN + TEASE_HOLD + TEASE_OUT) { teaseAt = -1; armTease(TEASE_GAP); }
+        else teaseGoal = TEASE_AMP * (t < TEASE_IN ? smooth(t / TEASE_IN)
+          : t < TEASE_IN + TEASE_HOLD ? 1 : 1 - smooth((t - TEASE_IN - TEASE_HOLD) / TEASE_OUT));
+      }
+      tease += (teaseGoal - tease) * 0.12;
+      if (Math.abs(teaseGoal - tease) < 1e-4) tease = teaseGoal;
       if (dirty) { updateHover(); dirty = false; }
-      eng.render(animT, cur, hover);
-      const busy = cur !== target || !eng.settled;
+      eng.render(animT, cur + tease, hover);
+      const busy = cur !== target || tease !== 0 || teaseAt >= 0 || !eng.settled;
       if (busy || labelsDirty) { syncLabels(); labelsDirty = busy; }
       if (busy) lastActive = now;
     }

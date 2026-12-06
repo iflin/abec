@@ -1,0 +1,29 @@
+---
+// 關於資料、資料下載頁用的線條圖示（stroke 跟隨文字色）。純裝飾，一律 aria-hidden。
+interface Props { name: keyof typeof PATHS; size?: number; class?: string }
+const PATHS = {
+  // 紙本摘要集：翻開的書
+  book: '<path d="M3 5.5c2.6-1 5.3-1 8 .6v13c-2.7-1.6-5.4-1.6-8-.6z"/><path d="M21 5.5c-2.6-1-5.3-1-8 .6v13c2.7-1.6 5.4-1.6 8-.6z"/>',
+  // 表格
+  table: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/>',
+  // 從原稿轉出：文件＋向外的箭頭
+  extract: '<path d="M13 3.5H6.5a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5H11"/><path d="M13 3.5 18 8.5v3"/><path d="M13 3.5v5h5"/><path d="M14 17h7M18 14l3 3-3 3"/>',
+  // 逐筆比對：兩欄＋勾
+  compare: '<rect x="3.5" y="4.5" width="7" height="15" rx="1.2"/><rect x="13.5" y="4.5" width="7" height="9" rx="1.2"/><path d="M14.5 18.2l2 2 3.5-3.7"/><path d="M5.5 8.5h3M5.5 11.5h3M15.5 8.5h3"/>',
+  // 原稿轉出：文件＋勾
+  original: '<path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/><path d="M9 14l2 2 4-4.2"/>',
+  // OCR：掃描框
+  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M3 12h18"/><path d="M8 8.5h8M8 15.5h5"/>',
+  // 人工整理：鉛筆
+  pencil: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>',
+  // 檔案（下載卡）
+  file: '<path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/>',
+  download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16.5v2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cross: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+} as const;
+const { name, size = 24, class: cls } = Astro.props;
+---
+<svg class:list={["ic", cls]} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><Fragment set:html={PATHS[name]} /></svg>

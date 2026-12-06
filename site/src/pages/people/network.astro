@@ -1,6 +1,12 @@
 ---
-// 互動合作關係圖：可搜尋、縮放、篩選，點選研究者看他的合作圈。
+// 合作關係圖：四個分頁。網路圖（互動，可搜尋、縮放、篩選，點選研究者看他的合作圈；lib/explorer.ts）為預設，
+// 另有合作矩陣、世代弧線圖、合作風格三張建置時算好的靜態 SVG（components/collab-people/，計算在 lib/collab-people.ts）。
+// 分頁記在網址 ?view=…；沒有 JavaScript 時只顯示網路圖分頁（分頁列隱藏）。
 import Base from "../../layouts/Base.astro";
+import Matrix from "../../components/collab-people/Matrix.astro";
+import Arcs from "../../components/collab-people/Arcs.astro";
+import Scatter from "../../components/collab-people/Scatter.astro";
+import "../../components/collab-people/views.css";
 import { withBase } from "../../lib/data";
 import { TAXA } from "../../lib/taxa";
 import { networkVersion } from "../../lib/network-data";
@@ -8,18 +14,30 @@ import { networkVersion } from "../../lib/network-data";
 const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data-t${k}`, v]));
 // 資料檔網址帶內容版本：可長期快取（見 scripts/postbuild.mjs 的 _headers），內容改變時網址跟著變
 const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
+const VIEWS = [
+  { id: "network", label: "網路圖", panel: "nx" },
+  { id: "matrix", label: "合作矩陣", panel: "cp-matrix" },
+  { id: "arcs", label: "世代弧線圖", panel: "cp-arcs" },
+  { id: "style", label: "合作風格", panel: "cp-style" },
+];
 ---
-<Base title="合作關係圖" description="臺灣動物行為暨生態研討會研究者的合作關係圖：搜尋研究者、縮放與篩選，點選看他的合作圈。">
+<Base title="合作關係圖" description="臺灣動物行為暨生態研討會研究者的合作關係：可搜尋、縮放的網路圖，以及合作矩陣、世代弧線圖與合作風格散布圖。">
   <!-- 資料檔與網頁同時開始下載，不必等關係圖的程式執行後才抓（explorer.ts 的 fetch 會用到這份預先載入） -->
   <link slot="head" rel="preload" href={dataUrl} as="fetch" crossorigin="anonymous" />
   <div class="wrap">
     <header class="head">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
       <h1>合作關係圖</h1>
-      <p class="muted measure">每個點是一位研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗、兩人也靠得越近。預設只顯示發表 5 篇以上、合作 2 篇以上的關係，可在下方篩選改成 2 篇。拖曳移動，按住 Ctrl／⌘ 再捲動（手機用雙指）縮放，點一下看他的合作圈。</p>
+      <p class="muted measure">四種看研究者合作的方式：網路圖找人、看誰和誰連在一起；合作矩陣看研究群；世代弧線圖看資深與新進研究者之間的合作；合作風格比較每個人合作的廣度。</p>
     </header>
 
-    <section class="nx" id="nx" data-src={dataUrl} data-base={withBase("")} {...taxaAttrs}>
+    <div class="cp-tabs" id="cp-tabs" role="tablist" aria-label="切換合作關係的圖表" hidden>
+      {VIEWS.map((v, i) => <button type="button" role="tab" id={`cp-tab-${v.id}`} data-view={v.id} aria-controls={v.panel} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{v.label}</button>)}
+    </div>
+
+    <div class="cp-views">
+    <section class="nx" id="nx" role="tabpanel" aria-labelledby="cp-tab-network" data-keep data-src={dataUrl} data-base={withBase("")} {...taxaAttrs}>
+      <p class="muted measure nx-how">每個點是一位研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗、兩人也靠得越近。預設只顯示發表 5 篇以上、合作 2 篇以上的關係，可在下方篩選改成 2 篇。拖曳空白處移動整張圖，按住 Ctrl／⌘ 再捲動（手機用雙指）縮放，點一下看他的合作圈；拖曳某個點（手機請長按再拖）可以把他移開，他的合作者會跟著動，放開後固定在原地，雙擊可取消固定。</p>
       <form class="controls" role="search">
         <label class="search">
           <span class="lbl">找研究者</span>
@@ -35,9 +53,6 @@ const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
         <label><span class="lbl">年代</span>
           <span class="range"><select id="nx-from" aria-label="起始年"></select>–<select id="nx-to" aria-label="結束年"></select></span>
         </label>
-        <label><span class="lbl">顏色</span>
-          <select id="nx-color"><option value="taxon">主要研究類群</option><option value="era">開始發表的年代</option></select>
-        </label>
       </form>
       <div class="stage">
         <canvas tabindex="-1" role="img" aria-label="研究者合作關係圖（可用上方的搜尋框找人，結果顯示在右側面板）"></canvas>
@@ -46,6 +61,7 @@ const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
           <button id="nx-out" type="button" aria-label="縮小">－</button>
           <button id="nx-fit" type="button" aria-label="回到全圖">⤢</button>
         </div>
+        <button id="nx-reset" class="reset" type="button" hidden>↺ 重設佈局</button>
         <div id="nx-tip" class="tip" hidden></div>
         <p id="nx-wheel" class="wheel-hint" hidden>按住 Ctrl 或 ⌘ 再捲動，可以縮放關係圖</p>
         <aside id="nx-panel" class="panel tagcard" hidden aria-live="polite"></aside>
@@ -53,23 +69,40 @@ const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
       </div>
       <div class="foot">
         <span id="nx-count" class="mono"></span>
-        <span id="nx-legend" class="legend"></span>
+        <span class="legend" aria-hidden="true">
+          <span><i class="sz s1"></i><i class="sz s2"></i><i class="sz s3"></i>點越大、越亮，發表越多</span>
+          <span><i class="hot"></i>選取的研究者與他的合作</span>
+          <span><i class="pin"></i>拖曳後固定的研究者</span>
+        </span>
       </div>
       <p id="nx-status" class="sr-only" aria-live="polite"></p>
       <noscript><p>這張圖需要 JavaScript。也可以從<a href={withBase("people/")}>研究者列表</a>瀏覽。</p></noscript>
     </section>
-    <p class="muted small">姓名合併由程式自動處理，同名不同人或同人不同寫法仍可能有誤。只發表 1 篇的作者未列入。</p>
+    <section class="cp-panel" id="cp-matrix" role="tabpanel" aria-labelledby="cp-tab-matrix" hidden><Matrix /></section>
+    <section class="cp-panel" id="cp-arcs" role="tabpanel" aria-labelledby="cp-tab-arcs" hidden><Arcs /></section>
+    <section class="cp-panel" id="cp-style" role="tabpanel" aria-labelledby="cp-tab-style" hidden><Scatter /></section>
+    </div>
+    <p class="muted small">姓名合併由程式自動處理，同名不同人或同人不同寫法仍可能有誤。只發表 1 篇的作者不列為圖中的點（合作風格的「合作者人數」仍把他們算進去）。</p>
   </div>
 </Base>
 
 <script>
   import { initExplorer } from "../../lib/explorer";
+  import { initViews, initMatrix, initArcs } from "../../components/collab-people/views";
+  // 先決定分頁（網址 ?view=…）；網路圖分頁隱藏時畫布尺寸不變（見 views.css 的 [data-off]），explorer 照常初始化
+  const tabs = document.getElementById("cp-tabs");
+  if (tabs) initViews(tabs);
   const el = document.getElementById("nx");
   if (el) initExplorer(el);
+  const matrix = document.querySelector<SVGSVGElement>("svg.cp-matrix");
+  if (matrix) initMatrix(matrix);
+  const arcs = document.querySelector<SVGSVGElement>("svg.cp-arcs");
+  if (arcs) initArcs(arcs);
 </script>
 
 <style>
   .head { padding: 40px 0 12px; }
+  .nx-how { font-size: .92rem; margin: 0 0 4px; }
   .eyebrow a { color: inherit; text-decoration: none; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 8px 0 12px; }
   .controls label { display: grid; gap: 3px; }
@@ -77,15 +110,21 @@ const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
   .controls input, .controls select { font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text); }
   .search input { width: 14em; }
   .range { display: flex; gap: 4px; align-items: center; }
-  .stage { position: relative; height: min(76vh, 760px); min-height: 420px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); overflow: hidden; }
-  canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; outline: none; }
+  .stage { position: relative; height: min(76vh, 760px); min-height: 420px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 8%, transparent); }
+  canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: move; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .wheel-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; border-radius: 6px; background: color-mix(in oklab, var(--text) 82%, transparent); color: var(--bg); font-size: .9rem; pointer-events: none; }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
   .nx.ready .loading { display: none; }
   .zoom { position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px; }
   .zoom button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font-size: 1rem; cursor: pointer; }
   .zoom button:hover { border-color: var(--label); }
-  .tip { position: absolute; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 4px 8px; font-size: .8rem; white-space: nowrap; }
+  /* 重設佈局：有節點被移動過才出現，放在縮放按鈕右側 */
+  .reset { position: absolute; left: 56px; bottom: 12px; height: 34px; padding: 0 12px; border: 1px solid var(--label); border-radius: 4px;
+    background: var(--bg); color: var(--label); font: inherit; font-size: .85rem; cursor: pointer; }
+  .reset:hover { background: color-mix(in oklab, var(--label) 12%, var(--bg)); }
+  /* 與全站圖表資訊框（ChartTip）同樣式 */
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 10px; font-size: .82rem; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, .28); }
   .panel { position: absolute; top: 12px; right: 12px; width: min(300px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 18px 18px 14px; }
   .panel :global(h2) { margin: 0 24px 4px 0; font-size: 1.3rem; }
   .panel :global(h3) { font-size: .9rem; margin: 14px 0 4px; color: var(--label); }
@@ -99,14 +138,18 @@ const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
   .panel :global(.close) { position: absolute; top: 8px; right: 10px; background: none; border: 0; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--text-2); }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 8px; font-size: .8rem; color: var(--text-2); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
-  .legend :global(i) { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
-  .legend :global(.ramp) { display: inline-block; width: 80px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--label), var(--text-2), var(--accent)); }
+  .legend > span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend i { display: inline-block; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px color-mix(in oklab, var(--accent) 60%, transparent); }
+  .legend .s1 { width: 4px; height: 4px; opacity: .7; } .legend .s2 { width: 7px; height: 7px; opacity: .85; } .legend .s3 { width: 11px; height: 11px; margin-right: 4px; }
+  .legend .pin { width: 9px; height: 9px; background: none; border: 1.2px dashed var(--label); box-shadow: none; }
+  .legend .hot { width: 9px; height: 9px; background: var(--label); box-shadow: 0 0 6px color-mix(in oklab, var(--label) 60%, transparent); }
   .small { font-size: .8rem; margin-top: 16px; }
   @media (max-width: 640px) {
     .search input { width: 100%; } .controls label.search { width: 100%; }
     /* 手機：側欄改為底部抽屜，不蓋住整張圖 */
     .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52%; border-radius: 12px 12px 0 0; border-bottom: 0; }
     .zoom button { width: 44px; height: 44px; }
+    .reset { left: 66px; height: 44px; }
     .panel :global(.close) { width: 44px; height: 44px; top: 2px; right: 2px; }
   }
 </style>

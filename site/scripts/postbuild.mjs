@@ -14,8 +14,12 @@ if (!existsSync(pub)) {
   console.error("找不到 data/public/（公開下載檔），請先執行 python3 pipeline/build.py");
   process.exit(1);
 }
-cpSync(pub, new URL("download/", dist), { recursive: true });
-console.log("已複製公開詮釋資料到 dist/download/");
+// 資料還在補齊中，下載頁與檔案暫不公開；重新開放時改成 true（並把 src/pages/_download.astro 改回 download.astro）
+const DOWNLOAD_OPEN = false;
+if (DOWNLOAD_OPEN) {
+  cpSync(pub, new URL("download/", dist), { recursive: true });
+  console.log("已複製公開詮釋資料到 dist/download/");
+}
 
 const pages = new URL("pages/", data);
 if (process.env.DEPLOY !== "1" && existsSync(pages)) {

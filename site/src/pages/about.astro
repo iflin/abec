@@ -1,83 +1,303 @@
 ---
 import Base from "../layouts/Base.astro";
 import Contact from "../components/Contact.astro";
-import { presentations, withBase, hasAbstract } from "../lib/data";
+import CompletenessMatrix from "../components/about/CompletenessMatrix.astro";
+import Icon from "../components/about/Icon.astro";
+import { presentations, conferences, withBase, hasAbstract, quality, type Quality } from "../lib/data";
 import { people } from "../lib/people";
 import { species } from "../lib/species";
 const ps = presentations();
 const withAbs = ps.filter(hasAbstract).length;
 const persons = people();
 const spN = species().length;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+// 上方的四張數字卡
+const yMin = Math.min(...ps.map((p) => p.year)), yMax = Math.max(...ps.map((p) => p.year));
+const STATS = [
+  { k: "PAPERS", label: "篇數", v: ps.length.toLocaleString(), sub: `${yMin}–${yMax} 年各屆發表` },
+  { k: "ABSTRACTS", label: "有摘要的比例", v: pct(withAbs / ps.length), sub: `${withAbs.toLocaleString()} 篇附有摘要` },
+  { k: "RESEARCHERS", label: "研究者人數", v: persons.length.toLocaleString(), sub: "所有出現過的作者" },
+  { k: "SPECIES", label: "物種數", v: spN.toLocaleString(), sub: "對照臺灣物種名錄（TaiCOL）" },
+];
+
+// 資料從哪裡來：由下方段落整理出的四個步驟（段落本身不變）
+const FLOW = [
+  { icon: "book", t: "紙本／PDF 摘要集", d: "歷屆的議程與摘要集" },
+  { icon: "table", t: "逐筆整理成表格", d: "早期由一群朋友在工作之餘整理" },
+  { icon: "extract", t: "原始議程與摘要集重新轉出", d: "2026 年起" },
+  { icon: "compare", t: "與過去人工整理逐筆比對", d: "修正辨識錯誤" },
+] as const;
+
+// 資料品質標示：每種標示的篇數
+const qCount: Record<Quality["key"], number> = { original: 0, ocr: 0, manual: 0 };
+for (const p of ps) qCount[quality(p).key]++;
+const QUALITY = [
+  { key: "original", icon: "original", label: "原稿轉出", desc: "由原始摘要集或議程的文字直接轉出，並與過去的人工整理逐筆比對。頁面上可對照原稿頁面圖。" },
+  { key: "ocr", icon: "scan", label: "OCR 摘要", desc: "題目與作者沿用人工整理；摘要由掃描辨識（OCR）而來，可能有錯字，請以原稿為準。" },
+  { key: "manual", icon: "pencil", label: "人工整理", desc: "沿用過去人工整理的資料，已做格式統一與明顯錯字修正，尚未與原始檔比對。" },
+] as const;
+
+// 已知缺漏：每一年的狀態（資料缺、未舉辦、只有題目、OCR 摘要、部分 OCR、完整）
+const notHeld = new Set(conferences().filter((c) => c.held === false).map((c) => c.year));
+const gY1 = Math.max(yMax, ...conferences().map((c) => c.year));
+type GapState = "missing" | "notheld" | "noabs" | "ocr" | "ok";
+const GAP_LABEL: Record<GapState, string> = { missing: "資料缺", notheld: "未舉辦", noabs: "只有題目", ocr: "OCR 摘要", ok: "有摘要" };
+const gapYears = Array.from({ length: gY1 - 1986 + 1 }, (_, i) => 1986 + i).map((year) => {
+  const list = ps.filter((p) => p.year === year);
+  if (!list.length) return { year, state: (notHeld.has(year) ? "notheld" : "missing") as GapState, n: 0, abs: 0, partOcr: false };
+  const abs = list.filter(hasAbstract).length / list.length;
+  const ocr = list.filter((p) => quality(p).key === "ocr").length;
+  const state: GapState = abs < 0.5 ? "noabs" : ocr > list.length / 2 ? "ocr" : "ok";
+  return { year, state, n: list.length, abs, partOcr: state === "ok" && ocr > 0 };
+});
+const gapTip = (g: (typeof gapYears)[number]) =>
+  g.state === "missing" ? `${g.year} 年：資料尚未取得，歡迎提供議程或摘要集`
+  : g.state === "notheld" ? `${g.year} 年：查無舉辦紀錄`
+  : `${g.year} 年：${g.n} 篇，${pct(g.abs)} 有摘要${g.state === "ocr" ? "，摘要多由 OCR 辨識" : g.partOcr ? "，部分摘要由 OCR 辨識" : ""}`;
+
+// 本頁目錄
+const TOC = [
+  ["sources", "資料從哪裡來"], ["quality", "資料品質標示"], ["counts", "數字怎麼算"], ["history", "口述歷史"],
+  ["license", "授權"], ["gaps", "已知缺漏"], ["other-sources", "其他資料來源"], ["thanks", "致謝"],
+] as const;
 ---
 <Base title="關於資料">
-  <header class="wrap measure about-head">
+  <header class="wrap about-head">
     <p class="eyebrow">ABOUT THE DATA</p>
     <h1>關於這份資料</h1>
+    <p class="lede muted">四十年的研討會資料，哪些年份齊全、哪些還有缺口，一張圖看完。</p>
   </header>
-  <figure class="kv">
-    <img src={withBase("og/keyvisual-1200.webp")} srcset={`${withBase("og/keyvisual-1200.webp")} 1200w, ${withBase("og/keyvisual.webp")} 2400w`} sizes="(max-width: 1232px) calc(100vw - 32px), 1200px" width="2400" height="1260" alt="夜色中的臺灣立體地形，各屆研討會舉辦地點立著發光的柱子，北部與中部最密集。" fetchpriority="high" />
-    <figcaption class="muted">歷屆舉辦地點，光柱高度代表該屆發表篇數。地形：內政部 20 公尺網格數值地形模型，以 Blender 算繪。</figcaption>
-  </figure>
-  <article class="wrap measure about">
-    <p>動物行為暨生態研討會（動行）是臺灣歷史最久、參與人數最多的動物生態研討會之一。這個網站收錄歷屆的發表資料，目前共 {ps.length.toLocaleString()} 篇，其中 {withAbs.toLocaleString()} 篇附有摘要。</p>
 
-    <h2>資料從哪裡來</h2>
-    <p>早期資料由一群生命科學相關系所畢業的朋友，在工作之餘把紙本與 PDF 摘要集逐筆整理成表格。2026 年起，我們正以原始的議程與摘要集重新轉出資料，並和過去的人工整理逐筆比對，修正辨識錯誤。</p>
+  <section class="wrap hero" aria-label="資料完整度">
+    <CompletenessMatrix />
+  </section>
 
-    <h2>資料品質標示</h2>
-    <dl class="legend">
-      <dt><span class="tag q-original">原稿轉出</span></dt><dd>由原始摘要集或議程的文字直接轉出，並與過去的人工整理逐筆比對。頁面上可對照原稿頁面圖。</dd>
-      <dt><span class="tag q-ocr">OCR 摘要</span></dt><dd>題目與作者沿用人工整理；摘要由掃描辨識（OCR）而來，可能有錯字，請以原稿為準。</dd>
-      <dt><span class="tag q-manual">人工整理</span></dt><dd>沿用過去人工整理的資料，已做格式統一與明顯錯字修正，尚未與原始檔比對。</dd>
-    </dl>
-    <p class="muted"><small>原稿頁面圖中的 email、電話與通訊地址已遮蔽。</small></p>
-
-    <h2 id="counts">數字怎麼算</h2>
-    <p>同一個對象在不同頁面可能出現不同的數字，因為計算方式不同：</p>
-    <dl class="legend counts">
-      <dt>物種篇數</dt><dd>物種頁、首頁的「最常研究的物種」：題目與關鍵字對照臺灣物種名錄（TaiCOL）後的篇數，共 {spN} 種。搜尋頁的筆數是全文命中（摘要裡提到也算），通常比較多。</dd>
-      <dt>分類群篇數</dt><dd>分類群頁的篇數只算「主要研究對象」；搜尋頁的分類群篩選連同次要對象一起算。</dd>
-      <dt>研究者人數</dt><dd>{persons.length.toLocaleString()} 位是所有出現過的作者；有個人頁的是發表 2 篇以上的 {persons.filter((p) => p.count >= 2).length.toLocaleString()} 位。</dd>
-      <dt>發表篇數</dt><dd>包含口頭、壁報與專題演講；2022 年的一般論文只有題目，沒有摘要。</dd>
-    </dl>
-
-    <h2>口述歷史</h2>
-    <p>2018 年籌備三十週年研討會時，團隊訪問了幾位早年的參與者：<a href={withBase("history/lin-yaw-sung/")}>林曜松教授</a>談研討會最早在臺大動物系教室的小型聚會與 1986 年的野生動物保育研討會；<a href={withBase("history/li-ling-ling/")}>李玲玲教授</a>談研討會規模變大後的課題與師生傳承。整理稿的人名與年代仍待核對（<a href={withBase("history/")}>所有口述歷史</a>）。</p>
-    <p>當年整理這份資料的初衷，訪問現場有人這樣說：「之前想要去找自己在研討會發表的東西，發現找不到⋯⋯所以想說把它集中。」</p>
-
-    <h2>資料下載與授權</h2>
-    <p>題目、作者、單位、年份等詮釋資料以<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">創用 CC 姓名標示 4.0</a> 授權，可以在<a href={withBase("download/")}>資料下載</a>頁取得。摘要與原稿頁面圖的著作權屬於各篇作者，只在網站上展示，請勿整批擷取或再散布。</p>
-
-    <h2>已知缺漏</h2>
-    <ul>
-      <li>1987–1992 年的資料尚未取得；2025 年查無舉辦紀錄（2024 年為第 35 屆、2026 年為第 36 屆）。</li>
-      <li>2019、2022–2024 年的資料取自網路公開的摘要集與大會手冊；2022 年手冊只收專題演講的摘要，一般論文只有題目與報告者。</li>
-      <li>2020 年的資料取自大會手冊；手冊電子檔有 38 頁的文字損毀，這些篇由原稿辨識（OCR）後逐頁校對，可能有少數錯字。編號 OM19 在手冊中沒有摘要頁，只有議程資料。</li>
-      <li>1999、2002–2008、2010、2013–2015 年目前只有題目，沒有摘要，歡迎提供摘要集。1993–1998、2000、2001 年的摘要由掃描本或翻拍照片辨識（OCR），可能有錯字；2000、2001 年可對照原稿頁面圖。</li>
-      <li>2021 年各場次的組別名稱是依篇目推定（徵稿簡章公布的主題代碼與實際場次不一致）。</li>
-      <li>同一位研究者的不同寫法（例如中英文名）已依對照表部分合併，仍可能有遺漏。</li>
+  <section class="wrap" aria-label="資料概況">
+    <ul class="stats">
+      {STATS.map((s) => (
+        <li class="tagcard stat">
+          <span class="k">{s.k}</span>
+          <span class="lab">{s.label}</span>
+          <span class="v">{s.v}</span>
+          <span class="sub muted">{s.sub}</span>
+        </li>
+      ))}
     </ul>
-    <p>如果您保存有這些年份的議程或摘要集，或發現資料錯誤，歡迎<Contact />。每一篇的頁面下方也有「回報這一筆資料」的連結。</p>
+  </section>
 
-    <h2>其他資料來源</h2>
-    <p>首頁「走遍臺灣」的地形來自內政部不分幅全臺 20 公尺網格數值地形模型（2025 年版；新竹山區的資料缺漏以較早版本補上），依政府資料開放授權條款第一版使用。</p>
+  <div class="wrap about-grid"><div class="about-cols">
+    <nav class="toc" aria-label="本頁目錄">
+      <p class="toc-h mono">本頁目錄</p>
+      <ol>
+        {TOC.map(([id, label]) => <li><a href={`#${id}`} data-toc={id}>{label}</a></li>)}
+      </ol>
+    </nav>
 
-    <h2>致謝</h2>
-    <p>感謝姚正得老師、林思民老師、王弘毅老師與林曜松老師協助取得早期研討會的資料。</p>
-    <p><b>一起製作的朋友們</b>：林奕甫、柯伶樺、陳淯茜、呂亞紋、蔡其芯、陳東、呂亞融、陳穎萱。</p>
-    <p class="muted"><small>舊版網站（2018）的程式碼保存在 GitHub 的 <a href="https://github.com/iflin/abec/tree/legacy-2018">legacy-2018</a> 標籤。</small></p>
-  </article>
+    <article class="about">
+      <p>動物行為暨生態研討會（動行）是臺灣歷史最久、參與人數最多的動物生態研討會之一。這個網站收錄歷屆的發表資料，目前共 {ps.length.toLocaleString()} 篇，其中 {withAbs.toLocaleString()} 篇附有摘要。</p>
+
+      <h2 id="sources" class="hand">資料從哪裡來</h2>
+      <ol class="flow" aria-label="資料整理流程">
+        {FLOW.map((s, i) => (
+          <li class="step">
+            <span class="step-ic"><Icon name={s.icon} size={26} /></span>
+            <span class="step-n mono">{String(i + 1).padStart(2, "0")}</span>
+            <span class="step-t">{s.t}</span>
+            <span class="step-d muted">{s.d}</span>
+          </li>
+        ))}
+      </ol>
+      <p>早期資料由一群生命科學相關系所畢業的朋友，在工作之餘把紙本與 PDF 摘要集逐筆整理成表格。2026 年起，我們正以原始的議程與摘要集重新轉出資料，並和過去的人工整理逐筆比對，修正辨識錯誤。</p>
+
+      <h2 id="quality" class="hand">資料品質標示</h2>
+      <ul class="qcards">
+        {QUALITY.map((q) => (
+          <li class={`qcard q-${q.key}`}>
+            <div class="qc-top">
+              <span class="qc-ic"><Icon name={q.icon} size={28} /></span>
+              <span class={`tag q-${q.key}`}>{q.label}</span>
+            </div>
+            <p class="qc-d">{q.desc}</p>
+            <div class="qc-n">
+              <span class="mono"><b>{qCount[q.key].toLocaleString()}</b> 篇・{pct(qCount[q.key] / ps.length)}</span>
+              <span class="qc-bar" aria-hidden="true"><i style={`width:${(qCount[q.key] / ps.length) * 100}%`}></i></span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="muted"><small>原稿頁面圖中的 email、電話與通訊地址已遮蔽。</small></p>
+
+      <h2 id="counts" class="hand">數字怎麼算</h2>
+      <p>同一個對象在不同頁面可能出現不同的數字，因為計算方式不同：</p>
+      <dl class="legend counts">
+        <dt>物種篇數</dt><dd>物種頁、首頁的「最常研究的物種」：題目與關鍵字對照臺灣物種名錄（TaiCOL）後的篇數，共 {spN} 種。搜尋頁的筆數是全文命中（摘要裡提到也算），通常比較多。</dd>
+        <dt>分類群篇數</dt><dd>分類群頁的篇數只算「主要研究對象」；搜尋頁的分類群篩選連同次要對象一起算。</dd>
+        <dt>研究者人數</dt><dd>{persons.length.toLocaleString()} 位是所有出現過的作者；有個人頁的是發表 2 篇以上的 {persons.filter((p) => p.count >= 2).length.toLocaleString()} 位。</dd>
+        <dt>發表篇數</dt><dd>包含口頭、壁報與專題演講；2022 年的一般論文只有題目，沒有摘要。</dd>
+      </dl>
+
+      <h2 id="history" class="hand">口述歷史</h2>
+      <p>2018 年籌備三十週年研討會時，團隊訪問了幾位早年的參與者：<a href={withBase("history/lin-yaw-sung/")}>林曜松教授</a>談研討會最早在臺大動物系教室的小型聚會與 1986 年的野生動物保育研討會；<a href={withBase("history/li-ling-ling/")}>李玲玲教授</a>談研討會規模變大後的課題與師生傳承。整理稿的人名與年代仍待核對（<a href={withBase("history/")}>所有口述歷史</a>）。</p>
+      <p>當年整理這份資料的初衷，訪問現場有人這樣說：「之前想要去找自己在研討會發表的東西，發現找不到⋯⋯所以想說把它集中。」</p>
+
+      <h2 id="license" class="hand">授權</h2>
+      <p>題目、作者、單位、年份等詮釋資料以<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">創用 CC 姓名標示 4.0</a> 授權；資料還在補齊中，整批下載將在之後開放。摘要與原稿頁面圖的著作權屬於各篇作者，只在網站上展示，請勿整批擷取或再散布。</p>
+
+      <h2 id="gaps" class="hand">已知缺漏</h2>
+      <ol class="years" aria-label={`${1986}–${gY1} 年各屆的資料狀態`}>
+        {gapYears.map((g) => {
+          const body = <>
+            <span class="y mono">{g.year}</span>
+            <span class="s">{GAP_LABEL[g.state]}{g.partOcr && <span class="dot" aria-hidden="true"></span>}</span>
+          </>;
+          return (
+            <li>
+              {g.state === "missing"
+                ? <a class={`yc ${g.state}`} href="#gaps-contact" title={gapTip(g)} aria-label={gapTip(g)}>{body}</a>
+                : g.state === "notheld"
+                  ? <span class={`yc ${g.state}`} title={gapTip(g)}>{body}</span>
+                  : <a class={`yc ${g.state}`} href={withBase(`conferences/${g.year}/`)} title={gapTip(g)} aria-label={gapTip(g)}>{body}</a>}
+            </li>
+          );
+        })}
+      </ol>
+      <p class="years-key muted">
+        <span><i class="k missing"></i>資料缺（點選可聯絡我們）</span>
+        <span><i class="k notheld"></i>未舉辦</span>
+        <span><i class="k noabs"></i>只有題目</span>
+        <span><i class="k ocr"></i>摘要多由 OCR 辨識</span>
+        <span><i class="k ok"></i>有摘要<span class="dot"></span>＝部分 OCR</span>
+      </p>
+      <ul>
+        <li>1986–1992 年的資料尚未取得；2025 年查無舉辦紀錄（2024 年為第 35 屆、2026 年為第 36 屆）。</li>
+        <li>2019、2022–2024 年的資料取自網路公開的摘要集與大會手冊；2022 年手冊只收專題演講的摘要，一般論文只有題目與報告者。</li>
+        <li>2020 年的資料取自大會手冊；手冊電子檔有 38 頁的文字損毀，這些篇由原稿辨識（OCR）後逐頁校對，可能有少數錯字。編號 OM19 在手冊中沒有摘要頁，只有議程資料。</li>
+        <li>1999、2002–2008、2010、2013–2015 年目前只有題目，沒有摘要，歡迎提供摘要集。1993–1998、2000、2001 年的摘要由掃描本或翻拍照片辨識（OCR），可能有錯字；2000、2001 年可對照原稿頁面圖。</li>
+        <li>2021 年各場次的組別名稱是依篇目推定（徵稿簡章公布的主題代碼與實際場次不一致）。</li>
+        <li>同一位研究者的不同寫法（例如中英文名）已依對照表部分合併，仍可能有遺漏。</li>
+      </ul>
+      <p id="gaps-contact" class="contact-p">如果您保存有這些年份的議程或摘要集，或發現資料錯誤，歡迎<Contact />。每一篇的頁面下方也有「回報這一筆資料」的連結。</p>
+
+      <h2 id="other-sources" class="hand">其他資料來源</h2>
+      <p>首頁「走遍臺灣」的地形來自內政部不分幅全臺 20 公尺網格數值地形模型（2025 年版；新竹山區的資料缺漏以較早版本補上），依政府資料開放授權條款第一版使用。</p>
+
+      <h2 id="thanks" class="hand">致謝</h2>
+      <p>感謝姚正得老師、林思民老師、王弘毅老師與林曜松老師協助取得早期研討會的資料。</p>
+      <p><b>一起製作的朋友們</b>：林奕甫、柯伶樺、陳淯茜、呂亞紋、蔡其芯、陳東、呂亞融、陳穎萱。</p>
+      <p class="muted"><small>舊版網站（2018）的程式碼保存在 GitHub 的 <a href="https://github.com/iflin/abec/tree/legacy-2018">legacy-2018</a> 標籤。</small></p>
+    </article>
+  </div></div>
 </Base>
 
+<script>
+  // 本頁目錄：標出目前讀到的段落
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc a[data-toc]")];
+  const heads = links.map((a) => document.getElementById(a.dataset.toc!)).filter((h): h is HTMLElement => !!h);
+  if (links.length && "IntersectionObserver" in window) {
+    const mark = (id: string) => links.forEach((a) => (a.dataset.toc === id ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+    const io = new IntersectionObserver(() => {
+      // 取最後一個已經捲過視窗上方三分之一的標題
+      const line = innerHeight / 3;
+      const cur = heads.filter((h) => h.getBoundingClientRect().top < line).pop() ?? heads[0];
+      mark(cur.id);
+    }, { rootMargin: "0px 0px -60% 0px", threshold: [0, 1] });
+    heads.forEach((h) => io.observe(h));
+  }
+</script>
+
 <style>
-  .kv { margin: 0 auto; max-width: 1200px; padding: 24px 16px 0; }
-  .kv img { display: block; width: 100%; height: auto; max-height: 48vh; object-fit: cover; object-position: 50% 55%; border-radius: 6px; background: #0b1f1a; }
   .about-head { padding-top: 40px; }
-  .about-head h1 { margin-bottom: 0; }
-  .kv figcaption { font-size: .8rem; margin-top: 8px; }
-  .about { padding-top: 24px; }
-  h2 { margin-top: 2em; }
+  .about-head h1 { margin-bottom: 6px; }
+  .lede { margin: 0; max-width: var(--measure); }
+  .hero { padding-top: 24px; padding-bottom: 8px; }
+
+  /* 數字卡 */
+  .stats { list-style: none; padding: 0; margin: 28px 0 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .stat { display: flex; flex-direction: column; gap: 2px; padding: 22px 16px 14px; }
+  .stat .k { padding-left: 10px; }
+  .stat .lab { font-size: .88rem; color: var(--text-2); margin-top: 4px; }
+  .stat .v { font-family: var(--display); font-weight: 900; font-size: clamp(1.7rem, 3.4vw, 2.3rem); line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+  .stat .sub { font-size: .78rem; line-height: 1.5; }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* 主文＋目錄：容器夠寬時目錄放右側並固定；不夠寬時是文章上方的一排標籤 */
+  .about-grid { container-type: inline-size; }
+  .about { max-width: var(--measure); padding-top: 16px; }
+  .toc { margin: 24px 0 0; }
+  .toc-h { font-size: .7rem; letter-spacing: .12em; color: var(--accent); margin: 0 0 6px; }
+  .toc ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .toc a { display: inline-block; font-size: .84rem; line-height: 1.5; padding: 3px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--text-2); text-decoration: none; }
+  .toc a:hover, .toc a[aria-current] { color: var(--text); border-color: var(--accent); }
+  @container (min-width: 940px) {
+    .about-cols { display: grid; grid-template-columns: minmax(0, var(--measure)) 200px; column-gap: 56px; align-items: start; }
+    .about { grid-column: 1; grid-row: 1; }
+    .toc { grid-column: 2; grid-row: 1; position: sticky; top: 24px; margin-top: 56px; }
+    .toc ol { flex-direction: column; flex-wrap: nowrap; gap: 0; border-left: 1px solid var(--line); }
+    .toc a { display: block; border: 0; border-left: 2px solid transparent; margin-left: -1px; border-radius: 0; background: none; padding: 4px 12px; }
+    .toc a:hover, .toc a[aria-current] { border-left-color: var(--accent); }
+  }
+
+  h2 { margin-top: 2em; scroll-margin-top: 16px; }
   .counts dt { font-weight: 700; }
   .legend { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: baseline; }
   dd { margin: 0; color: var(--text-2); }
+
+  /* 流程圖：橫向四步驟，手機改直向 */
+  .flow { list-style: none; padding: 0; margin: 18px 0 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; counter-reset: none; }
+  .step { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .step-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--accent); background: var(--accent-bg); margin-bottom: 6px; }
+  .step-n { font-size: .68rem; letter-spacing: .1em; color: var(--label); }
+  .step-t { font-weight: 700; line-height: 1.45; }
+  .step-d { font-size: .8rem; line-height: 1.5; }
+  /* 步驟之間的箭頭 */
+  .step:not(:last-child)::after {
+    content: ""; position: absolute; top: 34px; right: -17px; width: 12px; height: 12px;
+    border-top: 2px solid var(--label); border-right: 2px solid var(--label); transform: rotate(45deg);
+  }
+  @media (max-width: 720px) {
+    .flow { grid-template-columns: 1fr; gap: 20px; }
+    .step { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: center; }
+    .step-ic { grid-row: 1 / span 3; margin: 0; }
+    .step:not(:last-child)::after { top: auto; bottom: -16px; right: auto; left: 30px; transform: rotate(135deg); }
+  }
+
+  /* 品質卡 */
+  .qcards { list-style: none; padding: 0; margin: 16px 0 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .qcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-top: 3px solid var(--qc); border-radius: var(--radius); background: var(--surface); }
+  .qcard.q-original { --qc: var(--accent-ink); }
+  .qcard.q-ocr { --qc: var(--tag); }
+  .qcard.q-manual { --qc: var(--text-2); }
+  .qc-top { display: flex; align-items: center; gap: 10px; }
+  .qc-ic { color: var(--qc); display: inline-flex; }
+  .qc-d { margin: 0; font-size: .88rem; line-height: 1.65; color: var(--text-2); flex: 1; }
+  .qc-n { font-size: .84rem; }
+  .qc-n b { font-family: var(--display); font-size: 1.15rem; color: var(--text); }
+  .qc-bar { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--muted-bg); overflow: hidden; }
+  .qc-bar i { display: block; height: 100%; background: var(--qc); }
+  @media (max-width: 720px) { .qcards { grid-template-columns: 1fr; } }
+
+  /* 已知缺漏：年份格 */
+  .years { list-style: none; padding: 0; margin: 16px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 5px; }
+  .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 4px 2px; border-radius: 5px; border: 1px solid var(--line); text-decoration: none; color: var(--text); background: var(--surface); line-height: 1.25; }
+  .yc .y { font-size: .8rem; }
+  .yc .s { font-size: .66rem; color: var(--text-2); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  a.yc:hover { border-color: var(--accent); box-shadow: var(--glow); }
+  .yc.ok { border-color: color-mix(in oklab, var(--accent-ink) 45%, var(--line)); }
+  .yc.noabs { background: var(--muted-bg); border-style: dashed; border-color: var(--text-2); }
+  .yc.ocr { border-color: var(--tag); background: color-mix(in oklab, var(--tag-bg) 70%, var(--surface)); }
+  .yc.ocr .s { color: var(--tag); }
+  .yc.missing, .k.missing { background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--label) 30%, transparent) 4px 6px), var(--bg); border-color: var(--label); }
+  .yc.missing .s { color: var(--label); font-weight: 700; }
+  .yc.notheld { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); border-style: dotted; color: var(--text-2); }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--tag); }
+  .years-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; margin: 0 0 14px; }
+  .years-key > span { display: inline-flex; align-items: center; gap: 5px; }
+  .k { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface); }
+  .k.notheld { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--line) 3px 4px); border-style: dotted; border-color: var(--text-2); }
+  .k.noabs { background: var(--muted-bg); border-style: dashed; border-color: var(--text-2); }
+  .k.ocr { border-color: var(--tag); background: var(--tag-bg); }
+  .k.ok { border-color: var(--accent-ink); }
+  .contact-p { scroll-margin-top: 24px; border-radius: var(--radius); transition: background .4s, box-shadow .4s; }
+  .contact-p:target { background: var(--accent-bg); box-shadow: 0 0 0 8px var(--accent-bg); }
 </style>

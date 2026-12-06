@@ -5,7 +5,7 @@ import { withBase } from "../../lib/data";
 import { places, offMapGroup, OFFMAP_ORDER } from "../../lib/places";
 
 const all = places();
-const mapped = all.filter((p) => p.inMap && p.level !== "county");
+const mapped = all.filter((p) => p.inMap && p.level !== "county").sort((a, b) => b.n - a.n); // 篇數多（大圓）在前
 const counties = all.filter((p) => p.level === "county").sort((a, b) => b.n - a.n);
 const off = all.filter((p) => !p.inMap && p.level !== "county");
 const offGroups = OFFMAP_ORDER.map((g) => {
@@ -35,7 +35,8 @@ const top = mapped.slice(0, 40);
         <figure class="map">
           <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" />
           <svg viewBox="0 0 720 1353" role="group" aria-label="研究地點">
-            {mapped.slice().reverse().map((p) => (
+            {/* 大圓先畫、小圓後畫：小圓疊在上面，滑鼠才碰得到被大圓蓋住的地點 */}
+            {mapped.map((p) => (
               <a href="#" data-name={p.name} data-n={p.n}><circle cx={Math.round(p.u * 720)} cy={Math.round(p.v * 1353)} r={r(p.n).toFixed(1)} class={p.level}><title>{`${p.name}：${p.n} 篇${p.approx ? "（約略位置）" : ""}`}</title></circle></a>
             ))}
             {mapped.filter((p) => p.n >= 40).map((p) => p.u > 0.62
@@ -126,7 +127,14 @@ const top = mapped.slice(0, 40);
       const c = a.querySelector("circle")!;
       const inset = a.closest(".inset");
       c.setAttribute("r", String(n ? (inset ? Math.min(14, (3 + Math.sqrt(n) * 2.6) * 0.6) : 3 + Math.sqrt(n) * 2.6) : 0));
+      a.dataset.cur = String(n);
     });
+    // 依這個年代的篇數重新排序：大圓在下、小圓在上
+    const svg = root.querySelector<SVGSVGElement>(".map svg")!;
+    const firstLabel = svg.querySelector(".lb, .inset");
+    [...svg.querySelectorAll<SVGAElement>(":scope > a[data-n]")]
+      .sort((x, y) => +y.dataset.cur! - +x.dataset.cur!)
+      .forEach((a) => svg.insertBefore(a, firstLabel));
     if (!sel.hidden && current) show(current);
   }));
   const h = decodeURIComponent(location.hash.slice(1));

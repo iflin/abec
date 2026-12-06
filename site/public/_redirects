@@ -4,7 +4,7 @@
 /network2.html  /people/network/  301
 /network        /people/network/  301
 /network2       /people/network/  301
-/network/*      /download/        301
-/bar/*          /download/        301
-/line/*         /download/        301
+/network/*      /about/           301
+/bar/*          /about/           301
+/line/*         /about/           301
 /gmap/*         /places/          301

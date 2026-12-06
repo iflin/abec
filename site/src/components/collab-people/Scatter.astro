@@ -1,0 +1,84 @@
+---
+// 合作風格：發表 5 篇以上的研究者，橫軸發表篇數、縱軸不同合作者人數（都是對數刻度）。
+// 兩條虛線是「合作者人數 ÷ 篇數」的四分位數：下線以下是最獨立的四分之一，上線以上是最廣結的四分之一。定義見 lib/collab-people.ts 的 styleView。
+// 不寫 <style>（樣式在 views.css），理由同 Matrix.astro。
+import { withBase } from "../../lib/data";
+import { styleView, textW, yearSpan, type StylePoint } from "../../lib/collab-people";
+
+const s = styleView(5, 20);
+const W = 720, H = 450, ML = 56, MR = 18, MT = 14, MB = 46;
+const PW = W - ML - MR, PH = H - MT - MB;
+const maxP = Math.max(...s.points.map((p) => p.papers)), maxC = Math.max(...s.points.map((p) => p.co));
+const X0 = Math.log(s.minPapers * 0.9), X1 = Math.log(maxP * 1.12);
+const Y0 = Math.log(0.8), Y1 = Math.log(Math.max(2, maxC) * 1.12);
+const sx = (v: number) => +(ML + ((Math.log(v) - X0) / (X1 - X0)) * PW).toFixed(1);
+const sy = (v: number) => +(MT + PH - ((Math.log(Math.max(0.8, v)) - Y0) / (Y1 - Y0)) * PH).toFixed(1);
+const xTicks = [5, 10, 20, 50, 100, 200, 500].filter((t) => t >= s.minPapers && Math.log(t) <= X1);
+const yTicks = [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((t) => Math.log(t) <= Y1);
+const fmt = (r: number) => r.toFixed(1);
+const cls = (r: number) => (r <= s.q1 ? "s0" : r >= s.q3 ? "s2" : "s1");
+// 同樣篇數、同樣合作者人數的人會疊在同一點：合併成一個較大的點，滑過列出名單
+const groups = new Map<string, StylePoint[]>();
+for (const p of s.points) { const k = `${p.papers},${p.co}`; groups.set(k, [...(groups.get(k) ?? []), p]); }
+const multi = [...groups.values()].filter((g) => g.length > 1);
+const single = [...groups.values()].filter((g) => g.length === 1).map((g) => g[0]);
+const plain = single.filter((p) => !s.labeled.has(p.p.id));
+// 標出姓名的離群者：依序擺放，與已放好的標籤重疊就換到左邊、上方或下方
+type Box = [number, number, number, number];
+const placed: Box[] = [];
+const hit = (b: Box) => placed.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+const named = single.filter((p) => s.labeled.has(p.p.id)).sort((a, b) => b.papers - a.papers).map((p) => {
+  const cx = sx(p.papers), cy = sy(p.co), w = textW(p.p.name, 11), h = 12;
+  const tries: [number, number, "start" | "end"][] = [[cx + 6, cy + 4, "start"], [cx - 6, cy + 4, "end"], [cx + 5, cy - 7, "start"], [cx + 5, cy + 15, "start"], [cx - 5, cy - 7, "end"], [cx - 5, cy + 15, "end"]];
+  const box = ([x, y, a]: (typeof tries)[number]): Box => (a === "start" ? [x, y - h + 2, x + w, y + 2] : [x - w, y - h + 2, x, y + 2]);
+  const fits = tries.filter((t) => { const b = box(t); return b[0] >= ML && b[2] <= W - 2 && b[1] >= 0; });
+  const pick = fits.find((t) => !hit(box(t))) ?? fits[0] ?? tries[0];
+  placed.push(box(pick));
+  return { p, cx, cy, tx: +pick[0].toFixed(1), ty: +pick[1].toFixed(1), anchor: pick[2] };
+});
+const tip = (p: StylePoint) => `${p.p.name}：${p.papers} 篇・${p.co} 位合作者（${fmt(p.ratio)} 倍）`;
+const ref = (r: number) => {
+  // y = r·x 在雙對數圖上是斜率 1 的直線；畫在圖框內（說明放在圖例，不在圖上加字，以免壓到標出的姓名）
+  const xa = Math.exp(X0), xb = Math.min(Math.exp(X1), Math.exp(Y1) / r);
+  return { x1: sx(xa), y1: sy(r * xa), x2: sx(xb), y2: sy(r * xb) };
+};
+const lines = [s.q1, s.q3].map(ref);
+const R = 2.7;
+---
+<div class="cp-head">
+  <h2 class="cp-title">合作風格</h2>
+  <p class="cp-how"><b>怎麼讀</b>每個點是一位發表 {s.minPapers} 篇以上的研究者：越右發表越多，越上合作過的不同作者越多（兩軸都是對數刻度）。同樣篇數下，點越高越「廣結」，常和新的人合作；越低越「獨立」，多半與固定班底或獨自發表。點一下到研究者頁。</p>
+  <p class="cp-take"><b>從圖中看到</b>這 {s.points.length} 位研究者的合作者人數，中位數是發表篇數的 {fmt(s.median)} 倍。{s.broad && s.steady && <>發表 {s.bigPapers} 篇以上的人裡，{s.broad.p.name}最廣結（{s.broad.papers} 篇、{s.broad.co} 位合作者），{s.steady.p.name}最常與固定班底發表（{s.steady.papers} 篇、{s.steady.co} 位合作者）。</>}</p>
+  <p class="cp-legend" aria-hidden="true">
+    <span><i class="cp-dot s2"></i>廣結型：合作者人數是篇數的 {fmt(s.q3)} 倍以上（前 25%）</span>
+    <span><i class="cp-dot s1"></i>中間的一半</span>
+    <span><i class="cp-dot s0"></i>獨立型：{fmt(s.q1)} 倍以下（後 25%）</span>
+    <span><i class="cp-dash"></i>兩條虛線：合作者人數＝篇數 × {fmt(s.q1)}、× {fmt(s.q3)}</span>
+    <span><i class="cp-dot grp"></i>多人重疊（滑過看名單）</span>
+  </p>
+</div>
+<figure class="cp-fig">
+  <svg class="cp-style" viewBox={`0 0 ${W} ${H}`} aria-label={`合作風格散布圖：發表 ${s.minPapers} 篇以上的 ${s.points.length} 位研究者的發表篇數與合作者人數`}>
+    <defs><clipPath id="cp-sclip"><rect x={ML} y={MT} width={PW} height={PH} /></clipPath></defs>
+    <rect class="s-bg" x={ML} y={MT} width={PW} height={PH} />
+    <g class="s-grid" aria-hidden="true">
+      {xTicks.map((t) => <><line x1={sx(t)} x2={sx(t)} y1={MT} y2={MT + PH} /><text x={sx(t)} y={MT + PH + 16} text-anchor="middle">{t}</text></>)}
+      {yTicks.map((t) => <><line x1={ML} x2={ML + PW} y1={sy(t)} y2={sy(t)} /><text x={ML - 7} y={sy(t) + 4} text-anchor="end">{t}</text></>)}
+      <text class="s-ax" x={ML + PW} y={H - 6} text-anchor="end">發表篇數 →</text>
+      <text class="s-ax" transform={`translate(16 ${MT + PH}) rotate(-90)`}>不同合作者人數 →</text>
+    </g>
+    <g class="s-ref" clip-path="url(#cp-sclip)" aria-hidden="true">
+      {lines.map((l) => <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />)}
+    </g>
+    <g class="s-reft" aria-hidden="true">
+      <text class="s-zone" x={ML + 8} y={MT + 16}>↖ 廣結型</text>
+      <text class="s-zone" x={ML + PW - 8} y={MT + PH - 8} text-anchor="end">獨立型 ↘</text>
+    </g>
+    <g class="s-dots">
+      {multi.map((g) => <circle class="grp" cx={Math.round(sx(g[0].papers))} cy={Math.round(sy(g[0].co))} r={+(R + 1.1 * Math.sqrt(g.length - 1)).toFixed(1)}><title>{`${g.length} 位研究者：各發表 ${g[0].papers} 篇・${g[0].co} 位合作者\n${g.slice(0, 8).map((p) => p.p.name).join("、")}${g.length > 8 ? ` 等 ${g.length} 人` : ""}`}</title></circle>)}
+      {plain.map((p) => <a href={withBase(`people/${p.p.id}/`)}><circle class={cls(p.ratio)} cx={Math.round(sx(p.papers))} cy={Math.round(sy(p.co))} r={R}><title>{tip(p)}</title></circle></a>)}
+      {named.map((d) => <a class="s-named" href={withBase(`people/${d.p.p.id}/`)}><circle class={cls(d.p.ratio)} cx={d.cx} cy={d.cy} r={R + 0.8} /><text x={d.tx} y={d.ty} text-anchor={d.anchor}>{d.p.p.name}</text><title>{tip(d.p)}</title></a>)}
+    </g>
+  </svg>
+  <figcaption class="cp-cap">全部年份（{yearSpan()}）的資料，不受網路圖的篩選影響。合作者人數是曾與他列名在同一篇的不同作者（含只發表 1 篇的作者）；標出姓名的是發表最多、合作者最多，以及發表 10 篇以上、合作者倍數最高的幾位，和發表 {s.bigPapers} 篇以上、倍數最低的兩位。</figcaption>
+</figure>

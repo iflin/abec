@@ -1,121 +1,34 @@
 ---
-// 歷屆總覽：上方是淺色地形圖上的舉辦地點，下方是 1986–2026 的橫向時間軸（每屆一張標籤卡，缺漏年份以虛線框標示）。
-import fs from "node:fs";
-import path from "node:path";
+// 歷屆總覽：上方是遷徙航線（地形圖上依年份連起歷屆舉辦地點，年份滑桿可逐年播放），下方是封面牆。
 import Base from "../../layouts/Base.astro";
-import { conferences, presentations, withBase } from "../../lib/data";
+import Flyway from "../../components/conferences/Flyway.astro";
+import { timelineYears } from "../../components/conferences/timelineData";
+import { conferences, withBase } from "../../lib/data";
 import { allCovers, COVER_KIND, attendanceText } from "../../lib/conf";
 
-const counts = new Map<number, number>();
-for (const p of presentations()) counts.set(p.year, (counts.get(p.year) ?? 0) + 1);
 const cs = conferences();
 const byYear = new Map(cs.map((c) => [c.year, c]));
-const max = Math.max(...counts.values());
-// 歷屆數字摘要（完整圖表在 /insights/）
-const peak = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-const attPeak = cs.filter((c) => c.attendance).sort((a, b) => b.attendance!.count - a.attendance!.count)[0];
-const heldN = cs.filter((c) => c.held !== false).length;
-const first = 1986, last = Math.max(...cs.map((c) => c.year));
-const allYears = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-// 連續缺漏的年份合併成一張「徵集中」卡
-const slots: { from: number; to: number; missing: boolean }[] = [];
-for (const y of allYears) {
-  const missing = !byYear.has(y);
-  const prev = slots[slots.length - 1];
-  if (missing && prev?.missing) prev.to = y;
-  else slots.push({ from: y, to: y, missing });
-}
-
-// 地圖上的點：同一地點多屆合併成一個點
-const terrain = JSON.parse(fs.readFileSync(path.resolve("public/story/terrain.json"), "utf-8"));
-const pts = new Map<string, { u: number; v: number; site: string; years: number[] }>();
-for (const v of terrain.venues as { year: number; site: string; u: number; v: number }[]) {
-  const k = `${v.u.toFixed(3)},${v.v.toFixed(3)}`;
-  const e = pts.get(k) ?? { u: v.u, v: v.v, site: v.site, years: [] };
-  e.years.push(v.year);
-  pts.set(k, e);
-}
+const rows = timelineYears();
+const last = rows.at(-1)!.year;
 const cities = new Set(cs.map((c) => c.city).filter(Boolean));
-// 地形圖範圍外的會場（例如 2020 澎湖科技大學）另外列在角落
-const inPts = [...pts.values()].filter((p) => p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1);
-const offPts = [...pts.values()].filter((p) => !inPts.includes(p));
+// 地點數：與航線相同，同一座標（取到千分位）算一個地點
+const places = new Set(rows.filter((r) => r.u != null && r.v != null).map((r) => `${r.u!.toFixed(3)},${r.v!.toFixed(3)}`));
 const covers = allCovers();
 ---
 <Base title="歷屆研討會">
   <div class="wrap">
-    <section class="overview">
-      <figure class="map" aria-label="歷屆舉辦地點地圖">
-        <div class="mapbox">
-        <img src={withBase("story/terrain-paper.webp")} alt="" width="720" height="1353" fetchpriority="high" />
-        <svg viewBox="0 0 720 1353" role="group" aria-label="舉辦地點">
-          {offPts.length > 0 && (
-            <g class="inset" transform="translate(14 14)">
-              <rect width="250" height={30 + offPts.length * 40} rx="4" />
-              <text class="ih" x="12" y="24">地圖範圍外</text>
-              {offPts.map((p, i) => (
-                <a href={withBase(`conferences/${Math.max(...p.years)}/`)}>
-                  <title>{`${p.site}：${p.years.sort().join("、")}`}</title>
-                  <circle cx="30" cy={52 + i * 40} r="11" />
-                  <text class="it" x="50" y={60 + i * 40}>{p.site}</text>
-                </a>
-              ))}
-            </g>
-          )}
-          {inPts.map((p) => (
-            <a href={withBase(`conferences/${Math.max(...p.years)}/`)} aria-label={`${p.site}：${p.years.sort().join("、")}`}>
-              <title>{`${p.site}：${p.years.sort().join("、")}`}</title>
-              <circle cx={p.u * 720} cy={p.v * 1353} r={11 + 5 * (p.years.length - 1)} />
-            </a>
-          ))}
-        </svg>
-        </div>
-        <figcaption class="muted">點越大，代表在那裡舉辦越多次。</figcaption>
-      </figure>
-      <div class="intro">
-        <p class="eyebrow">1986–{last}</p>
-        <h1>歷屆研討會</h1>
-        <p class="muted">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{pts.size} 個地點。點地圖上的點，或下方時間軸的標籤，進入那一屆。</p>
-        <p class="small"><a href={withBase("history/lin-yaw-sung/")}>口述歷史：林曜松教授談研討會的源頭 →</a></p>
-        <p class="muted small">1987–1992 年的資料仍在徵集中；2025 年查無舉辦紀錄。如果您保存有這些年份的議程或摘要集，歡迎提供。</p>
-      </div>
+    <header class="intro">
+      <p class="eyebrow">1986–{last}</p>
+      <h1>歷屆研討會</h1>
+      <p class="muted measure">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{places.size} 個地點。下方地圖把每一屆的舉辦地點依年份連成航線，像候鳥一年一年移動的路線：拖動年份滑桿或按播放，航線會逐年畫出；點地圖上的地點或年份條，再從說明卡進入那一屆。</p>
+      <p class="small"><a href={withBase("history/lin-yaw-sung/")}>口述歷史：林曜松教授談研討會的源頭 →</a></p>
+      <p class="muted small">1986–1992 年的發表資料仍在徵集中；2025 年查無舉辦紀錄。如果您保存有這些年份的議程或摘要集，歡迎提供。</p>
+    </header>
+
+    <section class="route" aria-labelledby="h-route">
+      <h2 id="h-route" class="hand">遷徙航線</h2>
+      <Flyway rows={rows} />
     </section>
-
-    <a class="tagcard digest" href={withBase("insights/")}>
-      <span class="k">歷屆數字</span>
-      <span class="dg"><b class="mono">{heldN}</b> 屆有紀錄</span>
-      <span class="dg">發表最多：<b class="mono">{peak[0]}</b> 年 {peak[1]} 篇</span>
-      {attPeak && <span class="dg">與會最多：<b class="mono">{attPeak.year}</b> 年 {attendanceText(attPeak.attendance)}</span>}
-      <span class="go">與會人數、分組變遷、開幕日與農曆新年⋯ 看「數字裡的動行」→</span>
-    </a>
-
-    <h2 class="hand">時間軸</h2>
-    <div class="tl-wrap" id="tl-wrap">
-    <button type="button" class="tl-btn prev" aria-label="往前（較早的屆次）" hidden>‹</button>
-    <button type="button" class="tl-btn next" aria-label="往後（較新的屆次）" hidden>›</button>
-    <ol class="timeline" id="timeline" aria-label="歷屆時間軸">
-      {slots.map((slot) => {
-        if (!slot.missing && byYear.get(slot.from)?.held === false) return (
-          <li class="missing nh"><span class="k">未舉辦</span><span class="y mono">{slot.from}</span><span class="site">查無舉辦紀錄</span></li>
-        );
-        if (slot.missing) return (
-          <li class="missing"><span class="k">徵集中</span><span class="y mono">{slot.from === slot.to ? slot.from : `${slot.from}–${String(slot.to).slice(2)}`}</span><span class="site">資料缺</span></li>
-        );
-        const c = byYear.get(slot.from)!;
-        const n = counts.get(slot.from) ?? 0;
-        return (
-          <li>
-            <a class="tagcard" href={withBase(`conferences/${slot.from}/`)}>
-              <span class="k">{c.edition ? `第 ${c.edition} 屆` : slot.from === 1986 ? "第零屆" : "屆次待確認"}</span>
-              <span class="y mono">{slot.from}</span>
-              <span class="site">{c.site ?? "地點待確認"}{c.mode && c.mode !== "實體" && <span class="mode">（{c.mode}）</span>}</span>
-              <span class="bar" style={`--w:${n ? Math.max(4, (n / max) * 100) : 0}%`} aria-hidden="true"></span>
-              <span class="n mono">{n ? `${n} 篇` : slot.from >= 2019 ? "議程徵集中" : "僅有掃描檔"}</span>
-            </a>
-          </li>
-        );
-      })}
-    </ol>
-    </div>
 
     <section class="wall" aria-labelledby="h-wall">
       <h2 id="h-wall" class="hand">封面牆</h2>
@@ -139,47 +52,9 @@ const covers = allCovers();
 </Base>
 
 <style>
-  .overview { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 40px; align-items: center; padding: 32px 0 16px; }
-  .map { position: relative; margin: 0; }
-  .map img { width: 100%; height: auto; display: block; }
-  .mapbox { position: relative; }
-  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .map circle { fill: var(--label); stroke: var(--surface); stroke-width: 3; opacity: .9; }
-  .map a:hover circle, .map a:focus circle { fill: var(--accent); }
-  .inset rect { fill: var(--surface); stroke: var(--line); }
-  .ih { font: 600 20px var(--sans); fill: var(--text-2); }
-  .it { font: 22px var(--sans); fill: var(--text); }
-  .map figcaption { font-size: .78rem; margin-top: 6px; }
+  .intro { padding: 32px 0 8px; }
   .small { font-size: .85rem; }
-  .digest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; padding: 16px 20px; margin: 28px 0 8px; text-decoration: none; }
-  .digest .k { flex-basis: 100%; }
-  .digest .dg { font-size: .95rem; }
-  .digest b { font-size: 1.15rem; }
-  .digest .go { flex-basis: 100%; font-size: .88rem; color: var(--accent-ink); }
-  /* 時間軸：左右箭頭與邊緣漸層提示可以橫向捲動 */
-  .tl-wrap { position: relative; }
-  .tl-wrap::before, .tl-wrap::after { content: ""; position: absolute; top: 18px; bottom: 22px; width: 40px; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .2s; }
-  .tl-wrap::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
-  .tl-wrap::after { right: 0; background: linear-gradient(-90deg, var(--bg), transparent); }
-  .tl-wrap.can-prev::before, .tl-wrap.can-next::after { opacity: 1; }
-  .tl-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-  .tl-btn.prev { left: -6px; } .tl-btn.next { right: -6px; }
-  .timeline {
-    list-style: none; margin: 18px 0 0; padding: 14px 4px 22px; display: flex; gap: 12px; overflow-x: auto;
-    scroll-snap-type: x proximity; scrollbar-width: thin;
-  }
-  .timeline li { flex: 0 0 132px; scroll-snap-align: start; }
-  .timeline a.tagcard, .timeline .missing { display: grid; gap: 3px; padding: 22px 12px 12px; height: 100%; }
-  .timeline .missing {
-    border: 1px dashed var(--line); border-radius: 3px; color: var(--text-2);
-  }
-  .timeline .nh { border-style: dotted; }
-  .mode { font-size: .72rem; color: var(--text-2); }
-  .missing .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; }
-  .y { font-family: var(--display); font-weight: 900; font-size: 1.35rem; }
-  .site { font-size: .82rem; line-height: 1.4; min-height: 2.8em; }
-  .bar { display: block; height: 5px; width: var(--w); background: var(--accent); border-radius: 2px; margin-top: 4px; }
-  .n { font-size: .74rem; color: var(--text-2); }
+  .route h2 { margin-bottom: 14px; }
   .wall { margin-top: 48px; }
   .wall ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 28px 20px; }
   .wall a { display: block; background: #fff; padding: 6px 6px 8px; border: 1px solid var(--line); text-decoration: none; transform: rotate(calc(var(--r) * .5)); box-shadow: 0 10px 16px -14px rgba(31,58,46,.6); transition: transform .25s; }
@@ -189,30 +64,5 @@ const covers = allCovers();
   .wall .cap .mono { font-weight: 600; }
   .wall .att { font-size: .7rem; color: #6b6b6b; }
   :global(:root:not([data-theme="light"])) .wall img { filter: brightness(.92); }
-  @media (max-width: 760px) {
-    .overview { grid-template-columns: minmax(0, 1fr); }
-    .map { max-width: 240px; justify-self: center; order: 2; }
-  }
 </style>
 
-<script>
-  // 時間軸：預設捲到最新一屆；依捲動位置顯示左右箭頭與邊緣漸層
-  const wrap = document.getElementById("tl-wrap");
-  const tl = document.getElementById("timeline");
-  if (wrap && tl) {
-    const prev = wrap.querySelector<HTMLButtonElement>(".tl-btn.prev")!;
-    const next = wrap.querySelector<HTMLButtonElement>(".tl-btn.next")!;
-    const sync = () => {
-      const canPrev = tl.scrollLeft > 4, canNext = tl.scrollLeft + tl.clientWidth < tl.scrollWidth - 4;
-      prev.hidden = !canPrev; next.hidden = !canNext;
-      wrap.classList.toggle("can-prev", canPrev); wrap.classList.toggle("can-next", canNext);
-    };
-    tl.scrollLeft = tl.scrollWidth;
-    sync();
-    tl.addEventListener("scroll", sync, { passive: true });
-    new ResizeObserver(sync).observe(tl);
-    const step = () => Math.max(160, tl.clientWidth * 0.8);
-    prev.addEventListener("click", () => tl.scrollBy({ left: -step(), behavior: "smooth" }));
-    next.addEventListener("click", () => tl.scrollBy({ left: step(), behavior: "smooth" }));
-  }
-</script>

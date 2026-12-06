@@ -1,0 +1,117 @@
+---
+// 合作矩陣：篇數前 N 名的機構，列與欄都依 clusterOrder（階層式分群，見 data.ts）排列，常合作的機構聚在一起成為深色方塊。
+// 格子顏色＝共同發表篇數（對數刻度）；對角線改畫琥珀色外框，代表該機構自己的發表篇數。
+import { withBase } from "../../lib/data";
+import { instLabel, topInstitutions, coMatrix, clusterOrder, typeClass, abbr, instHref, LEGEND } from "./data";
+
+interface Props { n?: number }
+const { n: N = 30 } = Astro.props;
+
+const list = topInstitutions(N);
+const m = coMatrix(list);
+const order = clusterOrder(list, m);
+const n = order.length;
+const CS = 18, L = 78, T = 66, RM = 34;
+const W = L + n * CS + RM, H = T + n * CS + 6;
+const wMax = Math.max(1, ...m.flat());
+const shade = (w: number) => Math.round((0.12 + 0.88 * Math.log1p(w) / Math.log1p(wMax)) * 1000) / 1000;
+// 圖例的刻度：1、3、10、30、100⋯（不超過最大值），最後一格是最大值
+const ticks = [1, 3, 10, 30, 100, 300, 1000].filter((t) => t < wMax * 0.8).concat(wMax);
+const name = (i: number) => instLabel(list[i].name);
+// 格子有幾百個：用字串輸出（set:html），每格就不會帶 Astro 的樣式範圍屬性；沒有共同發表的格子不輸出（底色由 .frame 提供）。
+// 格子不帶 data-*，滑過時由座標換算所在的列與欄。
+const escT = (t: string) => t.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]!);
+const cellsSVG = order.map((i, r) => order.map((j, c) => i === j
+  ? `<rect class="c self" x="${L + c * CS + 2.5}" y="${T + r * CS + 2.5}" width="${CS - 5}" height="${CS - 5}"><title>${escT(`${name(i)}：${list[i].type}，全部發表 ${list[i].count} 篇`)}</title></rect>`
+  : m[i][j] ? `<rect class="c" x="${L + c * CS}" y="${T + r * CS}" width="${CS}" height="${CS}" fill-opacity="${shade(m[i][j])}"><title>${escT(`${name(i)} × ${name(j)}：共同發表 ${m[i][j]} 篇`)}</title></rect>` : "").join("")).join("");
+---
+<div class="mx-scroll">
+  <svg class="mx" viewBox={`0 0 ${W} ${H}`} data-cs={CS} data-l={L} data-t={T} role="group" aria-label={`前 ${n} 個機構兩兩之間的共同發表篇數矩陣`}>
+    <rect class="frame" x={L} y={T} width={n * CS} height={n * CS} />
+    <g class="cells" set:html={cellsSVG} />
+    <rect class="band" data-band="row" x={L} y={T} width={n * CS} height={CS} visibility="hidden" />
+    <rect class="band" data-band="col" x={L} y={T} width={CS} height={n * CS} visibility="hidden" />
+    <g class="rows">
+      {order.map((i, r) => {
+        const href = instHref(list[i].id), y = T + r * CS + CS / 2;
+        const t = <><rect class={`tk ${typeClass(list[i].type)}`} x={L - 5} y={T + r * CS + 3} width="3" height={CS - 6} /><text class="ml" data-row={r} x={L - 9} y={y} dy="0.35em" text-anchor="end">{abbr(list[i].name)}</text></>;
+        return href ? <a href={withBase(href)} aria-label={`${list[i].name}（${list[i].type}）`}>{t}</a> : <g>{t}</g>;
+      })}
+    </g>
+    <g class="cols" aria-hidden="true">
+      {order.map((i, c) => {
+        const x = L + c * CS + CS / 2;
+        return <><rect class={`tk ${typeClass(list[i].type)}`} x={L + c * CS + 3} y={T - 5} width={CS - 6} height="3" /><text class="ml" data-col={c} x={x} y={T - 9} transform={`rotate(-55 ${x} ${T - 9})`}>{abbr(list[i].name)}</text></>;
+      })}
+    </g>
+  </svg>
+</div>
+<p class="legend muted">
+  <span class="k">共同發表篇數</span>
+  <span class="ramp">{ticks.map((t) => <span><i style={`opacity:${shade(t)}`}></i>{t}</span>)}</span>
+  <span><i class="self-sw"></i>對角線：機構自己的發表篇數</span>
+  <span class="k">名稱旁的色條</span>
+  {LEGEND.filter(([c]) => list.some((x) => typeClass(x.type) === c)).map(([c, t]) => <span><i class={`sw ${c}`}></i>{t}</span>)}
+</p>
+
+<script>
+  // 滑過格子：標出所在的列與欄，以及兩個機構的名稱
+  for (const svg of document.querySelectorAll<SVGSVGElement>("svg.mx")) {
+    const row = svg.querySelector<SVGRectElement>('[data-band="row"]')!, col = svg.querySelector<SVGRectElement>('[data-band="col"]')!;
+    const cells = svg.querySelector(".cells")!;
+    const CS = +svg.dataset.cs!, L = +svg.dataset.l!, T = +svg.dataset.t!;
+    let on: Element[] = [];
+    let cur = "";
+    const clear = () => {
+      cur = "";
+      row.setAttribute("visibility", "hidden"); col.setAttribute("visibility", "hidden");
+      for (const el of on) el.classList.remove("hl");
+      on = [];
+    };
+    svg.addEventListener("pointerover", (e) => {
+      const c = e.target instanceof Element ? e.target.closest<SVGRectElement>("rect.c") : null;
+      if (!c || !cells.contains(c)) { clear(); return; }
+      const r = String(Math.floor((+c.getAttribute("y")! - T) / CS)), k = String(Math.floor((+c.getAttribute("x")! - L) / CS));
+      if (cur === `${r},${k}`) return;
+      clear();
+      cur = `${r},${k}`;
+      row.setAttribute("y", String(T + +r * CS)); col.setAttribute("x", String(L + +k * CS));
+      row.setAttribute("visibility", "visible"); col.setAttribute("visibility", "visible");
+      on = [...svg.querySelectorAll(`[data-row="${r}"], [data-col="${k}"]`)];
+      for (const el of on) el.classList.add("hl");
+    });
+    svg.addEventListener("pointerleave", clear);
+  }
+</script>
+
+<style>
+  .mx-scroll { max-width: 760px; }
+  .mx { width: 100%; height: auto; display: block; overflow: visible; }
+  .frame { fill: color-mix(in oklab, var(--surface) 60%, var(--bg)); stroke: var(--line); }
+  /* 格子由 set:html 輸出，不帶樣式範圍屬性，所以用 :global */
+  .mx :global(.c) { fill: var(--accent); stroke: var(--bg); stroke-width: 1; }
+  .mx :global(.c.self) { fill: transparent; stroke: var(--label); stroke-width: 1.2; stroke-dasharray: 2 1.5; }
+  .band { fill: color-mix(in oklab, var(--text) 10%, transparent); stroke: var(--text-2); stroke-width: .6; pointer-events: none; }
+  .ml { font: 11px var(--sans); fill: var(--text-2); }
+  .ml.hl { fill: var(--accent); font-weight: 700; }
+  .rows a:hover .ml, .rows a:focus .ml { fill: var(--accent); text-decoration: underline; }
+  .rows a:focus { outline: none; }
+  .tk.u { fill: var(--accent); } .tk.r { fill: var(--label); } .tk.o { fill: var(--text-2); }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .8rem; margin: 10px 0 0; }
+  .legend .k { color: var(--text); font-weight: 600; }
+  .ramp { display: inline-flex; gap: 2px; align-items: center; }
+  .ramp > span { display: inline-flex; flex-direction: column; align-items: center; font-family: var(--mono); font-size: .68rem; min-width: 24px; }
+  .ramp i { display: block; width: 22px; height: 12px; background: var(--accent); border-radius: 1px; }
+  .self-sw { display: inline-block; width: 12px; height: 12px; border: 1.2px dashed var(--label); margin-right: 5px; vertical-align: -2px; }
+  .sw { display: inline-block; width: 4px; height: 12px; margin-right: 5px; vertical-align: -2px; }
+  .sw.u { background: var(--accent); } .sw.r { background: var(--label); } .sw.o { background: var(--text-2); }
+  /* 手機：矩陣維持最小寬度、改為橫向捲動（與其他圖表相同的提示） */
+  @media (max-width: 640px) {
+    .mx-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+    .mx-scroll > svg { min-width: 600px; }
+    .mx-scroll::before {
+      content: "← 左右滑動看完整圖表 →"; display: block; position: sticky; left: 0;
+      font-size: .72rem; color: var(--text-2); margin-bottom: 4px;
+    }
+  }
+</style>

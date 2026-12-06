@@ -30,7 +30,8 @@ export const SITE_GROUPS: { title: string; links: { href: string; label: string;
     title: "關於",
     links: [
       { href: "about/", label: "關於資料" },
-      { href: "download/", label: "資料下載" },
+      // 資料下載頁（pages/_download.astro）在資料補齊前暫不開放；重新開放時把這行加回來，並把檔名改回 download.astro
+      // { href: "download/", label: "資料下載" },
     ],
   },
 ];

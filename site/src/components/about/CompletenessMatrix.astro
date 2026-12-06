@@ -1,0 +1,204 @@
+---
+// 資料完整度矩陣（關於資料頁的主視覺）：橫軸是每一年（含沒有資料的年份），縱軸是四種欄位。
+// 格子深淺＝該屆有這項資料的篇數比例；顏色＝該屆多數篇的資料品質（原稿轉出／OCR 摘要／人工整理）。
+import { presentations, conferences, quality, hasAbstract, type Presentation, type Quality } from "../../lib/data";
+
+const ps = presentations();
+const confs = conferences();
+const notHeld = new Set(confs.filter((c) => c.held === false).map((c) => c.year));
+const Y0 = 1986;
+const Y1 = Math.max(...ps.map((p) => p.year), ...confs.map((c) => c.year));
+const years = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => Y0 + i);
+
+const byYear = new Map<number, Presentation[]>();
+for (const p of ps) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
+
+const FIELDS: { k: string; label: string; has: (p: Presentation) => boolean }[] = [
+  { k: "title", label: "題目", has: (p) => !!p.title?.trim() },
+  { k: "authors", label: "作者", has: (p) => p.authors.length > 0 },
+  { k: "affiliation", label: "單位", has: (p) => !!p.affiliation?.trim() || (p.affiliations?.length ?? 0) > 0 },
+  { k: "abstract", label: "摘要", has: hasAbstract },
+];
+const Q_LABEL: Record<Quality["key"], string> = { original: "原稿轉出", ocr: "OCR 摘要", manual: "人工整理" };
+
+type Col =
+  | { year: number; kind: "data"; n: number; q: Quality["key"]; qn: Record<Quality["key"], number>; cov: { n: number; share: number }[] }
+  | { year: number; kind: "missing" | "notheld" };
+const cols: Col[] = years.map((year) => {
+  const list = byYear.get(year);
+  if (!list?.length) return { year, kind: notHeld.has(year) ? "notheld" : "missing" };
+  const qn = { original: 0, ocr: 0, manual: 0 };
+  for (const p of list) qn[quality(p).key]++;
+  const q = (Object.keys(qn) as Quality["key"][]).sort((a, b) => qn[b] - qn[a])[0];
+  const cov = FIELDS.map((f) => { const n = list.filter(f.has).length; return { n, share: n / list.length }; });
+  return { year, kind: "data", n: list.length, q, qn, cov };
+});
+
+// 版面（viewBox 單位）
+const LW = 46, CW = 18, CELL = 15, TOP = 26, RH = 24, RC = 19;
+const W = LW + years.length * CW + 4;
+const rowsY = TOP + 6;
+const H = rowsY + FIELDS.length * RH + 26;
+const cx = (i: number) => LW + i * CW;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+// 深淺：有資料就至少 22%，避免低比例的格子跟背景分不出來
+const op = (s: number) => (0.22 + 0.78 * s).toFixed(2);
+
+// 沒有資料的連續年份合併成一塊，標上「資料缺」或「未舉辦」
+const runs: { kind: "missing" | "notheld"; i0: number; i1: number }[] = [];
+cols.forEach((c, i) => {
+  if (c.kind === "data") return;
+  const last = runs[runs.length - 1];
+  if (last && last.kind === c.kind && last.i1 === i - 1) last.i1 = i;
+  else runs.push({ kind: c.kind, i0: i, i1: i });
+});
+const RUN_LABEL = { missing: "資料缺", notheld: "未舉辦" };
+
+const dataCols = cols.filter((c) => c.kind === "data");
+const first = dataCols[0]?.year;
+const summary = `${Y0}–${Y1} 年各屆四種欄位的完整度。${first} 年起有資料；${runs.filter((r) => r.kind === "missing").map((r) => r.i0 === r.i1 ? `${years[r.i0]}` : `${years[r.i0]}–${years[r.i1]}`).join("、")} 年資料缺，${[...notHeld].join("、")} 年未舉辦。題目與作者幾乎每屆完整；摘要在部分年份缺漏。`;
+---
+<figure class="mx" aria-labelledby="mx-cap">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+    <defs>
+      <pattern id="mx-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+        <line class="hatch-l" x1="0" y1="0" x2="0" y2="5" />
+      </pattern>
+    </defs>
+
+    <!-- 上方：各屆主要資料品質（形狀＋顏色，不只靠顏色辨識） -->
+    <text class="rl q-h" x={LW - 8} y={TOP - 8} text-anchor="end">品質</text>
+    {cols.map((c, i) => c.kind === "data" && (
+      <g class={`qm q-${c.q}`}>
+        <title>{`${c.year} 年・資料品質：${c.n} 篇，以「${Q_LABEL[c.q]}」為主（${(["original", "ocr", "manual"] as const).filter((k) => c.qn[k]).map((k) => `${Q_LABEL[k]} ${c.qn[k]}`).join("、")}）`}</title>
+        <rect class="hit" x={cx(i)} y={TOP - 18} width={CELL} height={14} />
+        {c.q === "original" && <rect x={cx(i) + 3.5} y={TOP - 15} width="8" height="8" rx="1" />}
+        {c.q === "ocr" && <path d={`M${cx(i) + 7.5} ${TOP - 16} l4.5 8h-9z`} />}
+        {c.q === "manual" && <circle class="hollow" cx={cx(i) + 7.5} cy={TOP - 11} r="3.6" />}
+      </g>
+    ))}
+
+    <!-- 列標籤 -->
+    {FIELDS.map((f, r) => <text class="rl" x={LW - 8} y={rowsY + r * RH + RC / 2 + 4} text-anchor="end">{f.label}</text>)}
+
+    <!-- 有資料的年份：每格一個欄位 -->
+    {cols.map((c, i) => c.kind === "data" && FIELDS.map((f, r) => {
+      const v = c.cov[r];
+      const y = rowsY + r * RH;
+      const t = `${c.year} 年・${f.label}：${pct(v.share)}（${c.n} 篇中 ${v.n} 篇；${Q_LABEL[c.q]}）`;
+      return v.n === 0
+        ? <rect class="cell empty" x={cx(i) + .5} y={y + .5} width={CELL - 1} height={RC - 1} rx="2"><title>{t}</title></rect>
+        : <rect class={`cell q-${c.q}`} x={cx(i)} y={y} width={CELL} height={RC} rx="2" style={`fill-opacity:${op(v.share)}`}><title>{t}</title></rect>;
+    }))}
+
+    <!-- 沒有資料的年份：斜線，每年各一個提示 -->
+    {cols.map((c, i) => c.kind !== "data" && (
+      <rect class={`gap ${c.kind}`} x={cx(i)} y={rowsY} width={CELL} height={FIELDS.length * RH - (RH - RC)} rx="2">
+        <title>{c.kind === "notheld" ? `${c.year} 年：查無舉辦紀錄` : `${c.year} 年：資料尚未取得`}</title>
+      </rect>
+    ))}
+    {runs.map((r) => {
+      const x = (cx(r.i0) + cx(r.i1) + CELL) / 2;
+      const mid = rowsY + (FIELDS.length * RH - (RH - RC)) / 2;
+      const label = RUN_LABEL[r.kind];
+      // 寬度夠就橫寫，只有一欄時直書
+      return r.i1 - r.i0 >= 2
+        ? <text class="gap-l" x={x} y={mid + 4} text-anchor="middle">{label}</text>
+        : <text class="gap-l v" x={x} y={mid - 16} text-anchor="middle">{[...label].map((ch, k) => <tspan x={x} dy={k ? 16 : 0}>{ch}</tspan>)}</text>;
+    })}
+
+    <!-- 年份刻度：每十年標出，另標首尾 -->
+    {years.map((y, i) => {
+      const tickY = rowsY + FIELDS.length * RH - (RH - RC) + 3;
+      const big = y % 10 === 0 || y === Y0 || y === Y1;
+      return <>
+        <line class={big ? "tick big" : "tick"} x1={cx(i) + CELL / 2} x2={cx(i) + CELL / 2} y1={tickY} y2={tickY + (big ? 6 : 3)} />
+        {big && <text class={y % 10 === 0 ? "yl" : "yl end"} x={cx(i) + CELL / 2} y={tickY + 18} text-anchor="middle">{y}</text>}
+      </>;
+    })}
+  </svg>
+
+  <figcaption id="mx-cap">
+    <ul class="mx-legend" aria-label="圖例">
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="q-original" x="3" y="3" width="8" height="8" rx="1" /></svg>原稿轉出</li>
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><path class="q-ocr" d="M7 2.5l4.6 8.3H2.4z" /></svg>OCR 摘要</li>
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="q-manual hollow" cx="7" cy="7" r="3.8" /></svg>人工整理</li>
+      <li class="ramp" aria-label="格子越深，有這項資料的篇數比例越高">
+        <span class="mono">少</span>
+        {[0.15, 0.4, 0.7, 1].map((s) => <i style={`opacity:${op(s)}`}></i>)}
+        <span class="mono">全部</span>
+      </li>
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="empty" x="1.5" y="1.5" width="11" height="11" rx="2" /></svg>0%</li>
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="gap" x="1" y="1" width="12" height="12" rx="2" /></svg>資料缺／未舉辦</li>
+    </ul>
+    <p class="muted">每一欄是一年、每一列是一種欄位。格子越深，表示那一年有這項資料的篇數比例越高；顏色與上方的符號是那一年多數篇的<a href="#quality">資料品質</a>。虛線空格是完全沒有這項資料，斜線是沒有收錄資料的年份，說明見<a href="#gaps">已知缺漏</a>。</p>
+  </figcaption>
+
+  <details class="mx-table">
+    <summary>以表格檢視各年完整度</summary>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr><th scope="col">年份</th><th scope="col">篇數</th><th scope="col">品質</th>{FIELDS.map((f) => <th scope="col">{f.label}</th>)}</tr></thead>
+        <tbody>
+          {cols.map((c) => c.kind === "data"
+            ? <tr><th scope="row">{c.year}</th><td>{c.n}</td><td>{Q_LABEL[c.q]}</td>{c.cov.map((v) => <td>{pct(v.share)}</td>)}</tr>
+            : <tr class="gap-row"><th scope="row">{c.year}</th><td colspan={FIELDS.length + 2}>{c.kind === "notheld" ? "查無舉辦紀錄" : "資料尚未取得"}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+
+<style>
+  .mx { margin: 0; }
+  .mx > svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .rl { font: 12px var(--sans); fill: var(--text); }
+  .rl.q-h { font-size: 10px; fill: var(--text-2); }
+  .yl { font: 11px var(--mono); fill: var(--text-2); }
+  .yl.end { font-size: 9.5px; opacity: .8; }
+  .tick { stroke: var(--line); stroke-width: 1; }
+  .tick.big { stroke: var(--text-2); }
+
+  /* 三種品質色：與 .tag.q-* 相同的語彙 */
+  .q-original { fill: var(--accent-ink); }
+  .q-ocr { fill: var(--tag); }
+  .q-manual { fill: var(--text-2); }
+  .hollow { fill: none !important; stroke: var(--text-2); stroke-width: 1.6; }
+  .qm .hit { fill: transparent; }
+  .cell { stroke: var(--bg); stroke-width: .5; transition: fill-opacity .2s; }
+  .cell.empty, .mx-legend .empty { fill: none; stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 2 2; opacity: .7; }
+  .gap, .mx-legend .gap { fill: url(#mx-hatch); stroke: var(--line); stroke-width: 1; }
+  .gap.notheld { stroke-dasharray: 3 2; }
+  :global(.mx .hatch-l) { stroke: color-mix(in oklab, var(--text-2) 40%, transparent); stroke-width: 1.4; }
+  .gap-l { font: 700 12px var(--sans); fill: var(--text-2); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .gap-l.v { font-size: 11px; }
+
+  figcaption { margin-top: 10px; font-size: .84rem; }
+  figcaption p { margin: 6px 0 0; max-width: 72ch; }
+  .mx-legend { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; color: var(--text); }
+  .mx-legend li { display: inline-flex; align-items: center; gap: 5px; }
+  .mx-legend svg { width: 14px; height: 14px; overflow: visible; }
+  .ramp i { display: inline-block; width: 13px; height: 13px; border-radius: 2px; background: var(--accent-ink); }
+  .ramp .mono { font-size: .72rem; color: var(--text-2); }
+
+  .mx-table { margin-top: 10px; font-size: .84rem; }
+  .mx-table summary { cursor: pointer; color: var(--text-2); }
+  .mx-table summary:hover { color: var(--accent); }
+  .tbl-scroll { overflow-x: auto; max-height: 360px; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .mx-table table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .mx-table th, .mx-table td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .mx-table thead th { position: sticky; top: 0; background: var(--surface); color: var(--text-2); font-weight: 600; }
+  .mx-table th[scope="row"] { font-family: var(--mono); font-weight: 400; }
+  .mx-table .gap-row td { text-align: left; color: var(--text-2); }
+
+  /* 手機：圖表維持最小寬度、改為橫向捲動（與統計頁相同的提示） */
+  @media (max-width: 720px) {
+    .mx { overflow-x: auto; overscroll-behavior-x: contain; }
+    .mx > svg { min-width: 680px; }
+    .mx::before {
+      content: "← 左右滑動看完整圖表 →"; display: block; position: sticky; left: 0;
+      font-size: .72rem; color: var(--text-2); margin-bottom: 4px;
+    }
+    .mx > figcaption, .mx > details { position: sticky; left: 0; max-width: calc(100vw - 32px); }
+  }
+</style>

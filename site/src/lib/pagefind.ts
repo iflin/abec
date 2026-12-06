@@ -66,18 +66,53 @@ import { fold } from "./variants";
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export function resultHTML(d: PFData, opts: { excerpt?: boolean } = {}): string {
+// 關鍵字標示：以空白分詞；中文詞另外拆成相鄰兩字（與搜尋時的雙字索引相同），比對時忽略異體字與大小寫。
+export function hlTerms(q: string): string[] {
+  const out = new Set<string>();
+  for (const w of fold(q).toLowerCase().split(/\s+/).filter(Boolean)) {
+    out.add(w);
+    for (const run of w.match(CJK_RUN) ?? []) {
+      const c = [...run];
+      if (c.length === 1) out.add(run);
+      for (let i = 0; i + 1 < c.length; i++) out.add(c[i] + c[i + 1]);
+    }
+  }
+  return [...out];
+}
+/** 跳脫 HTML 後，把符合關鍵字的片段包上 <mark> */
+export function highlight(text: string, terms: string[]): string {
+  if (!terms.length || !text) return esc(text);
+  const chars = [...text];
+  const norm = chars.map((c) => fold(c).toLowerCase()[0] ?? c);
+  const hit = new Array<boolean>(chars.length).fill(false);
+  const hay = norm.join("");
+  // norm 每個元素都是單一 UTF-16 單位（中文、英數皆是），所以字串位置與陣列位置相同
+  const simple = norm.every((c) => c.length === 1);
+  for (const t of terms) {
+    if (!simple) break;
+    for (let i = hay.indexOf(t); i >= 0; i = hay.indexOf(t, i + 1)) for (let k = i; k < i + t.length; k++) hit[k] = true;
+  }
+  let html = "", open = false;
+  chars.forEach((c, i) => {
+    if (hit[i] && !open) { html += "<mark>"; open = true; }
+    if (!hit[i] && open) { html += "</mark>"; open = false; }
+    html += esc(c);
+  });
+  return open ? html + "</mark>" : html;
+}
+
+export function resultHTML(d: PFData, opts: { excerpt?: boolean; hl?: string[] } = {}): string {
   const m = d.meta;
   const tags = [
     m.type ? `<span class="tag type">${esc(m.type)}</span>` : "",
     m.quality ? `<span class="tag q-${esc(m.qkey || "manual")}">${esc(m.quality)}</span>` : "",
   ].join("");
   // Pagefind 的摘錄會夾帶中文雙字索引代碼，因此改用建置時寫入的摘要開頭（meta.abs）
-  const ex = opts.excerpt && m.abs ? `<div class="meta excerpt">${esc(m.abs)}⋯</div>` : "";
+  const ex = opts.excerpt && m.abs ? `<div class="meta excerpt">${highlight(m.abs, opts.hl ?? [])}⋯</div>` : "";
   return `<li class="result has-icon">
     <span class="r-icon">${taxonSvg(m.taxon || null, 26)}</span>
     <div>
-      <a class="t" href="${esc(d.url)}">${esc(m.title || "")}</a>
+      <a class="t" href="${esc(d.url)}">${highlight(m.title || "", opts.hl ?? [])}</a>
       <div class="meta"><span class="mono">${esc(m.year || "")}</span><span>${esc(m.authors || "")}</span>${tags}</div>
       ${ex}
     </div>

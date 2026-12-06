@@ -1,0 +1,48 @@
+---
+// 合作矩陣：發表最多的 40 位研究者兩兩之間的共同發表篇數（排序與定義見 lib/collab-people.ts 的 matrixView）。
+// 這個元件刻意不寫 <style>：樣式在 views.css，SVG 裡的上千個元素就不會被加上 data-astro-cid 屬性，頁面較輕。
+import { withBase } from "../../lib/data";
+import { matrixView, textW, vname, span, yearSpan, pct } from "../../lib/collab-people";
+
+const N = 40;
+const m = matrixView(N);
+const n = m.people.length;
+const C = 14, FS = 11;
+const x0 = Math.ceil(Math.max(...m.people.map((p) => textW(p.name, FS)))) + 10;
+const cols = m.people.map((p, i) => ({ p, v: vname(p.name, 0, 0, FS), cx: x0 + i * C + C / 2 }));
+const y0 = Math.ceil(Math.max(...cols.map((c) => c.v.h))) + 8;
+const Wd = x0 + n * C + 6, Ht = y0 + n * C + 6;
+const shade = (k: number) => +(0.16 + 0.84 * Math.log1p(k) / Math.log1p(m.max)).toFixed(2);
+const legend = [...new Set([1, 2, 5, 10, 20, 50].filter((k) => k < m.max).concat(m.max))];
+---
+<div class="cp-head">
+  <h2 class="cp-title">合作矩陣</h2>
+  <p class="cp-how"><b>怎麼讀</b>發表最多的 {n} 位研究者排成列與欄，兩人共同發表越多，交叉的格子越亮（對數刻度）；同一個研究群的人排在一起，會在對角線上形成一塊方塊。滑過格子看篇數與年份，點左側姓名到他的研究者頁。</p>
+  <p class="cp-take"><b>從圖中看到</b>這 {n} 位兩兩配對共 {m.pairs} 組，只有 {m.linked} 組（{pct(m.linked, m.pairs)}%）曾共同發表、{m.linked2} 組合作 2 篇以上{pct(m.linked, m.pairs) < 30 ? "：發表最多的研究者大多各自帶領團隊" : ""}{m.isolated > 0 ? `；有 ${m.isolated} 位與圖中其他人都沒有共同發表` : ""}。{m.strongest && <>最密切的一對是{m.strongest.a.name} × {m.strongest.b.name}（{m.strongest.n} 篇，{m.strongest.years}）</>}{m.hub && <>{m.strongest ? "；" : ""}與圖中最多人合作過的是{m.hub.p.name}（{m.hub.k} 人）</>}。</p>
+  <p class="cp-legend" aria-hidden="true">
+    <span class="cp-key">共同發表</span>
+    {legend.map((k) => <span><i class="cp-sw" style={`opacity:${shade(k)}`}></i>{k} 篇</span>)}
+    <span><i class="cp-sw cp-sw-d"></i>對角線：本人</span>
+  </p>
+</div>
+<figure class="cp-fig cp-scroll">
+  <svg class="cp-matrix" viewBox={`0 0 ${Wd} ${Ht}`} data-x0={x0} data-y0={y0} data-c={C} data-n={n} style={`--w:${Wd}px`}
+    aria-label={`合作矩陣：發表最多的 ${n} 位研究者兩兩之間的共同發表篇數`}>
+    <defs>
+      <pattern id="cp-mgrid" width={C} height={C} patternUnits="userSpaceOnUse" x={x0} y={y0}><path class="m-gl" d={`M${C} 0V${C}H0`} /></pattern>
+    </defs>
+    <rect class="m-bg" x={x0} y={y0} width={n * C} height={n * C} />
+    <rect x={x0} y={y0} width={n * C} height={n * C} fill="url(#cp-mgrid)" />
+    <rect class="m-band" data-band="r" x={x0} y={y0} width={n * C} height={C} />
+    <rect class="m-band" data-band="c" x={x0} y={y0} width={C} height={n * C} />
+    {m.people.map((p, i) => <rect class="m-d" x={x0 + i * C + 1.5} y={y0 + i * C + 1.5} width={C - 3} height={C - 3}><title>{`${p.name}：發表 ${p.count} 篇（${span(p.first, p.last)}）`}</title></rect>)}
+    {m.cells.map((c) => <rect class="m-c" x={x0 + c.c * C + 0.5} y={y0 + c.r * C + 0.5} width={C - 1} height={C - 1} fill-opacity={shade(c.n)}><title>{`${m.people[c.r].name} × ${m.people[c.c].name}：共同發表 ${c.n} 篇（${c.years}）`}</title></rect>)}
+    <g class="m-rows">
+      {m.people.map((p, i) => <a href={withBase(`people/${p.id}/`)} data-i={i}><text x={x0 - 6} y={(y0 + i * C + C / 2 + FS * 0.36).toFixed(1)} text-anchor="end">{p.name}</text></a>)}
+    </g>
+    <g class="m-cols" aria-hidden="true">
+      {cols.map((c, i) => { const v = vname(c.p.name, c.cx, y0 - 5 - c.v.h, FS); return <text data-i={i} {...v.attrs}>{c.p.name}</text>; })}
+    </g>
+  </svg>
+  <figcaption class="cp-cap">全部年份（{yearSpan()}）的資料，不受網路圖的篩選影響。研究者依發表篇數取前 {n} 位；排序用階層式分群（直接合作與共同合作者的相似度），讓研究群聚成方塊。</figcaption>
+</figure>

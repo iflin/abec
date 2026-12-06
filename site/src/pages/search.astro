@@ -9,6 +9,11 @@ const years = [...new Set(presentations().map((p) => p.year))].sort((a, b) => a 
 // 預先輸出最新 30 筆（未輸入條件時的預設結果），搜尋索引載入後由程式接手
 const initial = [...presentations()].sort((a, b) => b.year - a.year || a.id.localeCompare(b.id)).slice(0, 30);
 const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYPE_LABEL[t]);
+// 年份長條圖的初始高度（全部發表）；搜尋後由程式依條件更新
+const perYear = new Map<number, number>();
+for (const p of presentations()) perYear.set(p.year, (perYear.get(p.year) ?? 0) + 1);
+const yMax = Math.max(...perYear.values());
+const total = presentations().length;
 ---
 <Base title="搜尋與瀏覽">
   {pagefindOrigin && <link slot="head" rel="preconnect" href={pagefindOrigin} crossorigin />}
@@ -21,60 +26,65 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
 
     <div class="layout">
       <aside class="filters" aria-label="篩選條件">
-        <button type="button" class="icon-btn filter-toggle" aria-expanded="false" aria-controls="filter-body">篩選條件</button>
+        <button type="button" class="icon-btn filter-toggle" aria-expanded="false" aria-controls="filter-body">篩選條件<span id="f-n" class="f-n" hidden></span></button>
         <div id="filter-body" class="filter-body">
-          <fieldset>
-            <legend>年份</legend>
-            <div class="range">
-              <select id="y-from" aria-label="起始年份">{years.map((y, i) => <option value={y} selected={i === 0}>{y}</option>)}</select>
-              <span>–</span>
-              <select id="y-to" aria-label="結束年份">{years.map((y, i) => <option value={y} selected={i === years.length - 1}>{y}</option>)}</select>
+          <details class="fg" data-g="year" open>
+            <summary>年份<span id="y-label" class="mono fg-v">{years[0]}–{years.at(-1)}</span></summary>
+            <figure class="yhist" aria-hidden="true">
+              <div class="bars" id="y-bars">
+                {years.map((y) => (
+                  <span class="bar" data-y={y} data-tip={`${y}：${perYear.get(y) ?? 0} 篇`} style={`--h:${((perYear.get(y) ?? 0) / yMax).toFixed(3)}`}></span>
+                ))}
+              </div>
+            </figure>
+            <div class="dual" style={`--n:${years.length - 1}`}>
+              <input type="range" id="y-from" min="0" max={years.length - 1} value="0" step="1" aria-label="起始年份" data-years={years.join(",")} />
+              <input type="range" id="y-to" min="0" max={years.length - 1} value={years.length - 1} step="1" aria-label="結束年份" />
             </div>
-          </fieldset>
-          <fieldset>
-            <legend>發表形式</legend>
+            <div class="y-ends mono"><span>{years[0]}</span><span>{years.at(-1)}</span></div>
+          </details>
+          <details class="fg" data-g="type" open>
+            <summary>發表形式<span class="fg-n mono"></span></summary>
             {types.map((t) => (
-              <label class="check"><input type="checkbox" name="type" value={t} /> {t}<span class="c mono" data-count-type={t}></span></label>
+              <label class="check"><input type="checkbox" name="type" value={t} /> {t}<span class="c mono" data-count="type" data-v={t}></span></label>
             ))}
-          </fieldset>
-          <fieldset>
-            <legend>分類群</legend>
+          </details>
+          <details class="fg" data-g="taxa" open>
+            <summary>分類群<span class="fg-n mono"></span></summary>
             {TAXA_ORDER.map((k) => (
-              <label class="check taxon"><input type="checkbox" name="taxa" value={TAXA[k]} /><span class="ti" set:html={taxonSvg(k, 18)} /> {TAXA[k]}<span class="c mono" data-count-f="taxa" data-v={TAXA[k]}></span></label>
+              <label class="check taxon"><input type="checkbox" name="taxa" value={TAXA[k]} /><span class="ti" set:html={taxonSvg(k, 18)} /> {TAXA[k]}<span class="c mono" data-count="taxa" data-v={TAXA[k]}></span></label>
             ))}
-          </fieldset>
-          <fieldset>
-            <legend>研究主題</legend>
-            <select id="topic" aria-label="研究主題">
-              <option value="">全部主題</option>
-              {Object.values(TOPICS).map((t) => <option value={t}>{t}</option>)}
-            </select>
-          </fieldset>
-          <fieldset>
-            <legend>摘要</legend>
-            <label class="check"><input type="checkbox" name="abstract" value="有摘要" /> 只顯示有摘要<span class="c mono" data-count-abs="有摘要"></span></label>
-          </fieldset>
-          <fieldset>
-            <legend>資料品質</legend>
+          </details>
+          <details class="fg" data-g="topic">
+            <summary>研究主題<span class="fg-n mono"></span></summary>
+            {Object.values(TOPICS).map((t) => (
+              <label class="check"><input type="checkbox" name="topic" value={t} /> {t}<span class="c mono" data-count="topic" data-v={t}></span></label>
+            ))}
+          </details>
+          <details class="fg" data-g="abstract quality">
+            <summary>摘要與資料品質<span class="fg-n mono"></span></summary>
+            <label class="check"><input type="checkbox" name="abstract" value="有摘要" /> 只顯示有摘要<span class="c mono" data-count="abstract" data-v="有摘要"></span></label>
+            <p class="fg-sub">資料品質</p>
             {["原稿轉出", "OCR 摘要", "人工整理"].map((t) => (
-              <label class="check"><input type="checkbox" name="quality" value={t} /> {t}<span class="c mono" data-count-q={t}></span></label>
+              <label class="check"><input type="checkbox" name="quality" value={t} /> {t}<span class="c mono" data-count="quality" data-v={t}></span></label>
             ))}
-          </fieldset>
-          <fieldset>
-            <legend>排序</legend>
-            <select id="sort" aria-label="排序方式">
-              <option value="rel">相關性</option>
-              <option value="new">年份：新到舊</option>
-              <option value="old">年份：舊到新</option>
-            </select>
-          </fieldset>
-          <button type="button" id="reset" class="icon-btn">清除條件</button>
+          </details>
         </div>
       </aside>
 
       <section class="results" aria-live="polite">
         <nav id="entities" class="entities" aria-label="直接前往" hidden></nav>
-        <p id="status" class="muted status">全部發表：共 {presentations().length.toLocaleString()} 筆</p>
+        <div class="r-head">
+          <p id="status" class="muted status">全部發表：共 {total.toLocaleString()} 筆</p>
+          <label class="sort"><span class="sort-k">排序</span>
+            <select id="sort" aria-label="排序方式">
+              <option value="rel">相關性</option>
+              <option value="new">年份：新到舊</option>
+              <option value="old">年份：舊到新</option>
+            </select>
+          </label>
+        </div>
+        <div id="chips" class="chips" aria-label="目前的篩選條件" hidden></div>
         <ul id="list" class="result-list">
           {initial.map((p) => {
             const q = quality(p);
@@ -99,110 +109,295 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
 <style>
   .search-page { padding-top: 32px; }
   .bar input { height: 54px; font-size: 1.1rem; padding: 0 18px; }
-  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; margin-top: 28px; align-items: start; }
-  .filters { position: sticky; top: 24px; }
-  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
-  legend { font-family: var(--mono); font-weight: 400; font-size: .74rem; letter-spacing: .12em; color: var(--accent); margin-bottom: 8px; }
-  .range { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
-  .range select { height: 36px; padding: 0 6px; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: .93rem; padding: 2px 0; cursor: pointer; }
-  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 40px; margin-top: 28px; align-items: start; }
+  .filters { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 6px; }
+
+  /* 可收合的篩選群組 */
+  .fg { border-bottom: 1px solid var(--line); padding: 10px 0 12px; }
+  .fg:first-child { padding-top: 0; }
+  .fg > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0;
+    font-family: var(--mono); font-size: .74rem; letter-spacing: .12em; color: var(--accent); }
+  .fg > summary::-webkit-details-marker { display: none; }
+  .fg > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border: solid var(--text-2); border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+  .fg[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+  .fg > summary:hover::after { border-color: var(--accent); }
+  .fg[open] > summary { margin-bottom: 8px; }
+  .fg-v { color: var(--text); letter-spacing: .02em; font-size: .8rem; }
+  .fg-n { min-width: 18px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--bg); font-size: .7rem; letter-spacing: 0; text-align: center; }
+  .fg-n:empty { display: none; }
+  .fg-sub { margin: 10px 0 4px; font-size: .78rem; color: var(--text-2); }
+
+  .check { display: flex; align-items: center; gap: 8px; font-size: .93rem; padding: 2px 0; cursor: pointer; transition: opacity .2s; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .check.zero { opacity: .38; cursor: default; }
   .c { margin-left: auto; font-size: .78rem; color: var(--text-2); }
-  .filter-toggle { display: none; }
   .check.taxon .ti { color: var(--label); }
-  #topic { height: 36px; }
-  .status { margin: 0 0 8px; font-size: .9rem; }
+  .filter-toggle { display: none; }
+
+  /* 年份：長條圖＋雙向拉桿 */
+  .yhist { margin: 0; padding: 0 7px; } /* 左右內縮半個拉桿圓鈕，長條的頭尾才會對齊拉桿兩端 */
+  .bars { display: flex; align-items: flex-end; gap: 1px; height: 46px; }
+  .bar { flex: 1; height: max(2px, calc(var(--h) * 100%)); background: var(--accent); border-radius: 1px 1px 0 0; opacity: .85; cursor: pointer; transition: height .35s ease, opacity .2s, background-color .2s; }
+  .bar.out { background: var(--text-2); opacity: .25; }
+  .bar:hover { opacity: 1; }
+  .dual { position: relative; height: 22px; }
+  .dual input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; height: 22px; }
+  .dual input::-webkit-slider-runnable-track { height: 3px; background: transparent; }
+  .dual input::-moz-range-track { height: 3px; background: transparent; }
+  .dual::before { content: ""; position: absolute; left: 8px; right: 8px; top: 10px; height: 3px; border-radius: 3px; background: var(--line); }
+  .dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--accent); cursor: grab; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .dual input::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); cursor: grab; }
+  .dual input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--label); outline-offset: 2px; }
+  .dual input:focus-visible::-moz-range-thumb { outline: 2px solid var(--label); outline-offset: 2px; }
+  .y-ends { display: flex; justify-content: space-between; font-size: .72rem; color: var(--text-2); }
+
+  /* 結果區上方：筆數＋排序、目前條件 */
+  .r-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .status { margin: 0; font-size: .9rem; flex: 1 1 auto; }
+  .sort { display: inline-flex; flex: none; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-2); white-space: nowrap; }
+  .sort-k { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; }
+  #sort { height: 34px; padding: 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .chips :global(.chip) { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 6px 2px 10px; border: 1px solid var(--accent); border-radius: 99px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); font: inherit; font-size: .84rem; cursor: pointer; }
+  .chips :global(.chip small) { color: var(--text-2); font-size: .72rem; }
+  .chips :global(.chip .x) { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: .9rem; line-height: 1; color: var(--text-2); }
+  .chips :global(.chip:hover .x), .chips :global(.chip:focus-visible .x) { background: var(--accent); color: var(--bg); }
+  .chips :global(.chip-clear) { border: 0; background: none; color: var(--accent); font: inherit; font-size: .84rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 6px; }
+
   .results { min-height: 80vh; } /* 結果載入前先保留高度，避免頁尾跳動 */
+  .results :global(mark) { background: color-mix(in srgb, var(--label) 26%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+  #list { transition: opacity .2s .15s; } /* 延遲一點才變淡：快速的搜尋不會閃爍 */
+  #list.busy { opacity: .45; }
+  #list :global(.sk) { pointer-events: none; }
+  #list :global(.sk i) { display: block; height: .9em; margin: 6px 0; border-radius: 4px; background: linear-gradient(90deg, var(--surface) 0%, var(--line) 50%, var(--surface) 100%);
+    background-size: 200% 100%; animation: sk 1.3s linear infinite; }
+  #list :global(.sk .sk-ic) { width: 30px; height: 30px; border-radius: 50%; margin: 0; }
+  @keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  @media (prefers-reduced-motion: reduce) { #list :global(.sk i) { animation: none; } }
   #more { margin-top: 20px; }
+
   @media (max-width: 860px) {
     .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .filters { position: static; }
-    .filter-toggle { display: inline-flex; }
+    .filters { position: static; max-height: none; overflow: visible; padding-right: 0; }
+    .filter-toggle { display: inline-flex; gap: 8px; align-items: center; }
+    .f-n { min-width: 18px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--bg); font-size: .72rem; }
     .filter-body { display: none; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
     .filters.open .filter-body { display: block; }
   }
 </style>
 
 <script>
-  import { loadPagefind, resultHTML, toQuery, entityShortcuts, prefetchEntities, whenFiltersLoaded } from "../lib/pagefind";
+  import { loadPagefind, resultHTML, toQuery, entityShortcuts, prefetchEntities, whenFiltersLoaded, hlTerms } from "../lib/pagefind";
   // 搜尋索引與名稱清單一開啟就並行下載，不等第一次搜尋
   loadPagefind();
   prefetchEntities();
 
+  type G = "year" | "type" | "taxa" | "topic" | "abstract" | "quality";
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   // 按 Enter 不送出表單（輸入時即時搜尋）；不用 onsubmit 屬性，因為 CSP 不允許內嵌事件處理
   $("sf").addEventListener("submit", (e) => e.preventDefault());
   const q = $<HTMLInputElement>("q");
-  const yFrom = $<HTMLSelectElement>("y-from");
-  const yTo = $<HTMLSelectElement>("y-to");
+  const yFrom = $<HTMLInputElement>("y-from");
+  const yTo = $<HTMLInputElement>("y-to");
+  const yLabel = $("y-label");
+  const bars = [...document.querySelectorAll<HTMLElement>("#y-bars .bar")];
   const sort = $<HTMLSelectElement>("sort");
   const list = $("list");
   const status = $("status");
   const more = $<HTMLButtonElement>("more");
+  const chips = $("chips");
+  const fN = $("f-n");
   const PAGE = 30;
-  const allYears = [...yFrom.options].map((o) => o.value);
+  const YEARS = yFrom.dataset.years!.split(",");
+  const N = YEARS.length;
+  const boxes = (name: string) => [...document.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)];
+  const checked = (name: string) => boxes(name).filter((e) => e.checked).map((e) => e.value);
 
   // 從網址還原條件
   const params = new URLSearchParams(location.search);
   q.value = params.get("q") ?? "";
-  if (params.get("from")) yFrom.value = params.get("from")!;
-  if (params.get("to")) yTo.value = params.get("to")!;
-  params.getAll("type").forEach((t) => {
-    const el = document.querySelector<HTMLInputElement>(`input[name=type][value="${CSS.escape(t)}"]`);
-    if (el) el.checked = true;
-  });
-  params.getAll("taxa").forEach((t) => {
-    const el = document.querySelector<HTMLInputElement>(`input[name=taxa][value="${CSS.escape(t)}"]`);
-    if (el) el.checked = true;
-  });
-  const topicSel = $<HTMLSelectElement>("topic");
-  if (params.get("topic")) topicSel.value = params.get("topic")!;
-  params.getAll("quality").forEach((t) => {
-    const el = document.querySelector<HTMLInputElement>(`input[name=quality][value="${CSS.escape(t)}"]`);
-    if (el) el.checked = true;
-  });
-  if (params.get("abstract")) document.querySelector<HTMLInputElement>("input[name=abstract]")!.checked = true;
+  const yi = (y: string | null) => (y ? YEARS.indexOf(y) : -1);
+  if (yi(params.get("from")) >= 0) yFrom.value = String(yi(params.get("from")));
+  if (yi(params.get("to")) >= 0) yTo.value = String(yi(params.get("to")));
+  for (const name of ["type", "taxa", "topic", "quality"]) {
+    params.getAll(name).forEach((v) => boxes(name).forEach((e) => { if (e.value === v) e.checked = true; }));
+  }
+  if (params.get("abstract")) boxes("abstract")[0].checked = true;
   sort.value = params.get("sort") ?? (q.value ? "rel" : "new");
+  // 網址帶了條件的群組自動展開
+  document.querySelectorAll<HTMLDetailsElement>("details.fg").forEach((d) => {
+    if (d.querySelector("input[type=checkbox]:checked")) d.open = true;
+  });
 
+  function yearRange(): [number, number] {
+    const a = +yFrom.value, b = +yTo.value;
+    return a <= b ? [a, b] : [b, a];
+  }
   function state() {
-    const types = [...document.querySelectorAll<HTMLInputElement>("input[name=type]:checked")].map((e) => e.value);
-    const abs = document.querySelector<HTMLInputElement>("input[name=abstract]")!.checked;
-    const quality = [...document.querySelectorAll<HTMLInputElement>("input[name=quality]:checked")].map((e) => e.value);
-    const taxa = [...document.querySelectorAll<HTMLInputElement>("input[name=taxa]:checked")].map((e) => e.value);
-    const topic = topicSel.value;
-    let a = allYears.indexOf(yFrom.value), b = allYears.indexOf(yTo.value);
-    if (a > b) [a, b] = [b, a];
-    return { query: q.value.trim(), years: allYears.slice(a, b + 1), types, abs, quality, taxa, topic, sort: sort.value };
+    const [a, b] = yearRange();
+    return {
+      query: q.value.trim(), years: YEARS.slice(a, b + 1), types: checked("type"), taxa: checked("taxa"), topics: checked("topic"),
+      abs: checked("abstract").length > 0, quality: checked("quality"), sort: sort.value,
+    };
+  }
+  type S = ReturnType<typeof state>;
+
+  function activeGroups(s: S): G[] {
+    const g: G[] = [];
+    if (s.years.length < N) g.push("year");
+    if (s.types.length) g.push("type");
+    if (s.taxa.length) g.push("taxa");
+    if (s.topics.length) g.push("topic");
+    if (s.abs) g.push("abstract");
+    if (s.quality.length) g.push("quality");
+    return g;
+  }
+  // skip：計算某一群組的筆數時，不套用該群組本身的條件（同群組內是「或」）
+  function buildFilters(s: S, skip?: G) {
+    const f: Record<string, unknown> = { year: { any: skip === "year" ? YEARS : s.years } };
+    if (skip !== "type" && s.types.length) f.type = { any: s.types };
+    if (skip !== "taxa" && s.taxa.length) f.taxa = { any: s.taxa };
+    if (skip !== "topic" && s.topics.length) f.topic = { any: s.topics };
+    if (skip !== "abstract" && s.abs) f.abstract = "有摘要";
+    if (skip !== "quality" && s.quality.length) f.quality = { any: s.quality };
+    return f;
   }
 
-  function syncURL(s: ReturnType<typeof state>) {
+  function syncURL(s: S) {
     const p = new URLSearchParams();
     if (s.query) p.set("q", s.query);
-    if (s.years[0] !== allYears[0]) p.set("from", s.years[0]);
-    if (s.years.at(-1) !== allYears.at(-1)) p.set("to", s.years.at(-1)!);
+    if (s.years[0] !== YEARS[0]) p.set("from", s.years[0]);
+    if (s.years.at(-1) !== YEARS.at(-1)) p.set("to", s.years.at(-1)!);
     s.types.forEach((t) => p.append("type", t));
     if (s.abs) p.set("abstract", "1");
     s.quality.forEach((t) => p.append("quality", t));
     s.taxa.forEach((t) => p.append("taxa", t));
-    if (s.topic) p.set("topic", s.topic);
+    s.topics.forEach((t) => p.append("topic", t));
     if (s.sort !== (s.query ? "rel" : "new")) p.set("sort", s.sort);
     history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
   }
 
+  // ---- 年份拉桿與長條 ----
+  function paintYears() {
+    const [a, b] = yearRange();
+    yLabel.textContent = a === b ? YEARS[a] : `${YEARS[a]}–${YEARS[b]}`;
+    bars.forEach((el, i) => el.classList.toggle("out", i < a || i > b));
+    yFrom.setAttribute("aria-valuetext", YEARS[+yFrom.value]);
+    yTo.setAttribute("aria-valuetext", YEARS[+yTo.value]);
+  }
+  // 兩個拉桿不交錯：起點不超過終點
+  yFrom.addEventListener("input", () => { if (+yFrom.value > +yTo.value) yFrom.value = yTo.value; paintYears(); later(160); });
+  yTo.addEventListener("input", () => { if (+yTo.value < +yFrom.value) yTo.value = yFrom.value; paintYears(); later(160); });
+  // 點長條：只看那一年；再點一次恢復全部年份
+  $("y-bars").addEventListener("click", (e) => {
+    const i = bars.indexOf(e.target as HTMLElement);
+    if (i < 0) return;
+    const [a, b] = yearRange();
+    if (a === i && b === i) { yFrom.value = "0"; yTo.value = String(N - 1); }
+    else { yFrom.value = yTo.value = String(i); }
+    paintYears(); run();
+  });
+
+  // ---- 目前條件的標籤 ----
+  const LABEL: Record<G, string> = { year: "年份", type: "形式", taxa: "分類群", topic: "主題", abstract: "摘要", quality: "品質" };
+  function paintChips(s: S) {
+    const c: string[] = [];
+    const chip = (g: G, v: string, text: string) =>
+      `<button type="button" class="chip" data-g="${g}" data-v="${esc(v)}" aria-label="移除篩選條件：${esc(LABEL[g])} ${esc(text)}"><small>${LABEL[g]}</small>${esc(text)}<span class="x" aria-hidden="true">×</span></button>`;
+    if (s.years.length < N) c.push(chip("year", "", s.years.length === 1 ? s.years[0] : `${s.years[0]}–${s.years.at(-1)}`));
+    s.types.forEach((t) => c.push(chip("type", t, t)));
+    s.taxa.forEach((t) => c.push(chip("taxa", t, t)));
+    s.topics.forEach((t) => c.push(chip("topic", t, t)));
+    if (s.abs) c.push(chip("abstract", "有摘要", "只看有摘要"));
+    s.quality.forEach((t) => c.push(chip("quality", t, t)));
+    chips.innerHTML = c.join("") + (c.length > 1 ? `<button type="button" class="chip-clear">全部清除</button>` : "");
+    chips.hidden = !c.length;
+    fN.textContent = String(c.length);
+    fN.hidden = !c.length;
+    // 收合的群組在標題旁顯示已選幾項
+    document.querySelectorAll<HTMLElement>("details.fg[data-g]").forEach((d) => {
+      const n = d.dataset.g!.split(" ").reduce((k, name) => k + (name === "year" ? 0 : checked(name).length), 0);
+      const el = d.querySelector(".fg-n");
+      if (el) el.textContent = n ? String(n) : "";
+    });
+  }
+  function clearFilters() {
+    yFrom.value = "0"; yTo.value = String(N - 1);
+    document.querySelectorAll<HTMLInputElement>(".filters input[type=checkbox]").forEach((e) => (e.checked = false));
+    paintYears();
+  }
+  chips.addEventListener("click", (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>("button");
+    if (!btn) return;
+    if (btn.classList.contains("chip-clear")) clearFilters();
+    else {
+      const g = btn.dataset.g as G, v = btn.dataset.v!;
+      if (g === "year") { yFrom.value = "0"; yTo.value = String(N - 1); paintYears(); }
+      else boxes(g).forEach((el) => { if (el.value === v) el.checked = false; });
+    }
+    // 移除後焦點留在標籤列（或回到搜尋框），鍵盤使用者不會掉到頁首
+    run().then(() => (chips.querySelector<HTMLElement>("button") ?? q).focus({ preventScroll: true }));
+  });
+
+  // ---- 各篩選項目的筆數（同群組互斥計算）----
+  function paintCounts(counts: Record<string, Record<string, number>>) {
+    document.querySelectorAll<HTMLElement>(".filters [data-count]").forEach((el) => {
+      const n = counts[el.dataset.count!]?.[el.dataset.v!] ?? 0;
+      el.textContent = n.toLocaleString();
+      const label = el.closest("label")!;
+      const input = label.querySelector("input")!;
+      input.disabled = n === 0 && !input.checked;
+      label.classList.toggle("zero", n === 0 && !input.checked);
+    });
+    const yc = counts.year ?? {};
+    const max = Math.max(1, ...YEARS.map((y) => yc[y] ?? 0));
+    bars.forEach((el, i) => {
+      const n = yc[YEARS[i]] ?? 0;
+      el.style.setProperty("--h", (n / max).toFixed(3));
+      el.dataset.tip = `${YEARS[i]}：${n.toLocaleString()} 篇`;
+    });
+  }
+  async function updateCounts(pf: NonNullable<Awaited<ReturnType<typeof loadPagefind>>>, s: S, my: number) {
+    await whenFiltersLoaded(); // 篩選索引載完，筆數才完整；在這之前不更新，避免誤把選項標成 0 筆
+    if (my !== seq) return;
+    const qs = s.query ? toQuery(s.query) : null;
+    const gs: (G | undefined)[] = [undefined, ...activeGroups(s)];
+    const rs = await Promise.all(gs.map((g) => pf.search(qs, { filters: buildFilters(s, g) })));
+    if (my !== seq) return;
+    const counts: Record<string, Record<string, number>> = { ...(rs[0].filters ?? {}) };
+    gs.forEach((g, i) => { if (g) counts[g] = rs[i].filters?.[g] ?? {}; });
+    paintCounts(counts);
+  }
+
+  // ---- 結果 ----
   let results: { data: () => Promise<any> }[] = [];
   let firstRun = true;
   let prerendered = false;
   let shown = 0;
   let seq = 0;
+  let hl: string[] = [];
+  const skeleton = (n: number) =>
+    Array.from({ length: n }, (_, i) => `<li class="result has-icon sk" aria-hidden="true"><i class="sk-ic"></i><div><i style="width:${78 - (i % 3) * 14}%"></i><i style="width:${46 + (i % 2) * 12}%"></i></div></li>`).join("");
 
   async function showMore() {
     const my = seq;
     // 預先輸出的前 30 筆與索引的同年排序可能不同：第一次「顯示更多」時改用索引結果重繪，避免重複或遺漏
     let count = PAGE;
     if (prerendered) { prerendered = false; count = shown + PAGE; shown = 0; list.innerHTML = ""; }
+    more.disabled = true;
+    const label = more.textContent;
+    if (shown) more.textContent = "載入中⋯";
     const batch = await Promise.all(results.slice(shown, shown + count).map((r) => r.data()));
+    more.disabled = false;
+    more.textContent = label;
     if (my !== seq) return;
-    list.insertAdjacentHTML("beforeend", batch.map((d) => resultHTML(d, { excerpt: true })).join(""));
+    list.querySelectorAll(".sk").forEach((el) => el.remove());
+    list.insertAdjacentHTML("beforeend", batch.map((d) => resultHTML(d, { excerpt: true, hl })).join(""));
+    list.classList.remove("busy");
     shown += batch.length;
     more.hidden = shown >= results.length;
   }
@@ -211,92 +406,61 @@ const types = (["oral", "poster", "keynote", "unknown"] as const).map((t) => TYP
     const my = ++seq;
     const s = state();
     syncURL(s);
+    paintChips(s);
+    list.classList.add("busy");
     const pf = await loadPagefind();
     if (my !== seq) return;
-    if (!pf) { status.textContent = "搜尋索引尚未建立（需先執行 npm run build）。"; return; }
-    const filters: Record<string, unknown> = { year: { any: s.years } };
-    if (s.types.length) filters.type = { any: s.types };
-    if (s.abs) filters.abstract = "有摘要";
-    if (s.quality.length) filters.quality = { any: s.quality };
-    if (s.taxa.length) filters.taxa = { any: s.taxa };
-    if (s.topic) filters.topic = s.topic;
-    const opts: Record<string, unknown> = { filters };
+    if (!pf) { status.textContent = "搜尋索引尚未建立（需先執行 npm run build）。"; list.classList.remove("busy"); return; }
+    const opts: Record<string, unknown> = { filters: buildFilters(s) };
     if (s.sort === "new" || (!s.query && s.sort === "rel")) opts.sort = { year: "desc" };
     if (s.sort === "old") opts.sort = { year: "asc" };
     const res = await pf.search(s.query ? toQuery(s.query) : null, opts);
     if (my !== seq) return;
     results = res.results;
+    hl = hlTerms(s.query);
     // 第一次載入且沒有任何條件時，保留伺服器預先輸出的前 30 筆（內容相同），避免重繪
-    const isDefault = firstRun && !s.query && !s.types.length && !s.abs && !s.quality.length && !s.taxa.length
-      && !s.topic && s.years.length === allYears.length && s.sort === "new";
+    const isDefault = firstRun && !s.query && !activeGroups(s).length && s.sort === "new";
     firstRun = false;
     prerendered = false;
+    const n = results.length;
     if (isDefault && list.children.length) {
       prerendered = true;
       shown = list.children.length;
-      more.hidden = shown >= results.length;
+      more.hidden = shown >= n;
+      list.classList.remove("busy");
     } else {
+      // 先放骨架列並藏起「顯示更多」，資料到了再換成結果，不會出現「有筆數卻是空白」
       shown = 0;
-      list.innerHTML = "";
+      more.hidden = true;
+      list.innerHTML = skeleton(Math.min(n, 6));
+      list.classList.remove("busy");
     }
-    const n = results.length;
     const ent = $("entities");
     entityShortcuts(s.query ?? "").then((html) => { if (my !== seq) return; ent.innerHTML = html; ent.hidden = !html; });
+    const hasF = activeGroups(s).length > 0;
     status.textContent = n
-      ? `${s.query ? `「${s.query}」` : "全部發表"}：共 ${n.toLocaleString()} 筆`
-      : `${s.query ? `找不到「${s.query}」` : "沒有符合條件的發表"}。試試較短的關鍵字或放寬篩選條件。`;
-    setCounts(res.filters);
-    if (list.children.length === 0) await showMore();
-    // 篩選索引在背景載入；第一次搜尋時可能還沒好，載完後重新取得一次筆數
-    whenFiltersLoaded().then(async () => {
-      if (my !== seq || countsFinal) return;
-      countsFinal = true;
-      const again = await pf.search(s.query ? toQuery(s.query) : null, opts);
-      if (my === seq) setCounts(again.filters);
-    });
-  }
-
-  let countsFinal = false; // 篩選索引載完後的第一次搜尋已重新計算過筆數
-  // 各篩選項目的筆數
-  function setCounts(fs: Record<string, Record<string, number>> | undefined) {
-    const res = { filters: fs };
-    const tf = res.filters?.type ?? {};
-    document.querySelectorAll<HTMLElement>("[data-count-type]").forEach((el) => {
-      el.textContent = String(tf[el.dataset.countType!] ?? 0);
-    });
-    const af = res.filters?.abstract ?? {};
-    document.querySelectorAll<HTMLElement>("[data-count-abs]").forEach((el) => {
-      el.textContent = String(af[el.dataset.countAbs!] ?? 0);
-    });
-    const tf2 = res.filters?.taxa ?? {};
-    document.querySelectorAll<HTMLElement>("[data-count-f=taxa]").forEach((el) => {
-      el.textContent = String(tf2[el.dataset.v!] ?? 0);
-    });
-    const qf = res.filters?.quality ?? {};
-    document.querySelectorAll<HTMLElement>("[data-count-q]").forEach((el) => {
-      el.textContent = String(qf[el.dataset.countQ!] ?? 0);
-    });
+      ? `${s.query ? `「${s.query}」` : "全部發表"}${hasF ? "（已篩選）" : ""}：共 ${n.toLocaleString()} 筆`
+      : `${s.query ? `找不到「${s.query}」` : "沒有符合條件的發表"}。${hasF ? "試試移除上方的篩選條件，或改用較短的關鍵字。" : "試試較短的關鍵字。"}`;
+    updateCounts(pf, s, my);
+    if (!prerendered && n) await showMore();
   }
 
   let t: number | undefined;
+  const later = (ms: number) => { clearTimeout(t); t = window.setTimeout(run, ms); };
   q.addEventListener("compositionend", () => q.dispatchEvent(new Event("input")));
   q.addEventListener("input", () => {
     if (q.value.trim() && sort.value === "new" && !params.get("sort")) sort.value = "rel";
-    clearTimeout(t); t = window.setTimeout(run, 220);
+    later(220);
   });
-  [yFrom, yTo, sort, topicSel].forEach((el) => el.addEventListener("change", run));
-  document.querySelectorAll("input[type=checkbox]").forEach((el) => el.addEventListener("change", run));
+  sort.addEventListener("change", run);
+  document.querySelectorAll(".filters input[type=checkbox]").forEach((el) => el.addEventListener("change", run));
   more.addEventListener("click", showMore);
-  $("reset").addEventListener("click", () => {
-    q.value = ""; topicSel.value = ""; yFrom.value = allYears[0]; yTo.value = allYears.at(-1)!; sort.value = "new";
-    document.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((e) => (e.checked = false));
-    run();
-  });
   const toggle = document.querySelector<HTMLButtonElement>(".filter-toggle")!;
   toggle.addEventListener("click", () => {
     const f = toggle.closest(".filters")!;
     const open = f.classList.toggle("open");
     toggle.setAttribute("aria-expanded", String(open));
   });
+  paintYears();
   run();
 </script>

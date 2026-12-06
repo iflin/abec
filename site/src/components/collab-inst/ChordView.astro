@@ -1,0 +1,156 @@
+---
+// 弦圖：篇數前 N 名的機構排成一圈，弧長＝與圖中其他機構共同發表的合計次數，帶子寬＝兩機構的共同發表篇數。
+// 圓周上依類型（大學→研究機構、政府機關→其他）分段、段內依篇數排列，讓跨類型的合作成為橫越圓心的帶子，一眼看得出來。
+import { withBase } from "../../lib/data";
+import { instLabel, topInstitutions, coMatrix, typeClass, abbr, instHref, LEGEND } from "./data";
+
+interface Props { n?: number }
+const { n: N = 20 } = Astro.props;
+
+const list = topInstitutions(N);
+const m = coMatrix(list);
+const CLS_ORDER = ["u", "r", "o"];
+const order = list.map((_, i) => i).sort((a, b) =>
+  CLS_ORDER.indexOf(typeClass(list[a].type)) - CLS_ORDER.indexOf(typeClass(list[b].type)) || list[b].count - list[a].count);
+const pos = new Map(order.map((i, k) => [i, k]));
+const tot = list.map((_, i) => m[i].reduce((s, w) => s + w, 0));
+const total = tot.reduce((s, w) => s + w, 0) || 1;
+
+const S = 600, C = S / 2, R = 222, BAND = 12, PAD = 0.022;
+const avail = Math.PI * 2 - PAD * list.length;
+// 角度：0 在正上方、順時針為正
+const pt = (r: number, a: number) => [C + r * Math.sin(a), C - r * Math.cos(a)] as const;
+const f = (v: number) => Math.round(v * 100) / 100;
+const P = (r: number, a: number) => { const [x, y] = pt(r, a); return `${f(x)} ${f(y)}`; };
+
+// 每個機構的弧；弧內再依合作對象切成小段：順時針方向越近的對象放在越靠順時針的一端，帶子才不會扭在一起
+const arcs = new Map<number, { a0: number; a1: number; sub: Map<number, [number, number]> }>();
+let a = 0;
+for (const i of order) {
+  const span = (tot[i] / total) * avail;
+  const sub = new Map<number, [number, number]>();
+  const k = (j: number) => (pos.get(j)! - pos.get(i)! + list.length) % list.length;
+  const partners = order.filter((j) => j !== i && m[i][j] > 0).sort((x, y) => k(y) - k(x));
+  let b = a;
+  for (const j of partners) { const s = (m[i][j] / tot[i]) * span; sub.set(j, [b, b + s]); b += s; }
+  arcs.set(i, { a0: a, a1: a + span, sub });
+  a += span + PAD;
+}
+const arcPath = (a0: number, a1: number) => {
+  const big = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${P(R, a0)}A${R} ${R} 0 ${big} 1 ${P(R, a1)}L${P(R + BAND, a1)}A${R + BAND} ${R + BAND} 0 ${big} 0 ${P(R + BAND, a0)}Z`;
+};
+const ribbonPath = ([s0, s1]: [number, number], [t0, t1]: [number, number]) => {
+  const r = R - 1, big = (x: number, y: number) => (y - x > Math.PI ? 1 : 0);
+  return `M${P(r, s0)}A${r} ${r} 0 ${big(s0, s1)} 1 ${P(r, s1)}Q${C} ${C} ${P(r, t0)}A${r} ${r} 0 ${big(t0, t1)} 1 ${P(r, t1)}Q${C} ${C} ${P(r, s0)}Z`;
+};
+// 帶子的顏色：兩端都是大學＝綠；有一端是研究機構或政府機關＝琥珀；其餘（有博物館、民間團體等）＝淡綠灰
+const ribbonClass = (i: number, j: number) => {
+  const cs = [typeClass(list[i].type), typeClass(list[j].type)];
+  return cs.includes("r") ? "r" : cs.includes("o") ? "o" : "u";
+};
+const ribbons: { i: number; j: number; w: number; d: string; cls: string }[] = [];
+for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+  if (!m[i][j]) continue;
+  ribbons.push({ i, j, w: m[i][j], d: ribbonPath(arcs.get(i)!.sub.get(j)!, arcs.get(j)!.sub.get(i)!), cls: ribbonClass(i, j) });
+}
+ribbons.sort((x, y) => y.w - x.w); // 粗的先畫，細的才不會被蓋住
+const label = (i: number) => {
+  const { a0, a1 } = arcs.get(i)!, mid = (a0 + a1) / 2, deg = (mid * 180) / Math.PI;
+  const [x, y] = pt(R + BAND + 6, mid);
+  const left = mid > Math.PI;
+  return { x: f(x), y: f(y), rot: f(left ? deg + 90 : deg - 90), anchor: left ? "end" : "start" };
+};
+const pairs = ribbons.length;
+---
+<div class="chord-wrap">
+  <svg class="chord" viewBox={`0 0 ${S} ${S}`} role="group" aria-label={`前 ${list.length} 個機構的合作弦圖`}>
+    <g class="rbs">
+      {ribbons.map((r) => (
+        <path class={`rb ${r.cls}`} d={r.d} data-a={r.i} data-b={r.j}><title>{`${instLabel(list[r.i].name)} × ${instLabel(list[r.j].name)}：共同發表 ${r.w} 篇`}</title></path>
+      ))}
+    </g>
+    {order.map((i) => {
+      const { a0, a1 } = arcs.get(i)!, lb = label(i), href = instHref(list[i].id);
+      const tip = `${instLabel(list[i].name)}：${list[i].type}，全部發表 ${list[i].count} 篇；與圖中其他機構共同發表合計 ${tot[i]} 次`;
+      const body = (
+        <>
+          <path class={`arc ${typeClass(list[i].type)}`} d={arcPath(a0, a1)}><title>{tip}</title></path>
+          <text class="cl" x={lb.x} y={lb.y} dy="0.35em" text-anchor={lb.anchor} transform={`rotate(${lb.rot} ${lb.x} ${lb.y})`}>{abbr(list[i].name)}</text>
+        </>
+      );
+      return href
+        ? <a class="ag" href={withBase(href)} data-i={i} aria-label={tip}>{body}</a>
+        : <g class="ag" data-i={i}>{body}</g>;
+    })}
+  </svg>
+  <p class="sr-only">圖中 {list.length} 個機構之間共有 {pairs} 對有共同發表。</p>
+</div>
+<p class="legend muted">
+  <span class="k">外圈的弧</span>
+  {LEGEND.filter(([c]) => list.some((x) => typeClass(x.type) === c)).map(([c, t]) => <span><i class={`sw ${c}`}></i>{t}</span>)}
+  <span class="k">帶子</span>
+  <span><i class="sw u faint"></i>兩端都是大學</span>
+  <span><i class="sw r faint"></i>有一端是研究機構或政府機關</span>
+  <span><i class="sw o faint"></i>其他跨類型</span>
+</p>
+
+<script>
+  // 滑過（或以鍵盤聚焦）某個機構的弧：只留下與它相連的帶子；滑過帶子：只留下那一條
+  for (const svg of document.querySelectorAll<SVGSVGElement>("svg.chord")) {
+    const rbs = [...svg.querySelectorAll<SVGPathElement>(".rb")];
+    let cur: Element | null = null;
+    const clear = () => { cur = null; svg.classList.remove("focus"); for (const r of rbs) r.classList.remove("on"); };
+    const focusArc = (g: Element) => {
+      if (cur === g) return;
+      cur = g;
+      const i = g.getAttribute("data-i");
+      svg.classList.add("focus");
+      for (const r of rbs) r.classList.toggle("on", r.dataset.a === i || r.dataset.b === i);
+    };
+    const focusRibbon = (r: SVGPathElement) => {
+      if (cur === r) return;
+      cur = r;
+      svg.classList.add("focus");
+      for (const x of rbs) x.classList.toggle("on", x === r);
+    };
+    const at = (t: EventTarget | null) => {
+      const el = t instanceof Element ? t : null;
+      const g = el?.closest(".ag");
+      if (g) return focusArc(g);
+      const r = el?.closest<SVGPathElement>(".rb");
+      if (r) return focusRibbon(r);
+      clear();
+    };
+    svg.addEventListener("pointerover", (e) => at(e.target));
+    svg.addEventListener("pointerleave", clear);
+    svg.addEventListener("focusin", (e) => at(e.target));
+    svg.addEventListener("focusout", clear);
+  }
+</script>
+
+<style>
+  .chord-wrap { max-width: 600px; margin: 0 auto; }
+  .chord { width: 100%; height: auto; display: block; overflow: visible; }
+  .rb { fill-opacity: .5; stroke: var(--bg); stroke-width: .5; transition: fill-opacity .2s; }
+  .rb.u, .arc.u { fill: var(--accent); }
+  .rb.r, .arc.r { fill: var(--label); }
+  .rb.o, .arc.o { fill: var(--text-2); }
+  .rb.u { fill-opacity: .32; }
+  .chord.focus .rb { fill-opacity: .05; }
+  .chord.focus .rb.on { fill-opacity: .78; }
+  .arc { stroke: var(--bg); stroke-width: 1; }
+  .ag { cursor: pointer; }
+  g.ag { cursor: default; }
+  .ag:hover .arc, .ag:focus .arc { stroke: var(--text); stroke-width: 1.5; }
+  .ag:focus { outline: none; }
+  .ag:focus-visible .cl { text-decoration: underline; }
+  .cl { font: 14px var(--sans); fill: var(--text); pointer-events: none; }
+  .ag:hover .cl, .ag:focus .cl { fill: var(--accent); font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .8rem; margin: 10px 0 0; }
+  .legend .k { color: var(--text); font-weight: 600; }
+  .sw { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
+  .sw.u { background: var(--accent); } .sw.r { background: var(--label); } .sw.o { background: var(--text-2); }
+  .sw.faint { opacity: .55; }
+  @media (prefers-reduced-motion: reduce) { .rb { transition: none; } }
+</style>
