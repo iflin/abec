@@ -31,7 +31,7 @@ export function GET() {
     title: ps.map((p) => p.title),
     taxa,
     // 合作網路（第 3 章）：節點、連線，以及每篇發表所屬節點
-    net: { nodes: net.nodes, edges: net.edges },
+    net: { nodes: net.nodes, edges: net.edges, r: net.r },
     n: ps.map((p) => net.paperNode.get(p.id) ?? -1),
   };
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });

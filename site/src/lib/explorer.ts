@@ -5,6 +5,7 @@ import { TAXON_DARK, TAXON_LIGHT } from "./taxa";
 type Data = {
   years: number[];
   taxa: string[];
+  r: number;
   nodes: [string, string, number, number, number, number, number, number][];
   edges: [number, number, number, number, number][];
 };
@@ -51,15 +52,21 @@ export function initExplorer(root: HTMLElement) {
   };
 
   // ---- 篩選 ----
-  const visible = (n: Node) => {
-    const f = +yFrom.value, t = +yTo.value;
-    return n.count >= +minN.value && n.last >= f && n.first <= t;
+  // 篩選值只在選單改變時讀一次（readFilters），符合條件的連線也先算好；繪製時不再逐條讀選單
+  let fMinN = 0, fMinW = 0, fFrom = 0, fTo = 0;
+  let visEdges: Data["edges"] = [];
+  const visible = (n: Node) => n.count >= fMinN && n.last >= fFrom && n.first <= fTo;
+  const edgeOn = (e: Data["edges"][number]) =>
+    e[2] >= fMinW && e[4] >= fFrom && e[3] <= fTo && visible(nodes[e[0]]) && visible(nodes[e[1]]);
+  const readFilters = () => {
+    fMinN = +minN.value; fMinW = +minW.value; fFrom = +yFrom.value; fTo = +yTo.value;
+    visEdges = data.edges.filter(edgeOn);
+    dirty = true;
   };
-  const edgeOn = (e: Data["edges"][number]) => {
-    const f = +yFrom.value, t = +yTo.value;
-    return e[2] >= +minW.value && e[4] >= f && e[3] <= t && visible(nodes[e[0]]) && visible(nodes[e[1]]);
-  };
-  const radius = (n: Node) => 1.6 + Math.sqrt(n.count) * 0.9;
+  // 圓的大小：原本的像素大小（隨縮放略放大），但不超過佈局時的半徑（data.r），圓就不會互相重疊
+  const radius = (n: Node) => Math.min((1.6 + Math.sqrt(n.count) * 0.9) * zoomR(),
+    Math.max(1.2, data.r * Math.sqrt(n.count / 2) * scale));
+  const zoomR = () => Math.max(0.7, Math.min(2.2, scale / baseScale) ** 0.5);
   const nodeColor = (n: Node, i: number) => {
     if (colorBy.value === "era") {
       // 依開始發表的年代：早期偏赭紅、近期偏綠
@@ -106,18 +113,26 @@ export function initExplorer(root: HTMLElement) {
     ctx.fillRect(0, 0, W, H);
     const focus = selected >= 0 ? selected : hover;
     const nbSet = focus >= 0 ? new Set([focus, ...nodes[focus].nb]) : null;
-    const zoomR = Math.max(0.7, Math.min(2.2, scale / baseScale) ** 0.5);
 
-    // 連線
+    // 連線：樣式只由「是否連到焦點」與合作篇數決定，同樣式的線合併成一筆路徑繪製（上萬條線逐條 stroke 很慢）
     ctx.lineCap = "round";
-    for (const e of data.edges) {
-      if (!edgeOn(e)) continue;
-      const a = nodes[e[0]], b = nodes[e[1]];
-      const hot = nbSet && (e[0] === focus || e[1] === focus);
-      if (nbSet && !hot) { ctx.globalAlpha = 0.05; } else ctx.globalAlpha = hot ? 0.85 : Math.min(0.55, 0.12 + e[2] * 0.06);
+    const groups = new Map<number, Data["edges"]>(); // key：合作篇數，連到焦點的再加 10000
+    for (const e of visEdges) {
+      const k = e[2] + (nbSet && (e[0] === focus || e[1] === focus) ? 10000 : 0);
+      const g = groups.get(k);
+      if (g) g.push(e); else groups.set(k, [e]);
+    }
+    for (const k of [...groups.keys()].sort((a, b) => a - b)) { // 連到焦點的最後畫，疊在上面
+      const hot = k >= 10000, w = k % 10000;
+      ctx.globalAlpha = hot ? 0.85 : nbSet ? 0.05 : Math.min(0.55, 0.12 + w * 0.06);
       ctx.strokeStyle = hot ? colors.label : colors.text2;
-      ctx.lineWidth = Math.min(5, 0.5 + Math.log2(1 + e[2]) * (hot ? 1.1 : 0.6));
-      ctx.beginPath(); ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b)); ctx.stroke();
+      ctx.lineWidth = Math.min(5, 0.5 + Math.log2(1 + w) * (hot ? 1.1 : 0.6));
+      ctx.beginPath();
+      for (const e of groups.get(k)!) {
+        const a = nodes[e[0]], b = nodes[e[1]];
+        ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b));
+      }
+      ctx.stroke();
     }
     // 節點
     for (let i = 0; i < nodes.length; i++) {
@@ -127,14 +142,14 @@ export function initExplorer(root: HTMLElement) {
       if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
       ctx.globalAlpha = nbSet && !nbSet.has(i) ? 0.15 : 1;
       ctx.fillStyle = nodeColor(n, i);
-      ctx.beginPath(); ctx.arc(x, y, radius(n) * zoomR, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, radius(n), 0, Math.PI * 2); ctx.fill();
       if (i === focus) { ctx.strokeStyle = colors.text; ctx.lineWidth = 2; ctx.stroke(); }
     }
     ctx.globalAlpha = 1;
     // 標籤：焦點與其合作者優先，其餘依篇數；以格子佔位避免重疊
     const occupied = new Set<string>();
     const put = (n: Node, bold: boolean) => {
-      const x = sx(n), y = sy(n) - radius(n) * zoomR - 4;
+      const x = sx(n), y = sy(n) - radius(n) - 4;
       if (x < 0 || x > W || y < 10 || y > H) return;
       ctx.font = `${bold ? 600 : 400} ${bold ? 13 : 11.5}px "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif`;
       const w = ctx.measureText(n.name).width;
@@ -289,8 +304,9 @@ export function initExplorer(root: HTMLElement) {
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
 
   function updateCount() {
+    readFilters();
     const n = nodes.filter(visible).length;
-    const e = data.edges.filter(edgeOn).length;
+    const e = visEdges.length;
     $<HTMLElement>("#nx-count").textContent = `${n.toLocaleString()} 位研究者・${e.toLocaleString()} 條合作連線`;
   }
   function updateLegend() {
@@ -315,8 +331,10 @@ export function initExplorer(root: HTMLElement) {
     order = nodes.map((_, i) => i).sort((a, b) => nodes[b].count - nodes[a].count);
     for (const [i, y] of d.years.entries()) { yFrom.add(new Option(String(y), String(i))); yTo.add(new Option(String(y), String(i))); }
     yFrom.value = "0"; yTo.value = String(d.years.length - 1);
-    for (const n of [...nodes].sort((a, b) => b.count - a.count)) list.append(new Option(n.name));
-    readColors(); resize(); fit(); baseScale = scale; updateCount(); updateLegend();
+    readFilters(); readColors(); resize(); fit(); baseScale = scale; updateCount(); updateLegend();
+    // 姓名建議清單（約 3,000 筆）等關係圖畫好之後再建立，不擋第一次繪製
+    const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+    idle(() => { for (const n of [...nodes].sort((a, b) => b.count - a.count)) list.append(new Option(n.name)); });
     root.classList.add("ready");
     const hash = decodeURIComponent(location.hash.slice(1));
     const i = nodes.findIndex((n) => n.id === hash);

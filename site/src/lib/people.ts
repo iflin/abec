@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { presentations } from "./data";
-import { forceLayout } from "./layout";
+import { networkLayout } from "./layout";
 
 export type Person = {
   id: string;
@@ -32,10 +32,14 @@ export const hasPage = (id?: string) => !!id && (personById(id)?.count ?? 0) >= 
 /** 合作網路：發表 NODE_MIN 篇以上的研究者為節點，共同發表 EDGE_MIN 篇以上為連線。 */
 const NODE_MIN = 10;
 const EDGE_MIN = 2;
+/** 節點半徑（正規化座標，發表 10 篇時）：佈局時用來避免重疊，首頁第 3 章用同一個大小畫光點團 */
+const NODE_R = 0.016;
 
 export type Network = {
   nodes: { id: string; name: string; count: number; x: number; y: number }[];
   edges: [number, number, number][];
+  /** 發表 10 篇的節點半徑（正規化座標）；半徑 = r × √(篇數 / 10) */
+  r: number;
   /** 每篇發表歸屬的節點（該篇作者中發表數最多、且是節點的研究者）；-1 為不屬於任何節點。 */
   paperNode: Map<string, number>;
 };
@@ -53,7 +57,7 @@ export function network(): Network {
     }
   });
 
-  const { x, y } = forceLayout(nodes.length, edges);
+  const { x, y, scale } = networkLayout(nodes.length, edges, nodes.map((p) => NODE_R * Math.sqrt(p.count / 10)));
   const paperNode = new Map<string, number>();
   for (const p of presentations()) {
     let best = -1, bestCount = 0;
@@ -66,6 +70,7 @@ export function network(): Network {
   _net = {
     nodes: nodes.map((p, i) => ({ id: p.id, name: p.name, count: p.count, x: x[i], y: y[i] })),
     edges,
+    r: +(NODE_R * scale).toFixed(5),
     paperNode,
   };
   return _net;

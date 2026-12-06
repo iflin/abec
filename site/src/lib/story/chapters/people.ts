@@ -1,5 +1,6 @@
 // 第 3 章：誰在研究——粒子收攏成研究者合作網路。
 // 節點：發表 10 篇以上的研究者，由他的發表粒子聚成（面積＝篇數）；連線：共同發表 2 篇以上。
+// 佈局（lib/layout.ts 的 networkLayout）：節點不重疊，合作篇數愈少的連線愈長。
 // 每篇發表歸給作者中發表數最多的節點；不屬於任何節點的發表淡化成背景星塵。
 // 研究者姓名經過第一版合併（pipeline/abec/people.py），同一人仍可能分成兩個節點。
 import { AdditiveBlending, BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, type Scene } from "three";
@@ -17,8 +18,9 @@ const nodePos = (ctx: Ctx, k: number): [number, number] => {
   return [a.cx + nd.x * a.rx, a.cy + nd.y * a.ry];
 };
 const nodeRadius = (ctx: Ctx, count: number) => {
+  // 佈局時以同樣的半徑避免重疊（lib/people.ts 的 NODE_R）；x、y 方向縮放不同，取較小者，圓不會超出佈局時的範圍
   const a = area(ctx);
-  return Math.min(a.rx, a.ry) * 0.036 * Math.sqrt(count / 10);
+  return Math.min(a.rx, a.ry) * ctx.data.net.r * Math.sqrt(count / 10);
 };
 
 const ramp = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

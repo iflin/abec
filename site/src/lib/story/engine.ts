@@ -15,7 +15,7 @@ export type StoryData = {
   x: number[];
   id: string[]; title: string[];
   taxa: TaxonSummary[];
-  net: { nodes: { id: string; name: string; count: number; x: number; y: number }[]; edges: [number, number, number][] };
+  net: { nodes: { id: string; name: string; count: number; x: number; y: number }[]; edges: [number, number, number][]; r: number };
   /** 每篇發表所屬的研究者節點（-1 為無）。 */
   n: number[];
   /** 研究主題（TOPIC_ORDER 的索引，-1 為無）與主題名稱。 */

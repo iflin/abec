@@ -3,18 +3,23 @@
 import Base from "../../layouts/Base.astro";
 import { withBase } from "../../lib/data";
 import { TAXA } from "../../lib/taxa";
+import { networkVersion } from "../../lib/network-data";
 
 const taxaAttrs = Object.fromEntries(Object.entries(TAXA).map(([k, v]) => [`data-t${k}`, v]));
+// 資料檔網址帶內容版本：可長期快取（見 scripts/postbuild.mjs 的 _headers），內容改變時網址跟著變
+const dataUrl = `${withBase("people/network.json")}?v=${networkVersion()}`;
 ---
 <Base title="合作關係圖" description="臺灣動物行為暨生態研討會研究者的合作關係圖：搜尋研究者、縮放與篩選，點選看他的合作圈。">
+  <!-- 資料檔與網頁同時開始下載，不必等關係圖的程式執行後才抓（explorer.ts 的 fetch 會用到這份預先載入） -->
+  <link slot="head" rel="preload" href={dataUrl} as="fetch" crossorigin="anonymous" />
   <div class="wrap">
     <header class="head">
       <p class="eyebrow"><a href={withBase("people/")}>研究者</a></p>
       <h1>合作關係圖</h1>
-      <p class="muted measure">每個點是一位研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗。預設只顯示發表 5 篇以上、合作 2 篇以上的關係，可在下方篩選改成 2 篇。拖曳移動，按住 Ctrl／⌘ 再捲動（手機用雙指）縮放，點一下看他的合作圈。</p>
+      <p class="muted measure">每個點是一位研究者，點越大發表越多；兩人一起發表過就連一條線，合作越多線越粗、兩人也靠得越近。預設只顯示發表 5 篇以上、合作 2 篇以上的關係，可在下方篩選改成 2 篇。拖曳移動，按住 Ctrl／⌘ 再捲動（手機用雙指）縮放，點一下看他的合作圈。</p>
     </header>
 
-    <section class="nx" id="nx" data-src={withBase("people/network.json")} data-base={withBase("")} {...taxaAttrs}>
+    <section class="nx" id="nx" data-src={dataUrl} data-base={withBase("")} {...taxaAttrs}>
       <form class="controls" role="search">
         <label class="search">
           <span class="lbl">找研究者</span>

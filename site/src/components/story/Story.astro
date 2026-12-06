@@ -165,7 +165,7 @@ const pageBase = withBase("p/");
       <div class="wrap panel chapter">
         <p class="kicker mono">第三章・誰在研究</p>
         <h2>{persons.length.toLocaleString()} 位作者，<br />織成一張網</h2>
-        <p>四十年來，共有約 {persons.length.toLocaleString()} 位作者在研討會發表，其中 {many} 位發表 5 篇以上。畫面上的每一團光是一位發表 10 篇以上的研究者（共 {net.nodes.length} 位），連線代表兩人至少共同發表過兩篇。</p>
+        <p>四十年來，共有約 {persons.length.toLocaleString()} 位作者在研討會發表，其中 {many} 位發表 5 篇以上。畫面上的每一團光是一位發表 10 篇以上的研究者（共 {net.nodes.length} 位），連線代表兩人至少共同發表過兩篇；合作的篇數愈多，兩團光靠得愈近。</p>
         <p class="small">只發表過一篇的作者占 {onlyOne}%，發表 5 篇以上的約 {fivePlus}%；從來沒有和其他人共同發表過的「獨行俠」占 {solo}%。<a href={withBase("people/network/")}>打開互動合作關係圖 →</a></p>
         <p class="small"><span class="gl-only">滑過光團看是誰，點一下進入研究者頁。</span>作者姓名經過初步合併，同一人仍可能被拆成兩位，歡迎回報。</p>
         <form class="people-search" action={withBase("people/")} method="get" role="search">

@@ -114,8 +114,9 @@ writeFileSync(join(distPath, "_headers"), `/*
 /search-entities.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+# 關係圖頁一律以 ?v=內容雜湊 請求這個檔案（lib/network-data.ts），內容改變時網址跟著變，所以可以長期快取
 /people/network.json
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=31536000, immutable
 
 /places/data.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
