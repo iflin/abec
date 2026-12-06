@@ -9,7 +9,8 @@
      TaiCOL 的判定與另外兩個名錄都不同（conflict）時：兩者一致就改用它們的分類群，否則不採用這個名稱。
    這一層避免以字判斷的誤判，例如「黃魚鴞」的「魚」、「東方果實蠅」的「果實」、「食蟹獴」的「蟹」。
    題目裡的類群詞（「鳥類」「植物」「昆蟲」⋯）也一起列入，例如「臺灣獼猴對植物種子的散播」為哺乳類＋植物。
-2. 關鍵字規則（原本的做法）：題目、物種欄位、關鍵字都找不到物種名時，才依字詞規則判斷（必要時看摘要開頭）。
+2. 關鍵字規則（原本的做法）：題目、物種欄位、關鍵字都找不到物種名時，才依字詞規則判斷（都沒有才看摘要開頭）。
+   主要分類群同樣取最早出現的動物；「珊瑚礁」在有其他類群時視為棲地。
 
 一篇可以有多個分類群；taxa_primary 取題目中最早出現的那一個（題目沒有時取物種欄位的第一個）。
 比不到的不硬猜，留給「未標註」（首頁故事顯示為「其他」）。題目列出三個以上類群視為多類群研究，不標註。
@@ -91,7 +92,7 @@ EN_PATTERNS: list[tuple[str, str]] = [
     (r"\b(reptile|lizard|gecko|skink|snake|turtle|tortoise|terrapin|crocodile)s?\b", "reptile"),
     (r"\b(amphibian|frog|toad|anuran|tadpole|salamander|newt|caecilian)s?\b", "amphibian"),
     (r"\b(squid|cuttlefish|octopus|polychaete|mantis shrimp|stomatopod|collembola|springtail)s?\b", "invertebrate"),
-    (r"\b(treehopper|membracid\w*|leafhopper|planthopper)s?\b", "insect"),
+    (r"\b(treehopper|membracid\w*|leafhopper|planthopper|froghopper|spittlebug)s?\b", "insect"),
     (r"\b(fish|fishes|killifish|rivulus|kryptolebias|tilapia|goby|gobies|salmon|trout|eel|shark|ray|cichlid|guppy|medaka|zebrafish|minnow|carp|tuna|reef fish)\b", "fish"),
     (r"\b(insect|butterfl(y|ies)|moth|bee|wasp|ant|termite|beetle|weevil|firefl(y|ies)|dragonfl(y|ies)|damselfl(y|ies)|mosquito|fly|flies|drosophila|cicada|cricket|grasshopper|aphid|caterpillar|larva|larvae|stick insect|mantis|cockroach)s?\b", "insect"),
     (r"\b(spider|scorpion|mite|tick|centipede|millipede|crab|shrimp|prawn|crustacean|copepod|amphipod|isopod|barnacle|snail|slug|mollus[ck]|bivalve|oyster|clam|coral|anemone|jellyfish|sponge|sea urchin|sea cucumber|starfish|nematode|earthworm|leech|horseshoe crab|zooplankton|invertebrate)s?\b", "invertebrate"),
@@ -108,6 +109,7 @@ EN_PATTERNS: list[tuple[str, str]] = [
 # 只用在第一輪完全比不到類群的發表（且只看題目、物種與關鍵字，不看摘要），已標註的結果不受影響。
 EXTRA_EXCEPTIONS: list[tuple[str, str | None]] = [
     (r"鴛鴦湖|燕巢|鶯歌|鷺鷥潭|鵝鑾鼻|鳳林|龍潭|龍洞|松山|熊本", None),  # 地名
+    (r"海洋中的靈長類", None),  # 比喻頭足類
     (r"蝎虎|蠍虎|鱗趾虎", "reptile"), (r"海牛亞目|海蛞蝓|海兔", "invertebrate"), (r"藍綠菌", "other"),
     (r"蟲癭|蟻獅", "insect"), (r"細根|根系", "plant"),
 ]
@@ -289,6 +291,19 @@ def _name_hits(text: str) -> tuple[list[tuple[int, str]], str]:
     return hits, "".join(masked)
 
 
+# 「珊瑚礁」多半是棲地（「珊瑚礁魚類」「高位珊瑚礁林的梅花鹿」「珊瑚礁的微生物」）：
+# 題目裡還有其他類群時，不把珊瑚礁算成無脊椎動物；只有珊瑚礁時（「珊瑚礁體檢」）才算。
+REEF = re.compile(r"珊瑚礁|coral reefs?|reef", re.I)
+
+
+def _drop_reef(hits: list[tuple[int, str]], text: str) -> list[tuple[int, str]]:
+    spans = [(m.start(), m.end()) for m in REEF.finditer(text)]
+    if not spans:
+        return hits
+    rest = [(p, g) for p, g in hits if not (g == "invertebrate" and any(a <= p < b for a, b in spans))]
+    return rest or hits
+
+
 def _group_words(text: str) -> list[tuple[int, str]]:
     return [(m.start(), g) for pat, g in GROUP_WORDS for m in re.finditer(pat, text)]
 
@@ -336,6 +351,7 @@ def _by_names(r: dict, sources: tuple[str, ...] = ("title", "species")) -> tuple
         # 題目裡其餘的類群詞，以及遮掉物種名之後還比得到的動物（例如「蘇鐵小灰蝶」的「蝶」、「啄花鳥」的「鳥」）
         hits += _group_words(masked)
         hits += [(p, g) for p, g in _scan(masked) if g in ANIMALS]
+        hits = _drop_reef(hits, masked)
         # 題目列出三類以上動物：多類群研究，不硬標（植物、微生物常是棲地或食物，不算進來）
         if len({g for _, g in hits if g in ANIMALS}) >= 3:
             return [], None, "multi"
@@ -357,25 +373,27 @@ def classify(r: dict) -> tuple[list[str], str | None, str | None]:
         ("keywords", " ".join((r.get("keywords") or []) + (r.get("keywords_en") or []))),
         ("abstract", (r.get("abstract") or r.get("abstract_en") or "")[:160]),
     ]
-    for extra in (False, True):
-        for src, text in sources:
-            if extra and src == "abstract":
-                continue  # 補充規則比較寬，不用在摘要上
-            if src == "keywords" and not extra:
-                kw = _by_names(r, ("keywords",))
-                if kw is not None:
-                    return kw
-            hits = _scan(text, extra)
-            if src == "title" and len({g for _, g in hits}) >= 3:
-                return [], None, "multi"  # 題目列出三個以上類群：多類群研究，不硬標
-            if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
-                hits = [h for h in hits if h[1] != "other"]
-            if hits:
-                order = []
-                for _, g in hits:
-                    if g not in order:
-                        order.append(g)
-                return order, order[0], src + ("+extra" if extra else "")
+    # 先看題目、物種、關鍵字（一般規則、再補充規則），都沒有才看摘要開頭：
+    # 題目裡的「紅毛猩猩」「小獸類」比摘要開頭的背景敘述可靠
+    passes = [(False, s) for s in sources[:3]] + [(True, s) for s in sources[:3]] + [(False, sources[3])]
+    for extra, (src, text) in passes:
+        if src == "keywords" and not extra:
+            kw = _by_names(r, ("keywords",))
+            if kw is not None:
+                return kw
+        hits = _scan(text, extra)
+        if src != "abstract":  # 摘要開頭的「珊瑚礁」常是調查海域的主體，保留
+            hits = _drop_reef(hits, text)
+        if src == "title" and len({g for _, g in hits}) >= 3:
+            return [], None, "multi"  # 題目列出三個以上類群：多類群研究，不硬標
+        if src == "abstract":  # 摘要開頭只用來補動植物，避免背景敘述（例如疫情）被當成研究對象
+            hits = [h for h in hits if h[1] != "other"]
+            if len({g for _, g in hits if g in ANIMALS}) >= 3:
+                return [], None, "multi"  # 摘要開頭列舉多個動物類群（例如流域關注物種盤點）
+        if hits:
+            # 主要分類群同第 1 層：取最早出現的動物（「內共生菌⋯沫蟬」「真菌感染螞蟻」以宿主動物為主）
+            order, primary = _order(hits)
+            return order, primary, src + ("+extra" if extra else "")
     return [], None, None
 
 
