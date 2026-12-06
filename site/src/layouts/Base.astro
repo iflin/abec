@@ -9,6 +9,7 @@ import SiteTree from "../components/nav/SiteTree.astro";
 import SiteCompass from "../components/nav/SiteCompass.astro";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
 interface Props {
   title?: string;
@@ -27,13 +28,16 @@ const desc = description ?? "動行研討會（臺灣動物行為暨生態研討
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogUrl = /^https?:/.test(ogImage) ? ogImage : new URL(withBase(ogImage), Astro.site);
 // 等寬字型（編號、年份等）只有 15 KB：預先載入，避免載入後替換字型造成版面位移（CLS）
-const monoFont = (() => {
+// fonts.css 網址帶內容雜湊（?v=）：字型子集隨網站文字改變時檔名會變，
+// 否則 Cloudflare 邊緣快取的舊 fonts.css 會指向已刪除的字型檔，中文字型整批 404。
+const [monoFont, fontCssVer] = (() => {
   try {
     // 建置時的工作目錄是 site/（import.meta.url 會指向打包後的位置，不能用）
     const css = readFileSync(join(process.cwd(), "public", "fonts", "fonts.css"), "utf-8");
-    return css.match(/'ABEC Mono'[^}]*url\(([^)]+)\)/)?.[1] ?? "";
-  } catch { return ""; }
+    return [css.match(/'ABEC Mono'[^}]*url\(([^)]+)\)/)?.[1] ?? "", createHash("sha256").update(css).digest("hex").slice(0, 10)];
+  } catch { return ["", ""]; }
 })();
+const fontCss = withBase(`fonts/fonts.css${fontCssVer ? `?v=${fontCssVer}` : ""}`);
 // 導覽：電腦版是左側的親緣樹（SiteTree），手機與平板是右下角的羅盤（SiteCompass）；兩者都依網址標出所在位置。
 // 沒有頁首：站名、搜尋與亮暗切換都收進親緣樹與羅盤；內頁標題上方另有一行「站名／頁名」（crumb）。
 const rel = Astro.url.pathname.slice(import.meta.env.BASE_URL.length).replace(/^\//, "");
@@ -66,8 +70,8 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
     <!-- 字型自架（不連 Google Fonts）。字型 CSS 很大（中文字型的 unicode 範圍宣告），
          以 media="print" 先下載、不阻擋首屏，載入後由 lib/fonts.ts 切換成 all；沒有 JavaScript 時直接載入。 -->
     {monoFont && <link rel="preload" as="font" type="font/woff2" crossorigin href={withBase(`fonts/${monoFont}`)} />}
-    <link rel="stylesheet" href={withBase("fonts/fonts.css")} media="print" id="font-css" />
-    <noscript><link rel="stylesheet" href={withBase("fonts/fonts.css")} /></noscript>
+    <link rel="stylesheet" href={fontCss} media="print" id="font-css" />
+    <noscript><link rel="stylesheet" href={fontCss} /></noscript>
     <script>import "../lib/fonts";</script>
     <script is:inline>
       // 在畫面繪製前套用使用者選擇的主題，避免閃爍。預設是夜間森林（暗色），只有選了破曉才切亮色。
@@ -104,6 +108,9 @@ const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === he
         </p>
       </div>
     </footer>
+    <!-- 固定在畫面上的元件（例如口述歷史的播放列）放在 main 外面：main 與 footer 都是 z-index: 1 的疊層，
+         放在 main 裡會被後面的 footer 蓋住、點不到 -->
+    <slot name="overlay" />
     <SiteCompass rel={rel} />
     <SearchPalette />
     <ChartTip />
