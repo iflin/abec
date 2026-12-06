@@ -7,6 +7,8 @@
   - endemic："species"（特有種）／"subspecies"（有特有亞種）／null
   - protected：種或其亞種中最高的保育等級（I > II > III）
   - 只收比對狀態為 matched 的；高於種的類群（目、科⋯）不列
+  - 排除交叉驗證（data/extra/species/checklist/verify.tsv）判為 conflict 的比對：
+    TaiCOL API 當初的比對結果與 TBN、GBIF 的類群都不同，多半是模糊比對對錯（例如 Meles meles → Melo melo）
 
 TaiCOL 資料採 CC BY 4.0，網站頁面需標示：鍾國芳、邵廣昭 臺灣物種名錄 taicol.tw（查詢日期見 README）。
 用法：python3 pipeline/tools/build_species.py
@@ -56,10 +58,12 @@ def tsv(p: Path) -> list[dict]:
 
 def main():
     taxa = {r["taxon_id"]: r for r in tsv(SRC / "taxa.tsv")}
+    vf = SRC / "checklist" / "verify.tsv"
+    wrong = {r["name"] for r in (tsv(vf) if vf.exists() else []) if r["kind"] == "match" and r["verdict"] == "conflict"}
     papers: dict[str, set[str]] = defaultdict(set)
     members: dict[str, set[str]] = defaultdict(set)  # 種 → 對到的亞種、變種
     for r in tsv(SRC / "paper_taxa.tsv"):
-        if r["status"] != "matched" or not r.get("species_taxon_id"):
+        if r["status"] != "matched" or not r.get("species_taxon_id") or r["name_in_source"] in wrong:
             continue
         sp = r["species_taxon_id"]
         if taxa.get(sp, {}).get("rank") != "Species":

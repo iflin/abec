@@ -49,7 +49,7 @@ const searchUrl = (q: string) => withBase(`search/?q=${encodeURIComponent(q)}&ta
       <div>
         <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a></p>
         <h1>{TAXA[key]}</h1>
-        <p class="muted">{list.length.toLocaleString()} 篇以{TAXA[key]}為主要研究對象{also ? `，另有 ${also} 篇也涉及${TAXA[key]}` : ""}。分類群由程式依題目與關鍵字推定，可能有誤。</p>
+        <p class="muted">{list.length.toLocaleString()} 篇以{TAXA[key]}為主要研究對象{also ? `，另有 ${also} 篇也涉及${TAXA[key]}` : ""}。分類群依題目中的物種名對照臺灣物種名錄判斷（找不到物種名時依題目與關鍵字推定），可能有誤。</p>
         <p><a href={withBase(`search/?taxa=${encodeURIComponent(TAXA[key])}`)}>在搜尋頁篩選這個分類群（含次要對象，共 {(list.length + also).toLocaleString()} 篇）→</a></p>
       </div>
     </header>

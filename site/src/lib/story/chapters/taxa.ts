@@ -1,5 +1,5 @@
 // 第 4 章：研究什麼——粒子依分類群聚成星團（4a），再沿年代排開看組成的變化（4b）。
-// 分類群是依題目與關鍵字自動推定（pipeline/abec/taxa.py）。標不出來的（跨類群、方法、教育、經營管理等）
+// 分類群依題目、物種欄位中的物種名對照 TaiCOL 判斷，找不到時依題目與關鍵字推定（pipeline/abec/taxa.py）。標不出來的（跨類群、方法、教育、經營管理等）
 // 在故事裡稱為「其他」：4a 淡化成背景星塵，4b 當成一個類群疊在每根柱子最上面。
 import type { Chapter, Ctx, LabelAnchor, Tip } from "../engine";
 import { chartGeometry, chartPointSize } from "./growth";
