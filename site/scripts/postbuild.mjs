@@ -120,8 +120,6 @@ writeFileSync(join(distPath, "_headers"), `/*
 /places/data.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
-/daily-pick.json
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 ${noindexPagesDev}`);
 console.log(`已產生 _headers（內嵌 script 雜湊 ${hashes.size} 個）`);
 

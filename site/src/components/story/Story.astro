@@ -378,8 +378,19 @@ const pageBase = withBase("p/");
   .story.webgl .finale .top { align-self: end; padding-bottom: 28px; }
   .story.webgl .finale .links { align-self: start; padding-top: 22px; margin: 0; }
   .story.webgl .finale p { margin-left: auto; margin-right: auto; }
-  .story.webgl .hero-search.big { border-color: transparent; background: rgba(11, 31, 26, .35); }
-  .story.webgl .hero-search.big:focus-within { background: rgba(18, 51, 43, .85); }
+  /* 光點收束成的光框就是搜尋列的框線：搜尋列本身不再畫框線與底色 */
+  .story.webgl .hero-search.big,
+  .story.webgl .hero-search.big:hover,
+  .story.webgl .hero-search.big:focus-within { border-color: transparent; background: transparent; backdrop-filter: none; box-shadow: none; }
+  /* 電腦與平板：章節文字固定在畫面上，捲動只需要「轉場」加上短暫停留。
+     每段高度 = 轉場（約 0.9 個畫面）+ 停留（約 0.35 個畫面）；原本停留超過一個畫面，捲動時畫面沒有任何變化。
+     手機的文字卡要捲過整個畫面，維持上面較長的高度。 */
+  @media (min-width: 761px) {
+    .story.webgl .step.s1, .story.webgl .step.s3, .story.webgl .step.s4,
+    .story.webgl .step.s5, .story.webgl .step.s7 { min-height: 135vh; min-height: 135svh; }
+    .story.webgl .step.s2 { min-height: 145vh; min-height: 145svh; }
+    .story.webgl .step.s6 { min-height: 120vh; min-height: 120svh; }
+  }
   /* 平板：文字疊在粒子圖上時加一層底襯 */
   @media (max-width: 1100px) {
     .story.webgl .chapter.panel { background: linear-gradient(rgba(11, 31, 26, .78), rgba(11, 31, 26, .62)); backdrop-filter: blur(3px);
@@ -394,8 +405,6 @@ const pageBase = withBase("p/");
     .story.webgl .s2 .static-map { display: none; }
     .labels :global(span.topic) { font-size: 10px; }
   }
-  /* 故事結束後，夜林漸層到標本紙白 */
-  /* 故事結束後的「天亮」轉場在首頁的 .dawn（放在故事區之外，粒子畫面才會跟著終章一起離開） */
 
   .labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-family: var(--mono); font-size: 12px; color: var(--story-muted); }
   /* 標籤與提示框的子元素由 JavaScript 產生，需用 :global 才套得到樣式 */
