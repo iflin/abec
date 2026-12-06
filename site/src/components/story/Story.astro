@@ -110,9 +110,11 @@ const TOC = [
 ];
 // 進度軌多一個終點「進入資料庫」；停在首屏時不亮任何一點
 const RAIL = [...TOC, { id: "finale", no: "→", name: "進入資料庫" }];
-const dataUrl = withBase("story-data.json");
-const titlesUrl = withBase("story-titles.json");
+// 網址帶內容雜湊：資料更新時網址跟著變，不會讀到快取的舊版
+const dataUrl = `${withBase("story-data.json")}?v=${storyDataVersion()}`;
+const titlesUrl = `${withBase("story-titles.json")}?v=${storyTitlesVersion()}`;
 const pageBase = withBase("p/");
+import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json";
 ---
 <section class="story" id="story" data-src={dataUrl} data-titles={titlesUrl} data-page-base={pageBase} data-base={withBase("")} data-conf-base={withBase("conferences/")} aria-label="四十年研討會的資料故事">
   <div class="stage" aria-hidden="true">

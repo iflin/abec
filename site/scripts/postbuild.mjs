@@ -117,11 +117,12 @@ writeFileSync(join(distPath, "_headers"), `/*
 /story/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+# 首頁一律以 ?v=內容雜湊 請求這兩個檔案（lib/story/story-json.ts），內容改變時網址跟著變，所以可以長期快取
 /story-data.json
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=31536000, immutable
 
 /story-titles.json
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=31536000, immutable
 
 /search-entities.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
