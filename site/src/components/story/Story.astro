@@ -320,7 +320,7 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   /* 首屏與終章的搜尋列：直接打字，按 Enter 或「搜尋」到搜尋頁（?q=），不另外跳出搜尋視窗 */
   .hero-search {
     margin-top: 12px; display: flex; align-items: center; gap: 10px; width: min(440px, 100%); height: 52px; padding: 0 6px 0 18px;
-    border-radius: 99px; border: 1px solid var(--story-glow); background: rgba(11, 31, 26, .55); color: var(--story-text);
+    border-radius: 99px; border: 1px solid var(--story-glow); background: rgba(13, 27, 36, .55); color: var(--story-text);
     font: inherit; text-align: left; backdrop-filter: blur(6px); cursor: text; transition: background .2s, box-shadow .2s;
   }
   .hero-search > svg { flex: none; color: var(--story-muted); }
@@ -337,7 +337,7 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   }
   .hero-search .go:hover { filter: brightness(1.08); }
   .hero-search:hover, .hero-search:focus-within { background: var(--story-panel); }
-  .hero-search:focus-within { box-shadow: 0 0 0 3px rgba(124, 245, 180, .25), 0 0 24px rgba(124, 245, 180, .25); }
+  .hero-search:focus-within { box-shadow: 0 0 0 3px rgba(92, 200, 208, .25), 0 0 24px rgba(92, 200, 208, .25); }
   .hero-search.big { width: min(560px, 100%); height: 60px; font-size: 1.05rem; }
   .gl-only { display: none; }
   .story.webgl .gl-only { display: inline; }
@@ -348,19 +348,19 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; max-width: 36rem; }
   .toc a {
     display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 99px; font-size: .86rem; line-height: 1.4;
-    border: 1px solid rgba(124, 245, 180, .28); background: rgba(11, 31, 26, .5); color: var(--story-text); text-decoration: none;
+    border: 1px solid rgba(92, 200, 208, .28); background: rgba(13, 27, 36, .5); color: var(--story-text); text-decoration: none;
     backdrop-filter: blur(4px); transition: border-color .2s, background .2s, box-shadow .2s;
   }
   .toc .no { color: var(--story-glow); font-size: .7rem; letter-spacing: .06em; }
-  .toc a:hover, .toc a:focus-visible { border-color: var(--story-glow); background: var(--story-panel); box-shadow: 0 0 14px rgba(124, 245, 180, .22); }
+  .toc a:hover, .toc a:focus-visible { border-color: var(--story-glow); background: var(--story-panel); box-shadow: 0 0 14px rgba(92, 200, 208, .22); }
   /* 開始看故事：琥珀色次要按鈕，箭頭輕輕上下跳動（偏好減少動態時不動） */
   .begin { margin: 26px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   .start {
     display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 20px; border-radius: 99px;
-    border: 1px solid var(--story-amber); background: rgba(255, 181, 71, .08); color: var(--story-amber);
+    border: 1px solid var(--story-amber); background: rgba(255, 158, 125, .08); color: var(--story-amber);
     font-weight: 700; letter-spacing: .06em; text-decoration: none; transition: background .2s, color .2s, box-shadow .2s;
   }
-  .start:hover, .start:focus-visible { background: var(--story-amber); color: var(--story-bg); box-shadow: 0 0 20px rgba(255, 181, 71, .35); }
+  .start:hover, .start:focus-visible { background: var(--story-amber); color: var(--story-bg); box-shadow: 0 0 20px rgba(255, 158, 125, .35); }
   .start svg { animation: start-nudge 1.8s ease-in-out infinite; }
   @keyframes start-nudge { 0%, 55%, 100% { transform: translateY(-2px); } 25% { transform: translateY(3px); } }
   @media (prefers-reduced-motion: reduce) { .start svg { animation: none; } }
@@ -393,12 +393,12 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   .story-rail a:hover .dot { border-color: var(--story-glow); }
   .story-rail a[aria-current] .dot {
     background: var(--story-glow); border-color: var(--story-glow); transform: scale(1.35);
-    box-shadow: 0 0 8px var(--story-glow), 0 0 18px rgba(124, 245, 180, .5);
+    box-shadow: 0 0 8px var(--story-glow), 0 0 18px rgba(92, 200, 208, .5);
   }
   .story-rail .lbl {
     position: absolute; right: 100%; top: 50%; translate: 0 -50%; margin-right: 4px; display: flex; gap: 6px; align-items: baseline;
     padding: 3px 10px; border-radius: 99px; white-space: nowrap; font-size: .8rem; color: var(--story-text);
-    background: rgba(11, 31, 26, .92); border: 1px solid rgba(124, 245, 180, .35); opacity: 0; pointer-events: none; transition: opacity .15s;
+    background: rgba(13, 27, 36, .92); border: 1px solid rgba(92, 200, 208, .35); opacity: 0; pointer-events: none; transition: opacity .15s;
   }
   .story-rail .lbl .no { color: var(--story-glow); font-size: .7rem; }
   .story-rail a:hover .lbl, .story-rail a:focus-visible .lbl { opacity: 1; }
@@ -415,7 +415,7 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   .static-chart text { fill: var(--story-muted); font-family: var(--mono); font-size: 10px; }
   .links a { color: var(--story-text); }
   .people-search { display: flex; gap: 8px; margin-top: 14px; max-width: 340px; }
-  .people-search input { height: 40px; background: rgba(11, 31, 26, .6); border-color: var(--story-muted); color: var(--story-text); }
+  .people-search input { height: 40px; background: rgba(13, 27, 36, .6); border-color: var(--story-muted); color: var(--story-text); }
   .people-search .go { height: 40px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--story-glow); background: transparent; color: var(--story-text); font: inherit; cursor: pointer; }
   .top-people { margin: 18px 0 0; padding-left: 1.4em; columns: 2; max-width: 360px; font-size: .92rem; }
   .top-people a { color: var(--story-text); }
@@ -428,7 +428,7 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   .heat table { border-collapse: separate; border-spacing: 3px; font-size: .74rem; color: var(--story-muted); }
   .heat th { font-weight: 400; text-align: right; padding-right: 6px; white-space: nowrap; }
   .heat thead th { text-align: center; padding: 0; font-size: var(--fs-label); }
-  .heat td { width: 22px; height: 14px; border-radius: 2px; background: rgba(124, 245, 180, var(--a)); }
+  .heat td { width: 22px; height: 14px; border-radius: 2px; background: rgba(92, 200, 208, var(--a)); }
   .story.webgl .heat { display: none; }
   .story.webgl .step.s7 { min-height: 200vh; align-items: flex-start; }
   .story.webgl .s7 .panel { position: sticky; top: 15vh; }
@@ -448,7 +448,7 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   .map-box { position: relative; }
   .map-box img { width: 100%; height: auto; display: block; }
   .map-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .map-box circle { fill: var(--terrain-sunset, #E8743B); stroke: #FFB547; stroke-width: 3; }
+  .map-box circle { fill: var(--terrain-sunset, #E8743B); stroke: #FF9E7D; stroke-width: 3; }
   .story.webgl .static-map img, .story.webgl .static-map .map-box { display: none; }
   .story.webgl .step.s2 { min-height: 240vh; align-items: flex-start; }
   .story.webgl .s2 .panel { position: sticky; top: 15vh; }
@@ -497,13 +497,13 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   }
   /* 平板：文字疊在粒子圖上時加一層底襯 */
   @media (max-width: 1100px) {
-    .story.webgl .chapter.panel { background: linear-gradient(rgba(11, 31, 26, .78), rgba(11, 31, 26, .62)); backdrop-filter: blur(3px);
+    .story.webgl .chapter.panel { background: linear-gradient(rgba(13, 27, 36, .78), rgba(13, 27, 36, .62)); backdrop-filter: blur(3px);
       border-radius: 10px; padding-top: 16px; padding-bottom: 16px; width: auto; max-width: min(30rem, calc(100% - 32px)); margin-left: 16px; }
   }
   /* 手機：章節文字改為「文字卡」——先讓粒子畫面完整露出，再讓文字卡由下往上捲過畫面 */
   @media (max-width: 760px) {
     .story.webgl .steps .chapter.panel { position: relative; top: auto; margin: 62vh 12px 0; margin-top: 62svh; max-width: none;
-      background: rgba(11, 31, 26, .9); border: 1px solid rgba(124, 245, 180, .18); }
+      background: rgba(13, 27, 36, .9); border: 1px solid rgba(92, 200, 208, .18); }
     .story.webgl .chapter.panel > * { max-width: none; }
     .story.webgl .chapter h2 { font-size: 1.75rem; }
     .story.webgl .s2 .static-map { display: none; }
@@ -516,17 +516,17 @@ import { storyDataVersion, storyTitlesVersion } from "../../lib/story/story-json
   .labels :global(span.side) { transform: translate(-100%, -50%); text-align: right; }
   .labels :global(span.gap.side) { transform: translate(0, -50%); text-align: left; }
   .labels :global(span.venue) {
-    transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); text-shadow: 0 0 6px #0b1f1a, 0 0 2px #0b1f1a;
+    transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); text-shadow: 0 0 6px #0d1b24, 0 0 2px #0d1b24;
     border-bottom: 1px solid rgba(232, 116, 59, .6); padding-bottom: 2px;
   }
   .labels :global(span.taxon) {
     transform: translate(-50%, 0); font-size: 12px; color: var(--story-text); text-align: center;
-    font-family: var(--sans); text-shadow: 0 0 6px #0b1f1a; display: grid; justify-items: center; gap: 2px;
+    font-family: var(--sans); text-shadow: 0 0 6px #0d1b24; display: grid; justify-items: center; gap: 2px;
   }
   .labels :global(span.taxon svg) { color: var(--story-glow); }
   .labels :global(span.person) {
     transform: translate(-50%, -100%); font-size: 11px; color: var(--story-text); font-family: var(--sans);
-    text-shadow: 0 0 5px #0b1f1a, 0 0 2px #0b1f1a;
+    text-shadow: 0 0 5px #0d1b24, 0 0 2px #0d1b24;
   }
   .labels :global(span.topic) {
     transform: translate(-100%, -50%); font-size: 11px; color: var(--story-muted); font-family: var(--sans); white-space: nowrap;

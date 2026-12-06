@@ -45,7 +45,7 @@ const raw = (hex: string) => {
 const vec = (hex: string) => { const c = raw(hex); return new Vector3(c.r, c.g, c.b); };
 const SUNSET = raw("#E8743B");
 const EMBER = raw("#8a3a1e");
-const GLOW = raw("#FFB547");
+const GLOW = raw("#FF9E7D");
 
 function dims(meta: TerrainMeta) {
   const L = LENGTH;
@@ -340,7 +340,7 @@ export const terrain: Chapter = {
       if (!cityOfYear.has(year)) {
         // 舉辦地點待確認的屆次（2021）：在島嶼東方海面上空化成淡淡的光塵
         positions.set([(0.55 + r() * 0.12) * L * 0.5 + 4, 3 + r() * 3, (r() - 0.5) * 6], i * 3);
-        const m = raw("#9FC9B6");
+        const m = raw("#9FB8C4");
         colors.set([m.r, m.g, m.b], i * 3);
         alpha[i] = 0.25;
       }
@@ -353,7 +353,7 @@ export const terrain: Chapter = {
     const { pos: ct, order } = contourPoints(ctx, a, positions);
     const gc = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
-      col.copy(raw("#7CF5B4")).lerp(raw("#C9FFE4"), order[i] < 0.35 ? 0.5 : rv() * 0.3); // 海岸線亮一點
+      col.copy(raw("#5CC8D0")).lerp(raw("#CDF3F5"), order[i] < 0.35 ? 0.5 : rv() * 0.3); // 海岸線亮一點
       gc.set([col.r, col.g, col.b], i * 3);
     }
     layout.viaIn = { positions: toView(ctx, ct), colors: gc, jitter: 0.01, order1: order, spread: [0.6, 0.3], overlay: true };
@@ -413,8 +413,8 @@ export const terrain: Chapter = {
       vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: true,
       uniforms: {
         uTex: { value: null as Texture | null }, uOpacity: { value: 0 },
-        uLow: { value: vec("#163a30") }, uHigh: { value: vec("#55856d") },
-        uRidge: { value: vec("#7CF5B4") },
+        uLow: { value: vec("#122533") }, uHigh: { value: vec("#4f7487") },
+        uRidge: { value: vec("#5CC8D0") },
         uLift: { value: 1 }, uSink: { value: 0 }, uFill: { value: 1 }, uSea: { value: 0 }, uLine: { value: 0 }, uLineCol: { value: vec("#5E9E7E") },
       },
     });

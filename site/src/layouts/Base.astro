@@ -11,6 +11,9 @@ import SiteCompass from "../components/nav/SiteCompass.astro";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+// 備選配色示範：只在本機開發伺服器載入（正式建置不輸出，見 styles/demo-palettes.css）
+import demoPaletteCss from "../styles/demo-palettes.css?raw";
+const DEMO = import.meta.env.DEV;
 
 interface Props {
   title?: string;
@@ -75,7 +78,7 @@ const crumbLd = trail.length ? JSON.stringify({
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={ogAlt ?? fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0b1f1a" />
+    <meta name="theme-color" content="#0d1b24" />
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
     <link rel="icon" href={withBase("favicon-32.png")} type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href={withBase("apple-touch-icon.png")} />
@@ -93,7 +96,7 @@ const crumbLd = trail.length ? JSON.stringify({
       try {
         if (localStorage.getItem("cabe-theme") === "light") {
           document.documentElement.dataset.theme = "light";
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#eef3ee");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#eef2ec");
         }
         // 電腦版親緣樹側欄：內頁記住使用者收合與否（首頁一律從收合開始，見 components/nav/SiteTree.astro）
         // 還沒選過時，視窗寬 1280px 以下預設收合（展開的側欄會占去太多寬度）
@@ -102,6 +105,23 @@ const crumbLd = trail.length ? JSON.stringify({
       } catch (e) {}
     </script>
     <style set:html={taxonCss()}></style>
+    {DEMO && <style set:html={demoPaletteCss}></style>}
+    {DEMO && (
+      <script is:inline>
+        // 配色示範（本機）：?palette=名稱／off 或左下角選單；選擇存在 localStorage
+        window.__demoPalette = function (v) {
+          var root = document.documentElement, LIGHT = ["specimen", "notebook"], DARK = ["dusk", "alpine", "mangrove"];
+          if (LIGHT.indexOf(v) >= 0) { root.dataset.theme = "light"; root.dataset.palette = v; }
+          else if (DARK.indexOf(v) >= 0) { delete root.dataset.theme; root.dataset.palette = v; }
+          else { delete root.dataset.palette; }
+        };
+        try {
+          var q = new URLSearchParams(location.search).get("palette");
+          if (q) localStorage.setItem("cabe-demo-palette", q === "off" ? "" : q);
+          window.__demoPalette(localStorage.getItem("cabe-demo-palette") || "");
+        } catch (e) {}
+      </script>
+    )}
     {crumbLd && <script type="application/ld+json" set:html={crumbLd} />}
   </head>
   <body class={bodyClass}>
@@ -135,6 +155,36 @@ const crumbLd = trail.length ? JSON.stringify({
          放在 main 裡會被後面的 footer 蓋住、點不到 -->
     <slot name="overlay" />
     <SiteCompass rel={rel} />
+    {DEMO && (
+      <label class="demo-palette">配色示範
+        <select id="demo-palette-select" aria-label="配色示範">
+          <option value="">海洋深潛／晨霧苔原（現行）</option>
+          <optgroup label="暗色">
+            <option value="dusk">黃昏濕地</option>
+            <option value="alpine">高山星空</option>
+            <option value="mangrove">紅樹林泥灘</option>
+          </optgroup>
+          <optgroup label="亮色">
+            <option value="specimen">標本館</option>
+            <option value="notebook">野外筆記本</option>
+          </optgroup>
+        </select>
+      </label>
+    )}
+    {DEMO && (
+      <script is:inline>
+        (function () {
+          var sel = document.getElementById("demo-palette-select");
+          if (!sel) return;
+          try { sel.value = localStorage.getItem("cabe-demo-palette") || ""; } catch (e) {}
+          sel.addEventListener("change", function () {
+            var v = sel.value;
+            try { localStorage.setItem("cabe-demo-palette", v); } catch (e) {}
+            window.__demoPalette(v);
+          });
+        })();
+      </script>
+    )}
     <SearchPalette />
     <ChartTip />
     <script>
@@ -151,8 +201,8 @@ const crumbLd = trail.length ? JSON.stringify({
       const isDark = () => document.documentElement.dataset.theme !== "light";
       // 按鈕名稱與畫面上的字一致（破曉／夜林）；瀏覽器網址列顏色跟著主題
       const syncTheme = () => {
-        btns.forEach((b) => b.setAttribute("aria-label", isDark() ? "切換到破曉（亮色）" : "切換到夜林（暗色）"));
-        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark() ? "#0b1f1a" : "#eef3ee");
+        btns.forEach((b) => b.setAttribute("aria-label", isDark() ? "切換到晨霧（亮色）" : "切換到深海（暗色）"));
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark() ? "#0d1b24" : "#eef2ec");
       };
       syncTheme();
       btns.forEach((b) => b.addEventListener("click", () => {

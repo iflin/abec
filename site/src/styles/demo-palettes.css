@@ -1,0 +1,99 @@
+/* 備選配色示範（只在本機開發伺服器載入，見 layouts/Base.astro；正式網站不含這個檔案）。
+   切換：頁面左下角的「配色示範」選單，或網址加 ?palette=specimen／dusk／alpine／mangrove／notebook／off。
+   兩組都疊在現有主題上：標本館＝亮色（data-theme="light"）＋ data-palette="specimen"；
+   黃昏濕地＝暗色＋ data-palette="dusk"，因此各頁依主題判斷的樣式（圖片濾鏡等）照常運作。
+   對比已試算（WCAG）：見 2026-12 對話紀錄；文字 ≥ 4.5、邊框與圖形 ≥ 3。 */
+
+/* 標本館（暖紙亮色）：標本卡的米色紙、墨綠、赭色 */
+:root[data-theme="light"][data-palette="specimen"] {
+  --bg: #f4efe2;
+  --surface: #fbf8f0;
+  --text: #1d2a24;          /* 13.0 */
+  --text-2: #4a5a4f;        /* 6.4 */
+  --accent: #1f6b4f;        /* 5.6 */
+  --tag: #8a4a0b;           /* 6.0 */
+  --line: #ddd3bd;
+  --control-line: #857f6c;  /* 3.5 */
+  --tag-bg: #f3dfb8;
+  --accent-bg: #d9e8d8;
+  --accent-ink: #17573f;
+  --cmp-a: #2f6b9a;
+  --cmp-b: #a35a12;
+  --seq: #1f6b4f;
+  --muted-bg: #ece5d3;
+  --label: #8a4a0b;
+  --paper: #fffdf6;         /* 封面相紙比底色亮一階，才不會和背景融在一起 */
+  --glow: 0 0 0 1px rgba(31, 107, 79, .3), 0 10px 24px -14px rgba(31, 107, 79, .4);
+  --shadow: 0 8px 18px -14px rgba(60, 45, 20, .35);
+}
+/* 鳥類的金黃色在暖紙上只有 2.9:1，加深一階 */
+:root[data-theme="light"][data-palette="specimen"] [data-taxon="bird"] { --taxon: #A87A00; }
+:root[data-theme="light"][data-palette="specimen"] body::before { opacity: .08; }
+
+/* 黃昏濕地（低飽和暗色）：藍灰夜空、柔和青綠與琥珀 */
+:root:not([data-theme="light"])[data-palette="dusk"] {
+  --bg: #141d24;
+  --surface: #1c2a33;
+  --text: #eef2f4;          /* 15.1 */
+  --text-2: #a9bfcc;        /* 9.0 */
+  --accent: #8fd3c1;        /* 10.0 */
+  --tag: #f2b866;           /* 9.6 */
+  --line: #2c3e4a;
+  --control-line: #62808f;  /* 3.5 */
+  --tag-bg: #3a2f1c;
+  --accent-bg: #22413f;
+  --accent-ink: #8fd3c1;
+  --cmp-a: #9cc3f0;
+  --cmp-b: #f2b866;
+  --seq: #8fd3c1;
+  --muted-bg: #1f2f39;
+  --label: #f2b866;
+  --glow: 0 0 0 1px rgba(143, 211, 193, .3), 0 8px 28px -12px rgba(143, 211, 193, .35);
+  --story-bg: #141d24;
+  --story-panel: #1c2a33;
+  --story-glow: #8fd3c1;
+  --story-amber: #f2b866;
+  --story-text: #eef2f4;
+  --story-muted: #a9bfcc;
+}
+
+/* ── 第二批備選（2026-12）：對比皆已試算，文字 ≥ 4.5、邊框與圖形 ≥ 3 ── */
+
+/* 高山星空（暗）：靛藍夜空、淡紫、星光黃 */
+:root:not([data-theme="light"])[data-palette="alpine"] {
+  --bg: #13152b; --surface: #1c1f3d; --text: #eceaf6; --text-2: #aeb0cc;
+  --accent: #b4a2ff; --tag: #ffcf6e; --line: #2a2e52; --control-line: #6a6fa3;
+  --tag-bg: #3a3220; --accent-bg: #2c2a55; --accent-ink: #b4a2ff;
+  --cmp-a: #8fc8f5; --cmp-b: #ffcf6e; --seq: #b4a2ff; --muted-bg: #191c38; --label: #ffcf6e;
+  --glow: 0 0 0 1px #b4a2ff4d, 0 8px 28px -12px #b4a2ff59;
+  --story-bg: #13152b; --story-panel: #1c1f3d; --story-glow: #b4a2ff; --story-amber: #ffcf6e;
+  --story-text: #eceaf6; --story-muted: #aeb0cc;
+}
+/* 紅樹林泥灘（暗）：暖褐、嫩芽綠、夕照橙 */
+:root:not([data-theme="light"])[data-palette="mangrove"] {
+  --bg: #1c1a14; --surface: #27241b; --text: #f1ece0; --text-2: #bdb5a0;
+  --accent: #c3d47a; --tag: #e9a35c; --line: #38342a; --control-line: #7a7258;
+  --tag-bg: #3d2c1a; --accent-bg: #33381f; --accent-ink: #c3d47a;
+  --cmp-a: #8fbfe0; --cmp-b: #e9a35c; --seq: #c3d47a; --muted-bg: #24211a; --label: #e9a35c;
+  --glow: 0 0 0 1px #c3d47a4d, 0 8px 28px -12px #c3d47a59;
+  --story-bg: #1c1a14; --story-panel: #27241b; --story-glow: #c3d47a; --story-amber: #e9a35c;
+  --story-text: #f1ece0; --story-muted: #bdb5a0;
+}
+/* 野外筆記本（亮）：灰白紙、鋼筆藍、紅筆 */
+:root[data-theme="light"][data-palette="notebook"] {
+  --bg: #f3f1ea; --surface: #fbfaf6; --text: #1f2633; --text-2: #4d5566;
+  --accent: #2b4f8a; --tag: #a8432a; --line: #dcd8cc; --control-line: #7f8494;
+  --tag-bg: #f4dcd2; --accent-bg: #dbe3f0; --accent-ink: #22406f;
+  --cmp-a: #2b4f8a; --cmp-b: #a8432a; --seq: #2b4f8a; --muted-bg: #e9e6dc; --label: #a8432a;
+  --paper: #fffefa;
+  --glow: 0 0 0 1px #2b4f8a4d, 0 10px 24px -14px #2b4f8a66;
+}
+:root[data-theme="light"][data-palette="notebook"] [data-taxon="bird"] { --taxon: #A87A00; }
+
+/* 示範用切換選單 */
+.demo-palette {
+  position: fixed; left: 12px; bottom: 12px; z-index: 60; display: flex; gap: 6px; align-items: center;
+  padding: 6px 8px; border-radius: 8px; font-size: .75rem; font-family: var(--sans);
+  background: var(--surface); color: var(--text); border: 1px solid var(--control-line); box-shadow: var(--shadow);
+}
+.demo-palette select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--control-line); border-radius: 6px; padding: 2px 4px; }

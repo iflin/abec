@@ -1,37 +1,37 @@
 /* 設計規格：docs/DESIGN_SPEC.md
-   全站採首頁資料故事的「夜間森林」語彙（2026-12 統一）：預設暗色；亮色是同一套語彙的「破曉」配色（切換鈕）。
-   保留標本館的田野筆記細節（打孔標籤卡、等高線、手繪底線），改用螢光綠／琥珀上色。
+   全站預設暗色「海洋深潛」，亮色為「晨霧苔原」（切換鈕；2026-12 由夜間森林／破曉改版）。
+   保留標本館的田野筆記細節（打孔標籤卡、等高線、手繪底線），改用青綠／珊瑚橘上色。
    注意：lib/explorer.ts 會讀這裡的顏色做混色，主要顏色請維持 6 位數 hex。 */
 
 :root {
-  /* 夜間森林（預設） */
-  --bg: #0b1f1a;
-  --surface: #12332b;
-  --text: #e8f1ec;
-  --text-2: #9fc9b6;
-  --accent: #7cf5b4;        /* 螢光綠：連結滑過、焦點、小標、走勢線 */
-  --tag: #ffb547;           /* 琥珀：OCR／待確認等標示 */
-  --line: #24493d;
-  --control-line: #4f8a74; /* 輸入框、篩選鈕邊框：對 surface ≥ 3:1 */
-  --tag-bg: #3b2e12;
-  --accent-bg: #1b4a3c;
-  --accent-ink: #7cf5b4;
-  /* 資料色：cmp-a／cmp-b 用於「兩類比較」（藍／琥珀，色弱可分），seq 為連續量的基色；類別色見 lib/taxa 與 lib/explorer */
-  --cmp-a: #8cc8f0;
-  --cmp-b: #ffb547;
-  --seq: #7cf5b4;
-  --muted-bg: #163a30;
-  --label: #ffb547;         /* 標本標籤框與打孔：琥珀 */
-  --glow: 0 0 0 1px rgba(124, 245, 180, .35), 0 8px 28px -12px rgba(124, 245, 180, .45);  /* 卡片滑過的光暈 */
+  /* 海洋深潛（預設暗色，2026-12 改版）：深海藍底、青綠、珊瑚橘 */
+  --bg: #0d1b24;
+  --surface: #14283a;
+  --text: #e6f0f3;          /* 對 bg 15.1 */
+  --text-2: #9fb8c4;        /* 8.4 */
+  --accent: #5cc8d0;        /* 青綠：連結滑過、焦點、小標、走勢線（8.9） */
+  --tag: #ff9e7d;           /* 珊瑚橘：OCR／待確認等標示（8.7） */
+  --line: #22394a;
+  --control-line: #557a8e; /* 輸入框、篩選鈕邊框：對 surface ≥ 3:1 */
+  --tag-bg: #3a2420;
+  --accent-bg: #173d46;
+  --accent-ink: #5cc8d0;
+  /* 資料色：cmp-a／cmp-b 用於「兩類比較」（藍／珊瑚，色弱可分），seq 為連續量的基色；類別色見 lib/taxa 與 lib/explorer */
+  --cmp-a: #8cc4f2;
+  --cmp-b: #ff9e7d;
+  --seq: #5cc8d0;
+  --muted-bg: #122533;
+  --label: #ff9e7d;         /* 標本標籤框與打孔：珊瑚橘 */
+  --glow: 0 0 0 1px rgba(92, 200, 208, .3), 0 8px 28px -12px rgba(92, 200, 208, .35);  /* 卡片滑過的光暈 */
   --shadow: 0 10px 24px -16px rgba(0, 0, 0, .7);
 
   /* 首頁故事區：任何主題下都固定暗色 */
-  --story-bg: #0b1f1a;
-  --story-panel: #12332b;
-  --story-glow: #7cf5b4;
-  --story-amber: #ffb547;
-  --story-text: #e8f1ec;
-  --story-muted: #9fc9b6;
+  --story-bg: #0d1b24;
+  --story-panel: #14283a;
+  --story-glow: #5cc8d0;
+  --story-amber: #ff9e7d;
+  --story-text: #e6f0f3;
+  --story-muted: #9fb8c4;
 
   --serif: "Noto Serif TC", "Source Han Serif TC", serif;   /* 只用於引言、口述歷史等「引用」 */
   /* 內文用系統字（不下載網路字型）：蘋方（macOS／iOS）、微軟正黑體（Windows）、Noto／思源黑體（Android、Linux） */
@@ -42,8 +42,8 @@
   /* 拉丁文斜體（學名、英文書名）：用有真斜體的系統襯線字，中文維持正體 */
   /* 封面、標本照片的相紙色（兩種主題共用，不用純白） */
   --paper: #f4efe2;
-  --paper-ink: #0b1f1a;
-  --paper-ink-2: #3d5c50;
+  --paper-ink: #0d1b24;
+  --paper-ink-2: #3f5563;
   /* 小標籤字級：中文在 12px 以下難讀；導覽圓鈕等空間受限處用 sm */
   --fs-label: .75rem;
   --fs-label-sm: .7rem;
@@ -54,26 +54,27 @@
   accent-color: var(--accent);  /* 核取方塊、滑桿等原生控制項 */
 }
 
-/* 破曉（亮色）：同一套語彙，綠與琥珀加深以符合文字對比 4.5:1 */
+/* 晨霧苔原（亮色，2026-12 改版）：冷灰綠霧底、苔綠、磚紅；文字對比皆 ≥ 4.5:1 */
 :root[data-theme="light"] {
-  --bg: #eef3ee;
-  --surface: #f8fbf8;
-  --text: #0b1f1a;
-  --text-2: #3d5c50;
-  --accent: #11704a;
-  --tag: #8f5200;
-  --line: #cfdcd3;
-  --control-line: #6f8f81;
-  --tag-bg: #fbe8c4;
-  --accent-bg: #d3ecdf;
-  --accent-ink: #0b5c3b;
-  --cmp-a: #2f6b9a;
-  --cmp-b: #c47a1c;
-  --seq: #11704a;
-  --muted-bg: #e1eae3;
-  --label: #955800;
-  --glow: 0 0 0 1px rgba(17, 112, 74, .3), 0 10px 24px -14px rgba(17, 112, 74, .45);
-  --shadow: 0 8px 18px -14px rgba(11, 31, 26, .4);
+  --bg: #eef2ec;
+  --surface: #f8faf6;
+  --text: #1b2a22;          /* 13.2 */
+  --text-2: #4b5d52;        /* 6.2 */
+  --accent: #2c6e49;        /* 5.4 */
+  --tag: #9a3d2a;           /* 6.0 */
+  --line: #d3dcd2;
+  --control-line: #7b8a80;  /* 3.2 */
+  --tag-bg: #f3d9cf;
+  --accent-bg: #d5e6d8;
+  --accent-ink: #215a3a;
+  --cmp-a: #2f6696;
+  --cmp-b: #a5531d;
+  --seq: #2c6e49;
+  --muted-bg: #e3e9e1;
+  --label: #9a3d2a;
+  --paper: #ffffff;
+  --glow: 0 0 0 1px rgba(44, 110, 73, .3), 0 10px 24px -14px rgba(44, 110, 73, .4);
+  --shadow: 0 8px 18px -14px rgba(27, 42, 34, .4);
   color-scheme: light;
 }
 

@@ -14,10 +14,12 @@ export const TAXA: Record<string, string> = {
 };
 export const TAXA_ORDER = Object.keys(TAXA);
 /** 全站固定的分類群資料色（依 TAXA_ORDER）：暗色是首頁粒子故事的配色，亮色為同色系加深以維持對比 */
-// 2026-12 依色覺模擬（Machado 2009，紅色盲、綠色盲）調整：任兩類在一般、紅色盲、綠色盲下 ΔE 都 ≥ 13；
-// 暗色版對 #0b1f1a 對比 ≥ 5.6，亮色版對 #eef3ee ≥ 3（圖形元素門檻）
-export const TAXON_DARK = ["#E5B431", "#E8743B", "#A6D55B", "#5FD3B5", "#67A9E9", "#DA71A4", "#A48CFE", "#4FB06D", "#C9CFCB"];
-export const TAXON_LIGHT = ["#B58300", "#C15321", "#638E37", "#269179", "#346DAF", "#B74B90", "#7258C9", "#2D7D48", "#7d8580"];
+// 2026-12 依色覺模擬（Machado 2009，嚴重程度 1.0）調整：九色兩兩在一般、紅色盲、綠色盲下 ΔE 都 ≥ 12.5
+// （亮色版藍色盲 ≥ 9.9）。第 9 色「真菌與微生物」原本在綠色盲下與兩棲類幾乎同色（暗色 ΔE 6.9、亮色 2.3），
+// 改為暗色較亮的銀灰、亮色較深的炭灰。暗色版對 #0d1b24（海洋深潛）對比 ≥ 4.9，亮色版對 #eef2ec（晨霧苔原）≥ 3（圖形元素門檻）；
+// 亮色鳥類 #B58300 在晨霧苔原底上只有 2.99，改為 #B87F05（3.05，色覺模擬 ΔE 仍 ≥ 12.1）
+export const TAXON_DARK = ["#E5B431", "#E8743B", "#A6D55B", "#5FD3B5", "#67A9E9", "#DA71A4", "#A48CFE", "#4FB06D", "#E0E4E6"];
+export const TAXON_LIGHT = ["#B87F05", "#C15321", "#638E37", "#269179", "#346DAF", "#B74B90", "#7258C9", "#2D7D48", "#545C51"];
 /** 分類群色的 CSS 變數：[data-taxon] 元素可用 var(--taxon) 取得該類的顏色（依主題切換） */
 export const taxonCss = () => TAXA_ORDER.map((k, i) =>
   `[data-taxon="${k}"]{--taxon:${TAXON_DARK[i]}}:root[data-theme="light"] [data-taxon="${k}"]{--taxon:${TAXON_LIGHT[i]}}`).join("");

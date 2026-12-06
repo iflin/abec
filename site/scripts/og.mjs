@@ -24,7 +24,7 @@ const R2_MODE = process.env.DEPLOY === "1" && !!process.env.PAGES_ORIGIN; // 與
 const VERSION = "2"; // 改版面時加一，讓快取全部失效
 const W = 1200, H = 630;
 // 與網站預設的「夜間森林」主題一致（src/styles/global.css :root）
-const C = { bg: "#0b1f1a", surface: "#12332b", text: "#e8f1ec", text2: "#9fc9b6", label: "#ffb547", line: "#24493d", accent: "#7cf5b4" };
+const C = { bg: "#0d1b24", surface: "#14283a", text: "#e6f0f3", text2: "#9fb8c4", label: "#ff9e7d", line: "#22394a", accent: "#5cc8d0" };
 const taxonColor = (key) => (TAXA_ORDER.includes(key) ? TAXON_DARK[TAXA_ORDER.indexOf(key)] : C.label);
 const TYPE_LABEL = { oral: "口頭報告", poster: "海報", keynote: "專題演講", unknown: "形式未定" };
 const SITE = "動物行為暨生態研討會資料庫";
@@ -181,12 +181,12 @@ function taxonCard(key, n) {
 }
 
 function defaultCard(bgData, n, years) {
-  return h("div", { width: W, height: H, display: "flex", position: "relative", fontFamily: "Sans", color: "#e8f1ec", background: "#0b1f1a" },
+  return h("div", { width: W, height: H, display: "flex", position: "relative", fontFamily: "Sans", color: "#e6f0f3", background: "#0d1b24" },
     { type: "img", props: { src: bgData, width: W, height: H, style: { position: "absolute", top: 0, left: 0 } } },
     h("div", { display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 0 0 72px", width: 620 },
       h("div", { fontFamily: "Mono", fontSize: 24, letterSpacing: 4, color: "#c2a14d" }, `${years[0]}–${years[1]}`),
       h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 64, lineHeight: 1.2, marginTop: 18 }, "臺灣動物行為暨生態研討會"),
-      h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 64, lineHeight: 1.2, color: "#7cf5b4" }, "歷屆資料庫"),
+      h("div", { fontFamily: "Serif", fontWeight: 700, fontSize: 64, lineHeight: 1.2, color: "#5cc8d0" }, "歷屆資料庫"),
       h("div", { fontSize: 26, color: "#a9bdb2", marginTop: 26, lineHeight: 1.5 }, `${n.toLocaleString()} 篇發表・題目、作者、單位與摘要，可搜尋、可瀏覽`),
     ));
 }

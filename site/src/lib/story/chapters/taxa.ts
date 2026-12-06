@@ -12,8 +12,8 @@ const hex = (h: string): [number, number, number] => {
 };
 export const TAXON_COLORS: [number, number, number][] = TAXON_DARK.map(hex);  // 全站固定的分類群資料色（lib/taxa.ts）
 const NONE = hex("#3a6b60"); // 3a 背景星塵
-const OTHER = hex("#8FA39B"); // 3b「其他」
-export const OTHER_HEX = "#8FA39B";
+const OTHER = hex("#8F9886"); // 3b「其他」：原 #8FA39B 在綠色盲下與昆蟲太接近，改為與九色 ΔE 都 ≥ 12 的灰
+export const OTHER_HEX = "#8F9886";
 export const OTHER_NAME = "其他";
 export const taxonColorHex = TAXON_DARK;
 
