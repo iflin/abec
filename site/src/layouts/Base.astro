@@ -24,7 +24,7 @@ interface Props {
 const { title, description, bodyClass, ogImage = OG_DEFAULT, ogAlt, ogType = "website" } = Astro.props;
 const siteName = "動物行為暨生態研討會資料庫";
 const fullTitle = title ? `${title}｜${siteName}` : siteName;
-const desc = description ?? "動行研討會（臺灣動物行為暨生態研討會）1986 年至今的歷屆發表資料：題目、作者、單位與摘要，可搜尋、可瀏覽。";
+const desc = description ?? "動行研討會（台灣動物行為暨生態研討會）1986 年至今的歷屆發表資料：題目、作者、單位與摘要，可搜尋、可瀏覽。";
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogUrl = /^https?:/.test(ogImage) ? ogImage : new URL(withBase(ogImage), Astro.site);
 // 等寬字型（編號、年份等）只有 15 KB：預先載入，避免載入後替換字型造成版面位移（CLS）

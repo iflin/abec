@@ -15,7 +15,8 @@ from . import normalize as N
 
 
 def _tkey(t: str) -> str:
-    return re.sub(r"[\s\W_]+", "", t or "").lower()
+    # 「台」「臺」視為同字（題目依原文保留兩種寫法）
+    return re.sub(r"[\s\W_]+", "", t or "").lower().replace("台", "臺")
 
 
 def _akey(r: dict) -> tuple:

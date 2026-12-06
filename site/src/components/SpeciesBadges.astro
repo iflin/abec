@@ -4,8 +4,8 @@ import { PROTECTED_LABEL, ALIEN_LABEL, type Species } from "../lib/species";
 interface Props { s: Species }
 const { s } = Astro.props;
 ---
-{s.endemic === "species" && <span class="sb en" title="臺灣特有種">特有種</span>}
-{s.endemic === "subspecies" && <span class="sb en" title="有臺灣特有亞種">特有亞種</span>}
+{s.endemic === "species" && <span class="sb en" title="台灣特有種">特有種</span>}
+{s.endemic === "subspecies" && <span class="sb en" title="有台灣特有亞種">特有亞種</span>}
 {s.protected && <span class="sb pr" title={`保育類：${PROTECTED_LABEL[s.protected]}`}>保育 {s.protected}</span>}
 {s.alien && s.alien !== "native" && <span class="sb al">{ALIEN_LABEL[s.alien] ?? s.alien}</span>}
 

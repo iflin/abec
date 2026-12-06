@@ -18,7 +18,7 @@ const REDLIST: Record<string, string> = { NCR: "嚴重瀕臨滅絕", NEN: "瀕�
 const IUCN: Record<string, string> = { CR: "極危", EN: "瀕危", VU: "易危", NT: "近危", LC: "無危", DD: "資料缺乏" };
 const taxon = papers.find((p) => p.taxa_primary)?.taxa_primary ?? null;
 ---
-<Base title={`${s.name}（${s.sci}）`} description={`${s.name}（${s.sci}）在臺灣動物行為暨生態研討會的 ${papers.length} 篇研究。`}>
+<Base title={`${s.name}（${s.sci}）`} description={`${s.name}（${s.sci}）在台灣動物行為暨生態研討會的 ${papers.length} 篇研究。`}>
   <div class="wrap sp">
     <header class="tagcard head">
       <div class="ic" set:html={taxonSvg(taxon, 72)} />

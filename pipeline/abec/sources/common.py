@@ -108,7 +108,7 @@ def join_lines(lines) -> str:
     return "\n".join(paras)
 
 
-def clean_text(s, *, tai=True) -> str:
+def clean_text(s, *, tai=False) -> str:
     """一般欄位（題目、單位）的正規化。"""
     v, _ = N.text(s, tai=tai)
     return v

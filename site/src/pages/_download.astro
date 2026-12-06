@@ -11,12 +11,12 @@ const abs = (path: string) => new URL(withBase(path), Astro.site).href;
 // 資料集的結構化資料（Google Dataset Search）
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org", "@type": "Dataset",
-  name: "臺灣動物行為暨生態研討會歷屆發表詮釋資料",
-  description: `動行研討會（臺灣動物行為暨生態研討會）${Math.min(...years)} 年至 ${Math.max(...years)} 年 ${n.toLocaleString()} 篇發表的詮釋資料：題目、作者、單位、發表形式、場次、研究物種、分類群與研究主題。不含摘要。`,
+  name: "台灣動物行為暨生態研討會歷屆發表詮釋資料",
+  description: `動行研討會（台灣動物行為暨生態研討會）${Math.min(...years)} 年至 ${Math.max(...years)} 年 ${n.toLocaleString()} 篇發表的詮釋資料：題目、作者、單位、發表形式、場次、研究物種、分類群與研究主題。不含摘要。`,
   url: abs("download/"), license: "https://creativecommons.org/licenses/by/4.0/", isAccessibleForFree: true,
   inLanguage: "zh-TW", temporalCoverage: `${Math.min(...years)}/${Math.max(...years)}`,
-  spatialCoverage: { "@type": "Place", name: "臺灣" },
-  keywords: ["動物行為", "生態學", "研討會", "動行研討會", "臺灣"],
+  spatialCoverage: { "@type": "Place", name: "台灣" },
+  keywords: ["動物行為", "生態學", "研討會", "動行研討會", "台灣"],
   includedInDataCatalog: { "@type": "DataCatalog", name: "動物行為暨生態研討會資料庫", url: abs("") },
   distribution: [
     { "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: abs("download/abec-presentations.csv") },
@@ -73,11 +73,11 @@ const preview = recs.slice(0, 5);
 const site = Astro.site?.toString() ?? "";
 const year = new Date().getFullYear();
 const CITES = [
-  { id: "zh", label: "中文", text: `動物行為暨生態研討會資料庫（${year}）。臺灣動物行為暨生態研討會歷屆發表詮釋資料。${site}` },
-  { id: "apa", label: "APA", text: `動物行為暨生態研討會資料庫. (${year}). 臺灣動物行為暨生態研討會歷屆發表詮釋資料 [Data set]. ${abs("download/")}` },
+  { id: "zh", label: "中文", text: `動物行為暨生態研討會資料庫（${year}）。台灣動物行為暨生態研討會歷屆發表詮釋資料。${site}` },
+  { id: "apa", label: "APA", text: `動物行為暨生態研討會資料庫. (${year}). 台灣動物行為暨生態研討會歷屆發表詮釋資料 [Data set]. ${abs("download/")}` },
   { id: "bib", label: "BibTeX", text: `@misc{cabe${year},
   author       = {{動物行為暨生態研討會資料庫}},
-  title        = {臺灣動物行為暨生態研討會歷屆發表詮釋資料},
+  title        = {台灣動物行為暨生態研討會歷屆發表詮釋資料},
   year         = {${year}},
   howpublished = {資料集},
   url          = {${abs("download/")}},
@@ -85,7 +85,7 @@ const CITES = [
 }` },
 ];
 ---
-<Base title="資料下載" description="臺灣動物行為暨生態研討會歷屆發表的詮釋資料下載（CC BY 4.0）。">
+<Base title="資料下載" description="台灣動物行為暨生態研討會歷屆發表的詮釋資料下載（CC BY 4.0）。">
   <script slot="head" type="application/ld+json" is:inline set:html={jsonLd} />
   <article class="wrap dl">
     <p class="eyebrow">OPEN DATA</p>

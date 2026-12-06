@@ -24,7 +24,7 @@ const byYear = new Map<number, Presentation[]>();
 for (const p of papers) byYear.set(p.year, [...(byYear.get(p.year) ?? []), p]);
 const groups = [...byYear.entries()];
 ---
-<Base title={inst.name} description={`${inst.name}在臺灣動物行為暨生態研討會的 ${inst.count} 篇發表（${inst.first}–${inst.last}）。`}>
+<Base title={inst.name} description={`${inst.name}在台灣動物行為暨生態研討會的 ${inst.count} 篇發表（${inst.first}–${inst.last}）。`}>
   <div class="wrap inst">
     <header class="tagcard head">
       <p class="eyebrow"><a href={withBase("institutions/")}>研究單位</a>・{inst.type}</p>

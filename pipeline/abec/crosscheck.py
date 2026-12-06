@@ -20,8 +20,8 @@ SKIP = re.compile(r"參加者|報名|講者|攤位|帳務|得獎|比賽結果|�
 
 
 def _key(title: str) -> str:
-    """比對鍵：去掉標點與空白、轉小寫。"""
-    return re.sub(r"[\s\W_]+", "", title or "").lower()
+    """比對鍵：去掉標點與空白、轉小寫；「台」「臺」視為同字。"""
+    return re.sub(r"[\s\W_]+", "", title or "").lower().replace("台", "臺")
 
 
 def _find_titles(path: Path) -> list[tuple[str, str, int]]:

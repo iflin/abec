@@ -90,7 +90,7 @@ const compShare = Math.round((ps.filter((p) => p.competition === true).length / 
 // 章節目錄（首屏標籤）與右側進度軌：id 對應下方各段的 data-chapter，順序與段落一致
 const TOC = [
   { id: "growth", no: "01", name: "投稿成長" },
-  { id: "terrain", no: "02", name: "走遍臺灣" },
+  { id: "terrain", no: "02", name: "走遍台灣" },
   { id: "people", no: "03", name: "誰在研究" },
   { id: "taxa", no: "04", name: "研究什麼" },
   { id: "taxa-time", no: "05", name: "研究對象的消長" },
@@ -114,7 +114,7 @@ const pageBase = withBase("p/");
         <p class="kicker mono">CONGRESS OF ANIMAL BEHAVIOR AND ECOLOGY・1986–2026</p>
         <h1><span class="h1-a">歷屆動物行為暨生態研討會</span><span class="h1-b">紀錄與資料</span></h1>
         <p class="tagline">每一道光，都是一篇研究</p>
-        <p class="lead">四十年來，臺灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究：題目、作者、單位與摘要都可以搜尋。畫面上的每一顆光點，都是其中一篇。</p>
+        <p class="lead">四十年來，台灣的動物行為與生態研究者在這場研討會發表了 {ps.length.toLocaleString()} 篇研究：題目、作者、單位與摘要都可以搜尋。畫面上的每一顆光點，都是其中一篇。</p>
         <form class="hero-search" action={withBase("search/")} method="get" role="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <label class="sr-only" for="hero-q">搜尋發表</label>
@@ -163,7 +163,7 @@ const pageBase = withBase("p/");
 
     <article class="step s2" data-chapter="terrain" id="story-terrain" tabindex="-1">
       <div class="wrap panel chapter">
-        <p class="kicker mono">第二章・走遍臺灣</p>
+        <p class="kicker mono">第二章・走遍台灣</p>
         <h2>從墾丁出發，<br />走過 {cities.size} 個縣市</h2>
         <p>故事從 1986 年墾丁青年活動中心的野生動物保育研討會說起。之後研討會輪流到 {sites.size} 所大學與研究機構，{topCity[0]}最常擔任主場，共 {topCity[1]} 次。</p>
         <p class="small">每一個光圈是一個縣市，像樹的年輪：每舉辦一屆就多長一圈，由內而外從早到晚，面積是發表篇數。<span class="gl-only">滑過光圈看是哪一屆，點一下進入那一屆。</span>2025 年查無舉辦紀錄。</p>
@@ -263,7 +263,7 @@ const pageBase = withBase("p/");
         </form>
         <p class="links"><a href={withBase("search/")}>瀏覽全部發表</a>・<a href={withBase("conferences/")}>歷屆研討會</a>・<a href={withBase("insights/")}>數字裡的動行</a></p>
         <blockquote class="epigraph">
-          <p>超越一代人的時間，動物行為暨生態研討會，這場臺灣生物圈共同的舞曲，仍一年一年進行著。</p>
+          <p>超越一代人的時間，動物行為暨生態研討會，這場台灣生物圈共同的舞曲，仍一年一年進行著。</p>
           <footer class="mono">— 早年資料整理團隊為舊網站寫的文稿</footer>
         </blockquote>
       </div>

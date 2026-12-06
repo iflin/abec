@@ -14,12 +14,12 @@ const nAlien = all.filter((s) => s.alien === "invasive" || s.alien === "naturali
 const top = all.slice(0, 12);
 const tMax = top[0].ids.length;
 ---
-<Base title="研究物種" description={`臺灣動物行為暨生態研討會歷屆發表研究過的 ${all.length} 個物種，對照臺灣物種名錄：特有種、保育類與外來種。`}>
+<Base title="研究物種" description={`台灣動物行為暨生態研討會歷屆發表研究過的 ${all.length} 個物種，對照臺灣物種名錄：特有種、保育類與外來種。`}>
   <div class="wrap">
     <header class="head measure">
       <p class="eyebrow"><a href={withBase("taxa/")}>分類群</a>・SPECIES</p>
       <h1>研究物種</h1>
-      <p class="muted">把題目與物種欄位中的名稱對照臺灣物種名錄，{papers.toLocaleString()} 篇發表對到 {all.length} 個物種（亞種併入所屬的種）：其中臺灣特有種 {nEndemic} 種、保育類 {nProt} 種、入侵或歸化的外來種 {nAlien} 種。</p>
+      <p class="muted">把題目與物種欄位中的名稱對照臺灣物種名錄，{papers.toLocaleString()} 篇發表對到 {all.length} 個物種（亞種併入所屬的種）：其中台灣特有種 {nEndemic} 種、保育類 {nProt} 種、入侵或歸化的外來種 {nAlien} 種。</p>
     </header>
 
     <section aria-labelledby="h-top">
@@ -37,7 +37,7 @@ const tMax = top[0].ids.length;
 
     <section class="all" id="sp" aria-labelledby="h-all">
       <h2 id="h-all" class="hand">全部物種</h2>
-      <p class="muted small">標記：<b class="m en">特</b> 臺灣特有種　<b class="m pr">I</b> 保育類等級　<b class="m al">外</b> 入侵或歸化的外來種</p>
+      <p class="muted small">標記：<b class="m en">特</b> 台灣特有種　<b class="m pr">I</b> 保育類等級　<b class="m al">外</b> 入侵或歸化的外來種</p>
       <div class="filters" role="group" aria-label="篩選">
         <button type="button" data-f="all" aria-pressed="true">全部 {all.length}</button>
         <button type="button" data-f="endemic" aria-pressed="false">特有種 {nEndemic}</button>
@@ -51,7 +51,7 @@ const tMax = top[0].ids.length;
             {g.list.filter((s) => s.ids.length >= SPECIES_PAGE_MIN).map((s) => (
               <li class:list={[{ e: s.endemic === "species", p: !!s.protected, a: s.alien === "invasive" || s.alien === "naturalized" }]}>
                 <a href={withBase(`species/${s.id}/`)}>{s.name}</a> <i class="sci">{s.sci}</i>
-                {s.endemic === "species" && <b class="m en" title="臺灣特有種">特</b>}
+                {s.endemic === "species" && <b class="m en" title="台灣特有種">特</b>}
                 {s.protected && <b class="m pr" title={`保育類 ${s.protected} 級`}>{s.protected}</b>}
                 {(s.alien === "invasive" || s.alien === "naturalized") && <b class="m al" title="外來種">外</b>}
                 <span class="mono n">{s.ids.length}</span>

@@ -21,6 +21,8 @@ VARIANTS = str.maketrans({
 })
 
 # 「台」→「臺」只替換地名與校名，避免誤改「平台」「舞台」等詞。
+# 2026-12 起題目、單位、組別等原始紀錄依原文保留「台」「臺」，text()／title() 預設不再轉換；
+# 比對時（dedupe、reparse、crosscheck 的比對鍵）才把兩字視為同字。
 TAI_WORDS = ["台灣", "台北", "台中", "台南", "台東", "台大", "台師大", "台江"]
 
 # 疑似簡體字（只標示、不自動轉換）。
@@ -94,7 +96,7 @@ def dedupe_repeat(s: str) -> str | None:
     return None
 
 
-def text(s, *, tai=True) -> tuple[str, list[str]]:
+def text(s, *, tai=False) -> tuple[str, list[str]]:
     """一般文字欄位（題目、單位）。回傳 (正規化值, 修改標記)。"""
     if s is None:
         return "", []

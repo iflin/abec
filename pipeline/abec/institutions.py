@@ -163,41 +163,69 @@ def classify(unit: str) -> tuple[str, str, str | None] | None:
     return None
 
 
+def _fold(s: str) -> str:
+    """「台灣」「台北」等地名、校名的「台」視為「臺」的比對鍵（同 normalize.tai_to_tai；「台塑」不動）。
+    單位名稱依原文保留兩種寫法，只在比對、合併、計算代碼時折疊。"""
+    for w in ("台灣", "台北", "台中", "台南", "台東", "台大", "台師大", "台江"):
+        s = s.replace(w, "臺" + w[1:])
+    return s
+
+
+def _classify_orig(unit: str) -> tuple[str, str, str | None] | None:
+    """以折疊後的文字比對（規則多寫成「臺」），機構、系所名稱若原文就有，改回原文寫法。"""
+    r = classify(_fold(unit))
+    if not r:
+        return None
+    inst, kind, dept = r
+    def back(name: str | None) -> str | None:
+        if not name:
+            return name
+        i = _fold(unit).find(name)
+        return unit[i:i + len(name)] if i >= 0 else name
+    return back(inst), kind, back(dept)
+
+
 def run(records: list[dict]) -> tuple[list[dict], dict]:
+    # 同一機構以「台」「臺」折疊後的名稱合併；顯示名稱取原文中最常見的寫法（2026-12 起單位名稱依原文用法）
     names: dict[str, dict] = {}
     unknown = Counter()
     for p in records:
         ids = []
         for unit in _split(p):
-            r = classify(unit)
+            r = _classify_orig(unit)
             if not r:
                 unknown[_clean(unit)] += 1
                 continue
             inst, kind, dept = r
-            e = names.setdefault(inst, {"name": inst, "type": kind, "papers": [], "depts": Counter(), "raw": Counter()})
-            if inst not in ids:
-                ids.append(inst)
+            key = _fold(inst)
+            e = names.setdefault(key, {"type": kind, "papers": [], "spell": Counter(), "depts": Counter(),
+                                       "dept_spell": {}, "raw": Counter()})
+            e["spell"][inst] += 1
+            if key not in ids:
+                ids.append(key)
                 e["papers"].append(p["id"])
             if dept:
-                e["depts"][dept] += 1
+                e["depts"][_fold(dept)] += 1
+                e["dept_spell"].setdefault(_fold(dept), Counter())[dept] += 1
             e["raw"][_clean(unit)] += 1
         p["institutions"] = ids
-    # 代碼：依篇數排序後編號，網址穩定（同名機構永遠同一代碼）
+    # 代碼：以折疊後的名稱（「臺」）計算，網址穩定（同名機構永遠同一代碼）
+    pick = lambda c: max(c.items(), key=lambda kv: (kv[1], "臺" in kv[0]))[0]
     out = []
-    for e in names.values():
+    for key, e in names.items():
         years = sorted({int(pid[:4]) for pid in e["papers"]})
         out.append({
-            "id": "",
-            "name": e["name"], "type": e["type"], "count": len(e["papers"]),
+            "id": "", "_key": key,
+            "name": pick(e["spell"]), "type": e["type"], "count": len(e["papers"]),
             "first": years[0], "last": years[-1], "years": len(years),
-            "depts": [[d, n] for d, n in e["depts"].most_common(8)],
+            "depts": [[pick(e["dept_spell"][d]), n] for d, n in e["depts"].most_common(8)],
             "papers": e["papers"],
         })
     out.sort(key=lambda x: (-x["count"], x["name"]))
     import hashlib
     for x in out:
-        x["id"] = "i" + hashlib.sha1(x["name"].encode("utf-8")).hexdigest()[:6]
-    idmap = {x["name"]: x["id"] for x in out}
+        x["id"] = "i" + hashlib.sha1(x.pop("_key").encode("utf-8")).hexdigest()[:6]
+    idmap = {_fold(x["name"]): x["id"] for x in out}
     for p in records:
         p["institutions"] = [idmap[n] for n in p["institutions"]]
     covered = sum(1 for p in records if p["institutions"])
