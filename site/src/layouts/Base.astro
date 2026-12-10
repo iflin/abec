@@ -154,7 +154,7 @@ const crumbLd = !CONF_ONLY && trail.length ? JSON.stringify({
         </nav>}
         <p class="footer-meta">
           <span>資料整理：歷屆動物行為研討會資料整理小組・程式碼以 MIT 授權・詮釋資料 CC BY 4.0</span>
-          <span>{!CONF_ONLY && <><a href={withBase("about/")}>資料來源與品質說明</a>・</>}<a href="https://github.com/iflin/abec">GitHub</a></span>
+          {!CONF_ONLY && <span><a href={withBase("about/")}>資料來源與品質說明</a></span>}
         </p>
       </div>
     </footer>
