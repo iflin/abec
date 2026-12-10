@@ -8,6 +8,8 @@ import { OG_DEFAULT } from "../lib/og";
 import { SITE_GROUPS, locate } from "../lib/sitemap";
 import SiteTree from "../components/nav/SiteTree.astro";
 import SiteCompass from "../components/nav/SiteCompass.astro";
+import ThemeToggle from "../components/nav/ThemeToggle.astro";
+import { CONF_ONLY } from "../lib/scope";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -51,7 +53,7 @@ const here = locate(rel);
 const hereLabel = here ? SITE_GROUPS[here.group].links.find((l) => l.href === here.href)?.label : undefined;
 const trail = crumbs ?? (hereLabel ? [{ label: hereLabel }] : []);
 // 結構化資料 BreadcrumbList（搜尋引擎顯示路徑）
-const crumbLd = trail.length ? JSON.stringify({
+const crumbLd = !CONF_ONLY && trail.length ? JSON.stringify({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
   itemListElement: [{ label: "動行研究資料庫", href: "" }, ...trail].map((c, i) => ({
     "@type": "ListItem", position: i + 1, name: c.label,
@@ -126,9 +128,14 @@ const crumbLd = trail.length ? JSON.stringify({
   </head>
   <body class={bodyClass}>
     <a class="sr-only" href="#main">跳到主要內容</a>
-    <SiteTree rel={rel} />
+    {CONF_ONLY ? (
+      <header class="scope-bar">
+        <span class="scope-name">動行研究資料庫<span class="mono">1986–2026</span></span>
+        <ThemeToggle class="scope-theme" label />
+      </header>
+    ) : <SiteTree rel={rel} />}
     <main id="main">
-      {rel !== "" && (
+      {!CONF_ONLY && rel !== "" && (
         <nav class="wrap crumb mono" aria-label="所在位置">
           <a href={withBase("")}>動行研究資料庫</a>{trail.map((c) => <><span aria-hidden="true">／</span>{c.href !== undefined ? <a href={withBase(c.href)}>{c.label}</a> : <span>{c.label}</span>}</>)}
         </nav>
@@ -137,24 +144,24 @@ const crumbLd = trail.length ? JSON.stringify({
     </main>
     <footer class="site-footer">
       <div class="wrap">
-        <nav class="footer-map" aria-label="網站地圖">
+        {!CONF_ONLY && <nav class="footer-map" aria-label="網站地圖">
           {SITE_GROUPS.map((g) => (
             <section>
               <h2>{g.title}</h2>
               <ul>{g.links.map((l) => <li><a href={withBase(l.href)}>{l.label}</a></li>)}</ul>
             </section>
           ))}
-        </nav>
+        </nav>}
         <p class="footer-meta">
           <span>資料整理：歷屆動物行為研討會資料整理小組・程式碼以 MIT 授權・詮釋資料 CC BY 4.0</span>
-          <span><a href={withBase("about/")}>資料來源與品質說明</a>・<a href="https://github.com/iflin/abec">GitHub</a></span>
+          <span>{!CONF_ONLY && <><a href={withBase("about/")}>資料來源與品質說明</a>・</>}<a href="https://github.com/iflin/abec">GitHub</a></span>
         </p>
       </div>
     </footer>
     <!-- 固定在畫面上的元件（例如口述歷史的播放列）放在 main 外面：main 與 footer 都是 z-index: 1 的疊層，
          放在 main 裡會被後面的 footer 蓋住、點不到 -->
     <slot name="overlay" />
-    <SiteCompass rel={rel} />
+    {!CONF_ONLY && <SiteCompass rel={rel} />}
     {DEMO && (
       <label class="demo-palette">配色示範
         <select id="demo-palette-select" aria-label="配色示範">
@@ -185,7 +192,7 @@ const crumbLd = trail.length ? JSON.stringify({
         })();
       </script>
     )}
-    <SearchPalette />
+    {!CONF_ONLY && <SearchPalette />}
     <ChartTip />
     <script>
       // 聯絡連結：點選時才組出 email（見 components/Contact.astro）

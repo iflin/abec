@@ -5,6 +5,7 @@ import Flyway from "../../components/conferences/Flyway.astro";
 import { timelineYears } from "../../components/conferences/timelineData";
 import { conferences, presentations, withBase } from "../../lib/data";
 import { allCovers, COVER_KIND, attendanceText } from "../../lib/conf";
+import { CONF_ONLY } from "../../lib/scope";
 
 const cs = conferences();
 const byYear = new Map(cs.map((c) => [c.year, c]));
@@ -24,8 +25,8 @@ const allRows = [...cs].sort((a, b) => b.year - a.year);
     <header class="intro">
       <p class="eyebrow">CONFERENCES・1986–{last}</p>
       <h1>歷屆研討會</h1>
-      <p class="muted measure">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{places.size} 個地點。下方地圖把每一屆的舉辦地點依年份連成航線，像候鳥一年一年移動的路線：拖動年份滑桿或按播放，航線會逐年畫出；點地圖上的地點或年份條，再從說明卡進入那一屆。</p>
-      <p class="small"><a href={withBase("history/lin-yaw-sung/")}>口述歷史：林曜松教授談研討會的源頭 →</a></p>
+      <p class="muted measure">從 1986 年墾丁的野生動物保育研討會開始，研討會走過 {cities.size} 個縣市、{places.size} 個地點。下方地圖把每一屆的舉辦地點依年份連成航線，像候鳥一年一年移動的路線：拖動年份滑桿或按播放，航線會逐年畫出{CONF_ONLY ? "；點地圖上的地點或年份條，可以看那一屆的地點與發表篇數。" : "；點地圖上的地點或年份條，再從說明卡進入那一屆。"}</p>
+      {!CONF_ONLY && <p class="small"><a href={withBase("history/lin-yaw-sung/")}>口述歷史：林曜松教授談研討會的源頭 →</a></p>}
       <p class="muted small">1986–1992 年的發表資料仍在徵集中；2025 年查無舉辦紀錄。如果您保存有這些年份的議程或摘要集，歡迎提供。</p>
     </header>
 
@@ -36,14 +37,14 @@ const allRows = [...cs].sort((a, b) => b.year - a.year);
 
     <section class="wall" aria-labelledby="h-wall">
       <h2 id="h-wall" class="hand">封面牆</h2>
-      <p class="muted measure">從摘要集、大會手冊的掃描檔整理出 {covers.length} 屆的封面與 logo。點封面進入那一屆。其餘年份尚未找到封面，歡迎提供。</p>
+      <p class="muted measure">從摘要集、大會手冊的掃描檔整理出 {covers.length} 屆的封面與 logo。{!CONF_ONLY && "點封面進入那一屆。"}其餘年份尚未找到封面，歡迎提供。</p>
       <ul>
         {covers.map((cv, i) => {
           const c = byYear.get(cv.year);
           const att = attendanceText(c?.attendance);
           return (
             <li style={`--r:${((i * 37) % 7) - 3}deg`}>
-              <a href={withBase(`conferences/${cv.year}/`)}>
+              <a href={CONF_ONLY ? undefined : withBase(`conferences/${cv.year}/`)}>
                 <img src={withBase(`covers/${cv.year}.webp`)} width={cv.w} height={cv.h} loading="lazy" decoding="async" alt={`${cv.year} 年${COVER_KIND[cv.kind] ?? "封面"}`} />
                 <span class="cap"><span class="mono">{cv.year}</span>{att && <span class="att">{att}</span>}</span>
               </a>
@@ -60,7 +61,7 @@ const allRows = [...cs].sort((a, b) => b.year - a.year);
         <tbody>
           {allRows.map((c) => (
             <tr class:list={[{ off: c.held === false }]}>
-              <th scope="row"><a href={withBase(`conferences/${c.year}/`)} class="mono">{c.year}</a></th>
+              <th scope="row">{CONF_ONLY ? <span class="mono">{c.year}</span> : <a href={withBase(`conferences/${c.year}/`)} class="mono">{c.year}</a>}</th>
               <td>{c.edition ? `第 ${c.edition} 屆` : c.year === 1986 ? "第零屆" : c.held === false ? "未舉辦" : "—"}</td>
               <td>{[c.city, c.site].filter(Boolean).join("・") || (c.held === false ? "" : "待確認")}</td>
               <td class="num mono">{nByYear.get(c.year)?.toLocaleString() ?? (c.held === false ? "" : "徵集中")}</td>

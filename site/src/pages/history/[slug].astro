@@ -1,11 +1,13 @@
 ---
 // 口述歷史頁：內容見 src/data/oral-*.md，清單與解析見 lib/oral.ts。
 import Base from "../../layouts/Base.astro";
+import { CONF_ONLY } from "../../lib/scope";
 import { withBase } from "../../lib/data";
 import { coverOf, COVER_KIND } from "../../lib/conf";
 import { ORALS, parseOral, inline, stripMarks, audioUrl, paraSpan, playable, TAGGED, type Oral } from "../../lib/oral";
 
 export function getStaticPaths() {
+  if (CONF_ONLY) return []; // 暫時只公開歷屆研討會總覽（lib/scope.ts）
   return ORALS.map((o) => ({ params: { slug: o.slug }, props: { o } }));
 }
 const { o } = Astro.props as { o: Oral };

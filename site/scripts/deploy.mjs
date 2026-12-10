@@ -21,6 +21,8 @@ const env = {
   DEPLOY: "1",
   PAGES_ORIGIN: process.env.PAGES_ORIGIN || "https://pages.cabe.tw",
   SITE_URL: process.env.SITE_URL || "https://cabe.tw",
+  // 公開範圍（src/lib/scope.ts）：內容補齊前只公開歷屆研討會總覽；重新開放全站時改為 "full"
+  SITE_SCOPE: process.env.SITE_SCOPE || "conferences",
 };
 
 function run(step, cmd, args, cwd) {
@@ -38,12 +40,12 @@ function countFiles(dir) {
   return n;
 }
 
-console.log(`部署設定：SITE_URL=${env.SITE_URL}、PAGES_ORIGIN=${env.PAGES_ORIGIN}${dryRun ? "（預演，不上傳）" : ""}`);
+console.log(`部署設定：SITE_URL=${env.SITE_URL}、PAGES_ORIGIN=${env.PAGES_ORIGIN}、SITE_SCOPE=${env.SITE_SCOPE}${dryRun ? "（預演，不上傳）" : ""}`);
 run("1. 正式建置", "npm", ["run", "build"], site);
 
 const files = countFiles(`${site}dist`);
 console.log(`\n── 2. 檢查：網站共 ${files.toLocaleString()} 個檔案（上限 ${LIMIT.toLocaleString()}）`);
-if (existsSync(`${site}dist/pagefind`)) {
+if (existsSync(`${site}dist/pagefind`)) { // 只公開歷屆研討會時也一併刪除（scripts/postbuild.mjs）
   console.error("✘ dist/pagefind/ 還在：搜尋索引沒有移去 R2，請檢查 scripts/postbuild.mjs。部署中止。");
   process.exit(1);
 }

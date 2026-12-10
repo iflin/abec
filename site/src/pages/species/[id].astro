@@ -1,5 +1,6 @@
 ---
 import { titleHTML } from "../../lib/typeset";
+import { CONF_ONLY } from "../../lib/scope";
 import Base from "../../layouts/Base.astro";
 import SpeciesBadges from "../../components/SpeciesBadges.astro";
 import { presentations, TYPE_LABEL, withBase } from "../../lib/data";
@@ -7,6 +8,7 @@ import { species, classZh, SPECIES_PAGE_MIN, TAICOL_DATE, PROTECTED_LABEL, type 
 import { taxonSvg } from "../../lib/taxa";
 
 export function getStaticPaths() {
+  if (CONF_ONLY) return []; // 暫時只公開歷屆研討會總覽（lib/scope.ts）
   return species().filter((s) => s.ids.length >= SPECIES_PAGE_MIN).map((s) => ({ params: { id: s.id }, props: { s } }));
 }
 const { s } = Astro.props as { s: Species };

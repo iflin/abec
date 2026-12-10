@@ -3,6 +3,7 @@
 import Base from "../layouts/Base.astro";
 import { withBase } from "../lib/data";
 import { SITE_GROUPS } from "../lib/sitemap";
+import { CONF_ONLY } from "../lib/scope";
 ---
 <Base title="找不到這一頁" description="找不到這個網址。可以用搜尋，或從常用入口重新開始。">
   <Fragment slot="head"><meta name="robots" content="noindex" /></Fragment>
@@ -11,20 +12,22 @@ import { SITE_GROUPS } from "../lib/sitemap";
       <p class="eyebrow mono">SPECIMEN NOT FOUND・404</p>
       <h1>這個抽屜是空的</h1>
       <p class="muted">找不到這個網址，可能是網址打錯，或是頁面已經搬家。舊網站的連結不一定對得上新網站。</p>
-      <form class="nf-search" action={withBase("search/")} method="get" role="search">
+      {CONF_ONLY ? (
+        <p class="nf-only">網站內容還在整理中，目前只開放「歷屆研討會」。<a class="btn" href={withBase("conferences/")}>前往歷屆研討會</a></p>
+      ) : <form class="nf-search" action={withBase("search/")} method="get" role="search">
         <label class="sr-only" for="nf-q">搜尋關鍵字</label>
         <input id="nf-q" name="q" type="search" placeholder="搜尋題目、作者、單位、物種⋯" />
         <button type="submit" class="btn">搜尋</button>
-      </form>
+      </form>}
     </div>
-    <nav class="nf-links" aria-label="常用入口">
+    {!CONF_ONLY && <nav class="nf-links" aria-label="常用入口">
       {SITE_GROUPS.map((g) => (
         <div>
           <h2>{g.title}</h2>
           <ul>{g.links.map((l) => <li><a href={withBase(l.href)}>{l.label}</a></li>)}</ul>
         </div>
       ))}
-    </nav>
+    </nav>}
   </div>
 </Base>
 
@@ -35,6 +38,8 @@ import { SITE_GROUPS } from "../lib/sitemap";
   .nf-search { display: flex; gap: 8px; margin-top: 18px; max-width: 520px; }
   .nf-search input { flex: 1; min-width: 0; height: 44px; }
   .nf-search .btn { height: 44px; padding: 0 18px; }
+  .nf-only { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 18px; }
+  .nf-only .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; text-decoration: none; }
   .nf-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px; }
   .nf-links h2 { font-size: .85rem; color: var(--text-2); margin: 0 0 8px; letter-spacing: .04em; }
   .nf-links ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }

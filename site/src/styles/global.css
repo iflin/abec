@@ -174,6 +174,19 @@ p { margin: 0 0 1em; }
 .theme-toggle .moon, :root[data-theme="light"] .theme-toggle .sun, .theme-toggle .to-dark, :root[data-theme="light"] .theme-toggle .to-light { display: none; }
 :root[data-theme="light"] .theme-toggle .moon { display: block; }
 :root[data-theme="light"] .theme-toggle .to-dark { display: inline; }
+/* 只公開歷屆研討會時的簡單頁首（lib/scope.ts）：站名＋亮暗切換 */
+.scope-bar {
+  position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  max-width: 1160px; margin: 0 auto; padding: 14px 16px 0;
+}
+.scope-name { display: flex; align-items: baseline; gap: 10px; font-weight: 700; letter-spacing: .04em; }
+.scope-name .mono { font-weight: 400; font-size: var(--fs-label); color: var(--text-2); letter-spacing: .1em; }
+.scope-theme {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 99px;
+  border: 1px solid var(--control-line); background: transparent; color: var(--text-2); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.scope-theme:hover, .scope-theme:focus-visible { color: var(--text); border-color: var(--accent); }
+@media (max-width: 720px) { .scope-theme { min-height: 44px; } }
 kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .footer-map h2 { font-family: var(--mono); font-size: .72rem; font-weight: 400; letter-spacing: .12em; color: var(--accent); margin: 8px 0 4px; }
 .footer-map ul { list-style: none; padding: 0; margin: 0; }

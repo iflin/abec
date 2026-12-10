@@ -1,5 +1,6 @@
 // 歷屆研討會遷徙航線（Flyway.astro）的每年資料：沿用 conferences()、presentations() 篇數與 public/story/terrain.json 的會場座標，不另存資料。
 import fs from "node:fs";
+import { CONF_ONLY } from "../../lib/scope";
 import path from "node:path";
 import { conferences, presentations, withBase } from "../../lib/data";
 
@@ -54,7 +55,7 @@ export function timelineYears(): YearRow[] {
       mode: c.mode && c.mode !== "實體" ? c.mode : null,
       n,
       status: !held ? "notheld" : n ? "ok" : "nodata",
-      href: held ? withBase(`conferences/${y}/`) : null,
+      href: held && !CONF_ONLY ? withBase(`conferences/${y}/`) : null,
       u: at?.u ?? null,
       v: at?.v ?? null,
     });
